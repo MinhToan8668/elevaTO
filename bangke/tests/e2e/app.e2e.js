@@ -790,7 +790,8 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await rm.locator('[data-rf=""]').click();
   { const t = await rm.innerText(); assert.match(t, /Khớp[\s\S]{0,6}2\/2[\s\S]*Ngoài bảng kê[\s\S]{0,6}1/, t.slice(0, 400)); }
   await rm.locator('[data-rt="con"]').click();
-  await rm.locator('.rct', { hasText: '01/2026/HĐMB' }).filter({ hasText: 'không dòng bảng kê nào dùng hợp đồng này' }).waitFor();
+  await rm.locator('.rct tr[data-csel]', { hasText: '01/2026/HĐMB' }).click();
+  await rm.locator('.rcd', { hasText: 'không dòng bảng kê nào dùng hợp đồng này' }).waitFor();
   const [dlr] = await Promise.all([page.waitForEvent('download'), rm.locator('#rcX').click()]);
   assert.match(dlr.suggestedFilename(), /^DOI_CHIEU_.*\.xlsx$/);
   { const wbx = XLSX.read(await readFile(await dlr.path()), { cellStyles: true });
