@@ -652,3 +652,20 @@ test('tra cứu cơ quan thuế: đọc bảng kết quả tra cứu từ chữ 
   assert.match(msg, /tc_l4\|2\|Chưa có kết quả tra cứu/);
   assert.match(msg, /tc_ok\|0\|1\/4 hóa đơn tra cứu là hóa đơn gốc hợp lệ/);
 });
+
+test('sửa tự động bảng kê theo chứng từ: số HĐ ghi nhầm (ghép tay cùng tiền / NCC / ngày) → đề xuất chắc chắn; tiền, NCC → đề xuất không tích sẵn; bổ sung MST trống', () => {
+  const D2 = (id, f) => ({ id, fileId: 'f' + id, loai: 'hoa_don', f, conf: 0.9 });
+  const lines = [L('l1', 'Kính Mẫu', '807', '2026-11-18', 19242112, 19242112), L('l2', 'Kính Mẫu', '901', '2026-11-19', 500, 500), { ...L('l3', 'Kính Mẫu', '902', '2026-11-20', 700, 700), ky_hieu: '' }];
+  const docs = [D2('a', { so: '00002007', ngay: '18/11/2026', ben_ban: 'Kính Mẫu', mst_ban: '0309990011', tien: '19242112' }), D2('b', { so: '901', ngay: '19/11/2026', ben_ban: 'Kính Mẫu', tien: '600' }), D2('c', { so: '902', ky_hieu: '1C26TAI', ngay: '20/11/2026', ben_ban: 'Kính Mẫu', tien: '700' })];
+  const plan = HSC.fixPlan(HSC.reconcile({ lines, docs }, { pins: { l1: 'a' } }));
+  const pick = (lid, f) => plan.find((x) => x.lid === lid && x.f === f);
+  assert.deepEqual([pick('l1', 'so').to, pick('l1', 'so').safe], ['2007', true], 'số HĐ bỏ số 0 đầu, tích sẵn');
+  assert.deepEqual([pick('l1', 'bs_mst').to, pick('l1', 'bs_mst').safe], ['0309990011', false], 'bổ sung MST còn trống: đề xuất, không tích sẵn');
+  assert.deepEqual([pick('l2', 'tien').to, pick('l2', 'tien').safe], [600, false], 'tiền HĐ: đề xuất, không tích sẵn');
+  assert.deepEqual([pick('l3', 'bs_ky').to, pick('l3', 'bs_ky').safe], ['1C26TAI', false]);
+  assert.ok(!plan.some((x) => x.lf === 'tien_gn'), 'không bao giờ đổi tiền giải ngân');
+  // áp dụng → hết lệch số
+  const fixed = lines.map((l) => (l.id === 'l1' ? { ...l, so_hd: '2007' } : l));
+  assert.equal(HSC.reconcile({ lines: fixed, docs }, { pins: { l1: 'a' } }).rows[0].st, 'ok');
+  assert.equal(HSC.fixPlan(HSC.reconcile({ lines, docs }, { pins: { l1: 'a' } }), { ln_l1: 'đã xem' }).filter((x) => x.lid === 'l1').length, 0, 'dòng đã chấp nhận không đề xuất');
+});

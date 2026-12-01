@@ -318,6 +318,7 @@ a.logo{color:#fff;text-decoration:none}
 .pvhsplit{cursor:row-resize;height:8px;border-radius:4px;position:relative;flex:none}.pvhsplit::after{content:'';position:absolute;top:3px;left:50%;width:36px;height:2px;margin-left:-18px;border-radius:2px;background:var(--line)}
 th{position:relative}.cr{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:3}.cr:hover,.colresizing .cr{background:linear-gradient(to right,transparent 2px,var(--blue) 2px,var(--blue) 4px,transparent 4px)}body.colresizing{cursor:col-resize;user-select:none}
 .tw::-webkit-scrollbar,.pvbody::-webkit-scrollbar,.pvt::-webkit-scrollbar{height:11px;width:11px}.tw::-webkit-scrollbar-thumb,.pvbody::-webkit-scrollbar-thumb,.pvt::-webkit-scrollbar-thumb{background:#b9c3c9;border-radius:8px;border:2px solid transparent;background-clip:padding-box}.tw::-webkit-scrollbar-track,.pvt::-webkit-scrollbar-track{background:rgba(0,0,0,.04);border-radius:8px}
+.afx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}.afg{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.afh{display:flex;align-items:center;gap:6px}.afl{max-height:220px;margin-top:6px}.afl td{padding:3px 6px;font-size:12.5px}.afl s{color:var(--err)}.fixb{margin-left:6px;width:22px;height:20px;font-size:12px;color:var(--blue)}
 .rcbadge.ok{background:#e7f3ec;color:#1F7A4D}.rcbadge.warn{background:#fbf1dc;color:#8a5a0c}.rct td.tcc{white-space:nowrap}.rcf.rc-tc{--rcc:#005BAA}
 .rcdens{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2);margin-left:auto}.rcdens .inp{width:auto;padding:2px 6px;font-size:12px}.rchelp{margin-left:8px}
 .dens-gon .rct td,.dens-gon .rct th{padding-top:3px;padding-bottom:3px;line-height:16px}.dens-rong .rct td,.dens-rong .rct th{padding-top:10px;padding-bottom:10px}.pvright{border:1px solid var(--line);border-radius:14px;background:var(--pop,#fff);padding:8px 10px}.pvpdfb{background:#eef0f2;border-radius:10px;padding:6px}
@@ -2776,6 +2777,28 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     }
     return out;
   }
+  /** Đề xuất sửa bảng kê theo chứng từ đã ghép (không sửa tiền giải ngân). Trả [{lid, i, f, lf, from, to, safe, why}].
+   *  safe (tích sẵn): số HĐ / ngày lệch khi các trường còn lại khớp; MST, ký hiệu bảng kê để trống. Tiền HĐ, tên NCC: đề xuất nhưng không tích sẵn. */
+  function fixPlan(rc, ack = {}) {
+    const out = [];
+    for (const r of rc.rows) {
+      const l = r.line, d = r.doc; if (!d || r.docs.length > 1 || r.cont) continue;
+      const acc = ack[(r.st === 'thieu' ? 'ct_' : 'ln_') + l.id]; if (acc) continue;
+      const has = (f) => r.diffs.some((x) => x.f === f), others = (f) => r.diffs.filter((x) => x.f !== f).length === 0;
+      const tien = num(d.f.tien), sameTien = tien != null && l.tien_hd != null && Math.abs(tien - l.tien_hd) <= 1;
+      const p = (f, lf, to, safe, why) => out.push({ lid: l.id, i: r.i, f, lf, from: lf === 'ngay_hd' ? (l.ngay_hd ? dmy(iso(l.ngay_hd)) : '') : l[lf] ?? '', to, safe, why });
+      if (has('so')) { const no = String(d.f.so).trim(), clean = /^\d+$/.test(no) ? String(+no) : no; p('so', 'so_hd', clean, others('so') && sameTien, others('so') && sameTien ? 'cùng NCC, ngày, tiền — chỉ khác số' : 'còn trường khác cũng lệch — xem lại'); }
+      if (has('ngay') && iso(d.f.ngay)) p('ngay', 'ngay_hd', dmy(iso(d.f.ngay)), others('ngay') && sameTien, others('ngay') && sameTien ? 'cùng số, NCC, tiền — chỉ khác ngày' : 'còn trường khác cũng lệch');
+      if (has('ky_hieu')) p('ky_hieu', 'ky_hieu', d.f.ky_hieu, others('ky_hieu'), 'ký hiệu theo hóa đơn');
+      if (has('mst')) p('mst', 'mst_ncc', d.f.mst_ban, false, 'MST khác — kiểm tra NCC trước khi sửa');
+      if (has('ncc')) p('ncc', 'ncc', d.f.ben_ban, false, 'tên NCC theo hóa đơn');
+      if (has('tien') && tien != null && INV_T.includes(d.loai)) p('tien', 'tien_hd', tien, false, 'tiền hóa đơn theo chứng từ (không đổi tiền giải ngân)');
+      if (has('so_hdmb')) p('so_hdmb', 'so_hdmb', d.f.so_hdmb, false, 'số hợp đồng ghi trên hóa đơn');
+      if (!l.mst_ncc && d.f.mst_ban) p('bs_mst', 'mst_ncc', d.f.mst_ban, false, 'bảng kê để trống — bổ sung từ hóa đơn');
+      if (!l.ky_hieu && d.f.ky_hieu && !splitSo(l.so_hd).ky) p('bs_ky', 'ky_hieu', d.f.ky_hieu, false, 'bảng kê để trống — bổ sung từ hóa đơn');
+    }
+    return out;
+  }
   /** Kết quả tra cứu hợp lệ (hóa đơn gốc / bình thường / tồn tại) hay có vấn đề (thay thế, điều chỉnh, hủy, không tồn tại, lỗi, chưa tra). */
   const tcOk = (t) => { const f = fold(t || '').toLowerCase(); if (!f) return null; if (/thay the|dieu chinh|huy|khong ton tai|khong tim thay|sai|loi|that bai|chua tra|bi xoa|khong hop le/.test(f)) return false; return /goc|hop le|ton tai|binh thuong|da cap ma|^ok|dung|hoa don moi/.test(f) ? true : null; };
   /** Đối chiếu 1–1: mỗi dòng bảng kê ghép với đúng một chứng từ (số HĐ, ưu tiên cùng MST / ký hiệu / ngày / tiền); chứng từ thừa, trùng; theo từng hợp đồng. */
@@ -3588,7 +3611,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     return out;
   }
 
-  return { lookupFromItems, tcOk, reconcile, parseInvoiceXml, gridDocs, invKey, contractKey, sameContract, splitSo, DIFF_L, thuFromNote, applyThuNote, THU_KIND, THU_PAY, cicInfo, cicLabel, ledgerLabels, relocateLedger, LFIELDS, ledgerGuess, readLedgerSheet, pickLedgerSheet, isKunn, hmAt, goiMerge, goiAt, goiActive, goiUsed, lsAt, lsApply, creditAlerts, aiMdSig, TYPES, GROUP_ORDER, promptRead, normDocs, MILESTONES, milestones, stageOf, checks, counts, readLedger, duNoTruoc, tasks, packageNames, sameName, fmtN };
+  return { fixPlan, lookupFromItems, tcOk, reconcile, parseInvoiceXml, gridDocs, invKey, contractKey, sameContract, splitSo, DIFF_L, thuFromNote, applyThuNote, THU_KIND, THU_PAY, cicInfo, cicLabel, ledgerLabels, relocateLedger, LFIELDS, ledgerGuess, readLedgerSheet, pickLedgerSheet, isKunn, hmAt, goiMerge, goiAt, goiActive, goiUsed, lsAt, lsApply, creditAlerts, aiMdSig, TYPES, GROUP_ORDER, promptRead, normDocs, MILESTONES, milestones, stageOf, checks, counts, readLedger, duNoTruoc, tasks, packageNames, sameName, fmtN };
 })();
 </script>
 <script id="bk-app">
@@ -8984,12 +9007,15 @@ function openRecon(hsId, c, init = {}) {
         ${FD.map(([f, lb, lf, df]) => { const z0 = d ? fstate(r, f, lf, df) : '-', lv = lval(l, lf), dv = d ? d.f[df] : ''; const has = (v) => v !== '' && v != null;
           const z = z0 === '-' && d && (has(lv) || has(dv)) ? 'h' : z0, same = z === 'v' && String(lv).trim() !== String(dv).trim() && f !== 'tien' && f !== 'ngay';
           const mv = (v) => (f === 'tien' && has(v) ? money(+v) : f === 'ncc' && has(v) ? esc(shortNcc(v)) : null);
-          return `<tr class="z${z}${f === 'ncc' ? ' zname' : ''}"><th>${lb}</th><td>${ed('l', l.id, lf, lv, mv(lv))}</td><td>${d ? ed('d', d.id, df, dv, mv(dv)) : '<span class="m">—</span>'}</td><td class="zi" title="${z === 'x' ? 'Lệch' : same ? 'Khớp sau khi bỏ số 0 đầu / chữ “Số”, dấu, khoảng trắng' : z === 'v' ? 'Khớp' : z === 'h' ? 'Chỉ một bên có — không so' : 'Không có để so'}">${z === 'x' ? '✕' : same ? '≈' : z === 'v' ? '✓' : z === 'h' ? '○' : '–'}</td></tr>`; }).join('')}
+          const canFix = d && sk !== 'acc' && has(dv) && (z === 'x' || (z === 'h' && !has(lv)));
+          return `<tr class="z${z}${f === 'ncc' ? ' zname' : ''}"><th>${lb}${canFix ? `<button class="ib fixb" data-fix="${esc(l.id)}|${lf}|${df}" title="Sửa bảng kê theo chứng từ: ${esc(f === 'tien' ? money(+dv) : dv)}">⇐</button>` : ''}</th><td>${ed('l', l.id, lf, lv, mv(lv))}</td><td>${d ? ed('d', d.id, df, dv, mv(dv)) : '<span class="m">—</span>'}</td><td class="zi" title="${z === 'x' ? 'Lệch' : same ? 'Khớp sau khi bỏ số 0 đầu / chữ “Số”, dấu, khoảng trắng' : z === 'v' ? 'Khớp' : z === 'h' ? 'Chỉ một bên có — không so' : 'Không có để so'}">${z === 'x' ? '✕' : same ? '≈' : z === 'v' ? '✓' : z === 'h' ? '○' : '–'}</td></tr>`; }).join('')}
         ${rc.hasTc ? `<tr class="${r.tc && r.tc.st === 'ok' ? 'zv' : r.tc && r.tc.st !== 'unk' ? 'zx' : ''}"><th>Tra cứu CQT</th><td colspan="2">${!r.tc || r.tc.st === 'none' ? '<span class="wtxt">chưa có kết quả tra cứu</span>' : `<b>${esc(r.tc.kq || '?')}</b>${r.tc.diffs.length ? ` · ${esc(r.tc.diffs.map((x) => `${HSC.DIFF_L[x.f]} tra cứu ${x.ct}`).join('; '))}` : ''} <span class="m">(${esc(((hs.files || []).find((f) => f.id === r.tc.doc.fileId) || {}).name || '')})</span>`}</td><td class="zi">${r.tc && r.tc.st === 'ok' ? '✓' : r.tc && (r.tc.st === 'bad' || r.tc.st === 'lech') ? '✕' : ''}</td></tr>` : ''}
         <tr><th>Giải ngân</th><td>${ed('l', l.id, 'tien_gn', l.tien_gn, l.tien_gn != null ? money(l.tien_gn) : null)}</td><td colspan="2" class="m">${d && d.f.tien && l.tien_gn != null && l.tien_gn < +d.f.tien - 1 ? 'giải ngân một phần hóa đơn' : ''}</td></tr></tbody></table>
         ${ws.length ? `<div class="rcws">${ws.map((x) => `<div>⚠ ${esc(x)}</div>`).join('')}</div>` : ''}
         ${!d ? `<div class="rcsug"><b>${cx.length ? 'Gợi ý hóa đơn ngoài bảng kê có thể là dòng này' : 'Không thấy hóa đơn nào gần giống trong file đã thả'}</b>${cx.map((x) => `<div class="rcsg"><span>HĐ ${esc(x.d.f.so)} · ${esc(x.d.f.ben_ban || '')}${x.d.f.tien ? ' · ' + money(+x.d.f.tien) : ''}<small>${x.why.join(' · ')}</small></span><button class="btn sm" data-rpin="${esc(l.id)}|${esc(x.d.id)}">Ghép</button></div>`).join('')}<div class="hist">${esc(RC_ST.thieu.todo)}</div></div>` : ''}
         <div class="rcact">${sk === 'acc' ? `<div class="hist">Đã chấp nhận: <b>${esc(ak)}</b></div><button class="btn sm" data-runack="${esc(akey(r))}">↺ Bỏ chấp nhận</button>` : r.st !== 'ok' ? `<input class="inp" id="rcWhy" placeholder="Lý do cho qua…" title="vd: HĐNT là HĐMB, chênh do làm tròn"><button class="btn sm" data-raccw="${esc(akey(r))}" title="Cho dòng này qua (phím A sau khi ghi lý do)">✓ Chấp nhận</button>` : '<span class="o">✓ Khớp — không cần làm gì</span>'}
+          ${(() => { const mine = HSC.fixPlan(rc, ack).filter((x) => x.lid === l.id && !/^bs_/.test(x.f)), all = HSC.fixPlan(rc, ack).filter((x) => !/^bs_/.test(x.f)).length;
+            return `${mine.length ? `<button class="btn sm pri" data-fixrow="${esc(l.id)}" title="${esc(mine.map((x) => `${HSC.DIFF_L[x.f] || x.f}: ${x.from || 'trống'} → ${x.to}`).join('\n'))}">🔧 Sửa dòng này theo chứng từ (${mine.length})</button>` : ''}${all ? `<button class="btn sm" data-afopen="1" title="Xem và sửa nhiều dòng một lần">🔧 Sửa hàng loạt… (${all})</button>` : ''}`; })()}
           <button class="btn sm ${st.pv ? 'pri' : ''}" data-rpv="1" title="Xem bảng kê / hóa đơn / hợp đồng đúng chỗ, tô sáng ô lệch (phím P)">🔍 ${st.pv ? 'Đóng xem chứng từ' : 'Xem chứng từ'}</button>${d ? `<button class="btn sm" data-rdoc="${d.id}">📄 Mở file</button>` : ''}${r.pinned ? `<button class="btn sm" data-runpin="${esc(l.id)}">Bỏ ghép tay</button>` : ''}</div>
         <div class="hist rckbd"><kbd>↑</kbd><kbd>↓</kbd> dòng · <kbd>N</kbd> lỗi tiếp · <kbd>P</kbd> xem chứng từ · bấm giá trị để sửa · ✓ khớp · ≈ khớp sau chuẩn hóa · ✕ lệch · ○ một bên</div>`;
     };
@@ -9071,6 +9097,7 @@ function openRecon(hsId, c, init = {}) {
       } catch (e) { const R = $('#pvR', m); if (R && live()) R.innerHTML = `<div class="empty">Không mở được: ${esc(errMsg(e))}</div>`; }
     };
     const hdView = () => `${sure.length ? `<div class="rcsure">💡 <b>${sure.length}</b> dòng thiếu chứng từ có đúng một hóa đơn ngoài bảng kê <b>cùng tiền, cùng NCC, cùng ngày</b> (chỉ khác số hóa đơn — bảng kê có thể ghi số khác số hóa đơn). <button class="btn sm pri" data-rsure="1">Ghép cả ${sure.length}</button> <span class="hist">ghép xong vẫn hiện lệch “số hóa đơn” để xem lại; bỏ ghép từng dòng được</span></div>` : ''}<div class="bar rcfbar">${chip('', 'Tất cả', rc.rows.length)}${chipC('ok', 'Khớp', `${k.ok}/${rc.rows.length}`, 'ok')}${chipC('lech', 'Lệch', k.lech, 'lech')}${chipC('thieu', 'Thiếu chứng từ', k.thieu, 'thieu')}${chipC('ngoai', 'Ngoài bảng kê', k.extra, 'ngoai')}${rc.hasTc ? `<button class="chip rcf rc-tc ${st.f === 'tc' ? 'on' : ''}" data-rf="tc" title="Hóa đơn chưa tra cứu, hoặc kết quả tra cứu không phải hóa đơn gốc / khác bảng kê"><i></i>Tra cứu CQT <b>${k.tcNone + k.tcBad}</b></button>` : ''}${k.trung ? chip('trung', 'Trùng dòng', k.trung) : ''}${rc.rows.some((r) => other(r.line.id).length) ? chip('cb', '⚠ Cảnh báo khác', rc.rows.filter((r) => other(r.line.id).length).length) : ''}
+        ${(() => { const n = HSC.fixPlan(rc, ack).filter((x) => !/^bs_/.test(x.f)).length; return n ? `<button class="btn sm pri" data-afopen="1" title="Đề xuất sửa bảng kê theo hóa đơn đã ghép (số HĐ, ngày, MST, ký hiệu…) — xem trước, chọn, áp dụng">🔧 Sửa tự động · ${n} lỗi</button>` : ''; })()}
         <label class="rcdens" title="Độ cao dòng">Dòng <select class="inp" data-dens>${Object.entries(RC_DENS).map(([k, l]) => `<option value="${k}" ${lsGet('bk_rcdens', 'vua') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <details class="rchelp"><summary>ⓘ Màu &amp; cách xử lý</summary><div class="rclegend">${['ok', 'lech', 'thieu', 'acc', 'ngoai'].map((x) => `<span class="rc-${x}"><i></i><b>${RC_ST[x].l}</b> — ${RC_ST[x].todo}</span>`).join('')}<span><i class="rcxi"></i><b>Ô đỏ</b> — trường lệch: bên trái giá trị bảng kê, “→” giá trị chứng từ (tiền: số chênh). Chọn dòng để so từng trường bên phải; <b>🔍 Xem chứng từ</b> (phím P) mở đúng dòng / trang của bảng kê, hóa đơn, hợp đồng.</span></div></details></div>
       <div class="rcmd ${st.pv && cur ? 'pvon' : ''} dens-${lsGet('bk_rcdens', 'vua')}">${st.pv && cur ? pvPane() : ''}<div class="tw rctw" ${st.pv && cur ? 'hidden' : ''}><table class="t rct"><thead><tr><th>#</th><th>Trạng thái</th><th>Nhà cung cấp</th><th>Số HĐ</th><th>Ngày</th><th class="right">Tiền HĐ</th><th>Số HĐ mua bán</th>${rc.hasTc ? '<th title="Kết quả tra cứu hóa đơn trên cổng cơ quan thuế">Tra cứu CQT</th>' : ''}</tr></thead><tbody>
@@ -9166,6 +9193,13 @@ function openRecon(hsId, c, init = {}) {
     const pa = e.target.closest('[data-pvall]'); if (pa) { pvFile(pa.dataset.pvall).then(async (f) => { if (f) { const b = $('#rcPvBody', m); if (b) b.innerHTML = `<div class="pvx xlv">${await excelHtml(f.blob)}</div>`; } }); return; }
     if (e.target.closest('[data-rnext]')) return nextProb(1);
     const aw = e.target.closest('[data-raccw]'); if (aw) { const why = ($('#rcWhy', m).value || '').trim(); if (!why) { toast('Ghi lý do cho qua', 'err'); return $('#rcWhy', m).focus(); } return hsPatch(hsId, (x) => { x.ack = { ...(x.ack || {}), [aw.dataset.raccw]: why }; }, 'Chấp nhận dòng đối chiếu').then(() => nextProb(1)); }
+    if (e.target.closest('[data-afopen]')) return openAutoFix(hsId, c, draw);
+    const frw = e.target.closest('[data-fixrow]'); if (frw) { const h0 = hsGet(hsId), lid = frw.dataset.fixrow, xs = HSC.fixPlan(rcRun(h0), h0.ack || {}).filter((x) => x.lid === lid && !/^bs_/.test(x.f)); if (!xs.length) return;
+      if (!confirm(`Sửa dòng bảng kê theo chứng từ:\n${xs.map((x) => `• ${HSC.DIFF_L[x.f] || x.f}: ${x.from || 'trống'} → ${x.to}`).join('\n')}\n\n(Không đổi tiền giải ngân; bấm ↶ để hoàn tác)`)) return;
+      return hsPatch(hsId, (x) => { const l = x.lines.find((q) => q.id === lid); if (!l) return; for (const p of xs) { l[p.lf] = p.lf === 'ngay_hd' ? iso2(p.to) : p.lf === 'tien_hd' ? +p.to : p.to; l.sua = [...(l.sua || []), { f: p.lf, from: p.from, to: p.to, at: Date.now(), by: userName() }].slice(-20); } }, `Sửa dòng bảng kê theo chứng từ (${xs.length} ô)`).then(() => { toast(`Đã sửa ${xs.length} ô theo chứng từ — bấm ↶ để hoàn tác`, 'ok', 8000, { label: '↶ Hoàn tác', fn: () => doUndo(false) }); nextProb(1); }); }
+    const fxb = e.target.closest('[data-fix]'); if (fxb) { const [lid, lf, df] = fxb.dataset.fix.split('|'); const h0 = hsGet(hsId), r0 = rcRun(h0).rows.find((x) => x.line.id === lid); if (!r0 || !r0.doc) return; let v = r0.doc.f[df];
+      if (lf === 'ngay_hd') v = BK.toISO(v) || v; else if (lf === 'tien_hd') v = num0(v); else if (lf === 'so_hd' && /^\d+$/.test(String(v).trim())) v = String(+v);
+      const old = r0.line[lf]; return hsPatch(hsId, (x) => { const l = x.lines.find((q) => q.id === lid); if (l) { l[lf] = v; l.sua = [...(l.sua || []), { f: lf, from: old ?? '', to: v, at: Date.now(), by: userName() }].slice(-20); } }, `Sửa bảng kê theo chứng từ (${lf}): ${old ?? '—'} → ${v}`).then(draw); }
     if (e.target.closest('[data-rsure]')) { const xs = st.sure || []; if (!xs.length) return; return hsPatch(hsId, (x) => { x.rcPin = { ...(x.rcPin || {}) }; for (const [l, d] of xs) x.rcPin[l] = d; }, `Ghép tay ${xs.length} dòng theo gợi ý (cùng tiền, NCC, ngày)`).then(() => { toast(`Đã ghép ${xs.length} dòng — bấm ↶ để hoàn tác`, 'ok', 8000); draw(); }); }
     const pn = e.target.closest('[data-rpin]'); if (pn) { const [lid, did] = pn.dataset.rpin.split('|'); return hsPatch(hsId, (x) => { x.rcPin = { ...(x.rcPin || {}), [lid]: did }; }, 'Ghép tay dòng bảng kê với hóa đơn').then(() => { st.sel = lid; draw(); }); }
     const up = e.target.closest('[data-runpin]'); if (up) return hsPatch(hsId, (x) => { const p = { ...(x.rcPin || {}) }; delete p[up.dataset.runpin]; x.rcPin = p; }, 'Bỏ ghép tay').then(draw);
@@ -9184,6 +9218,27 @@ const RC_ST = {
   acc: { l: 'Đã chấp nhận', fill: 'EAF2FA', font: '005BAA', todo: 'Đã cho qua có lý do — xem cột Ghi chú' },
   ngoai: { l: 'Ngoài bảng kê', fill: 'F1EDF7', font: '6B4FA3', todo: 'Thêm vào bảng kê nếu KH giải ngân cho hóa đơn này, không thì bỏ qua' },
 };
+/** Sửa tự động bảng kê theo chứng từ: liệt kê đề xuất theo nhóm (cũ → mới), tích / bỏ tích, áp dụng một lần (một bước hoàn tác). */
+function openAutoFix(hsId, c, onDone) {
+  const hs = hsGet(hsId); const plan = HSC.fixPlan(rcRun(hs), hs.ack || {});
+  if (!plan.length) return toast('Không có gì để sửa tự động — các dòng lệch còn lại cần xem tay', 'ok');
+  const G = [['so', 'Số hóa đơn'], ['ngay', 'Ngày hóa đơn'], ['ky_hieu', 'Ký hiệu'], ['mst', 'MST nhà cung cấp'], ['ncc', 'Tên nhà cung cấp'], ['tien', 'Tiền hóa đơn'], ['so_hdmb', 'Số hợp đồng'], ['bs_mst', 'Bổ sung MST (bảng kê để trống)'], ['bs_ky', 'Bổ sung ký hiệu (bảng kê để trống)']];
+  const show = (x, v) => (x.lf === 'tien_hd' && v !== '' && v != null ? money(+v) : esc(v ?? '') || '<i class="m">trống</i>');
+  const m = modal(`<div class="mh"><h2>🔧 Sửa tự động bảng kê theo chứng từ</h2><button class="x" data-close aria-label="Đóng">&times;</button></div><div class="mb">
+    <div class="note">Sửa các dòng bảng kê <b>trong tool</b> theo hóa đơn đã ghép (file Excel KH gửi không đổi; bảng kê xuất ra sẽ theo số đã sửa). <b>Không đổi tiền giải ngân.</b> Mục tích sẵn là chắc chắn (các trường còn lại khớp); mục chưa tích cần cân nhắc. Áp dụng xong bấm ↶ để hoàn tác cả loạt.</div>
+    <div class="afx">${G.map(([k, l]) => { const xs = plan.map((x, j) => ({ ...x, j })).filter((x) => x.f === k); if (!xs.length) return '';
+      return `<section class="afg"><label class="afh"><input type="checkbox" data-afg="${k}" ${xs.every((x) => x.safe) ? 'checked' : ''}> <b>${l}</b> · ${xs.length} dòng</label><div class="tw afl"><table class="t"><tbody>${xs.map((x) => `<tr><td><input type="checkbox" data-afi="${x.j}" data-afk="${k}" ${x.safe ? 'checked' : ''}></td><td class="m">#${x.i + 1}</td><td><s>${show(x, x.from)}</s> → <b>${show(x, x.to)}</b></td><td class="hist">${esc(x.why)}</td></tr>`).join('')}</tbody></table></div></section>`; }).join('')}</div>
+    <div class="bar"><button class="btn pri" id="afOk">Áp dụng <span id="afN"></span></button><button class="btn" data-close>Hủy</button></div></div>`, 'wide');
+  const cnt = () => { $('#afN', m).textContent = `${$$('[data-afi]:checked', m).length} thay đổi`; $$('[data-afg]', m).forEach((g) => { const xs = $$(`[data-afk="${g.dataset.afg}"]`, m), n = xs.filter((x) => x.checked).length; g.checked = n === xs.length; g.indeterminate = n > 0 && n < xs.length; }); };
+  m.addEventListener('change', (e) => { const t = e.target; if (t.dataset.afg) $$(`[data-afk="${t.dataset.afg}"]`, m).forEach((x) => { x.checked = t.checked; }); cnt(); });
+  cnt();
+  $('#afOk', m).onclick = async () => {
+    const pick = $$('[data-afi]:checked', m).map((x) => plan[+x.dataset.afi]); if (!pick.length) return toast('Chưa chọn thay đổi nào', 'err');
+    await hsPatch(hsId, (x) => { for (const p of pick) { const l = x.lines.find((q) => q.id === p.lid); if (!l) continue; l[p.lf] = p.lf === 'ngay_hd' ? iso2(p.to) : p.lf === 'tien_hd' ? +p.to : p.to; l.sua = [...(l.sua || []), { f: p.lf, from: p.from, to: p.to, at: Date.now(), by: userName(), auto: true }].slice(-20); } }, `Sửa tự động ${pick.length} ô bảng kê theo chứng từ`);
+    m.remove(); toast(`Đã sửa ${pick.length} ô bảng kê theo chứng từ — bấm ↶ để hoàn tác`, 'ok', 9000, { label: '↶ Hoàn tác', fn: () => doUndo(false) }); if (onDone) onDone();
+  };
+}
+const iso2 = (v) => BK.toISO(v) || v;
 function exportRecon(hs, c, rc) {
   const fname = (id) => ((hs.files || []).find((f) => f.id === id) || {}).name || '';
   const ack = hs.ack || {}, akey = (r) => (r.st === 'thieu' ? 'ct_' : 'ln_') + r.line.id;
