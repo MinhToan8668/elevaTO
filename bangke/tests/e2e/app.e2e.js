@@ -758,6 +758,27 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await page.locator('.modal .chip.on', { hasText: 'Ngoài bảng kê' }).waitFor();
   await page.locator('.modal [data-close]').first().click();
   await rcard.locator('[data-rcopen="hd|"]').click();
+  // xem từng dòng: sửa ngay trên bảng (số đọc từ chứng từ) → lệch; chấp nhận có lý do; tùy chọn lệch tiền cho phép
+  { const md = page.locator('.modal');
+    await md.locator('.rct tr', { hasText: '830' }).locator('.rcct [data-e$="|tien"]').click();
+    await md.locator('.rcin').fill('1,116,900,500'); await md.locator('.rcin').press('Enter');
+    await md.locator('.rct tr', { hasText: '830' }).locator('.pill', { hasText: 'Lệch' }).waitFor();
+    await page.evaluate(() => { window.prompt = () => 'Chênh lệch làm tròn'; });
+    await md.locator('.rct tr', { hasText: '830' }).locator('[data-racc]').click();
+    await md.locator('.rct tr', { hasText: '830' }).locator('.pill', { hasText: 'Đã chấp nhận' }).waitFor();
+    assert.match(await md.locator('.rct tr', { hasText: '830' }).innerText(), /Chênh lệch làm tròn/);
+    await md.locator('.rct tr', { hasText: '830' }).locator('[data-runack]').click();
+    await md.locator('#rcOpt').click();
+    await md.locator('[data-o="tolTien"]').fill('1000'); await md.locator('[data-o="tolTien"]').press('Tab');
+    await md.locator('.rct tr', { hasText: '830' }).locator('.pill', { hasText: 'Khớp' }).waitFor();
+    await md.locator('#rcEqA').fill('HĐNT'); await md.locator('#rcEqB').fill('HĐMB'); await md.locator('#rcEqAdd').click();
+    await md.locator('.rcop', { hasText: 'HĐNT = HĐMB' }).waitFor();
+    if (SHOTS) await shot(page, '10-doi-chieu-sua');
+    await md.locator('.rct tr', { hasText: '830' }).locator('.rcct [data-e$="|tien"]').click();
+    await md.locator('.rcin').fill('1116900000'); await md.locator('.rcin').press('Enter');
+    await md.locator('[data-o="tolTien"]').fill('1'); await md.locator('[data-o="tolTien"]').press('Tab');
+    await md.locator('[data-close]').first().click(); }
+  await rcard.locator('[data-rcopen="hd|"]').click();
   const rm = page.locator('.modal', { hasText: 'Đối chiếu bảng kê ↔ hóa đơn, hợp đồng' });
   await rm.locator('.rct', { hasText: '0000777' }).waitFor();
   { const t = await rm.innerText(); assert.match(t, /Khớp[\s\S]{0,6}2\/2[\s\S]*Ngoài bảng kê[\s\S]{0,6}1/, t.slice(0, 400)); }
@@ -1171,10 +1192,14 @@ test('sổ theo dõi KUNN tự lập nhiều sheet: chọn sheet của công ty,
   await page.click('#lgSave');
   await page.locator('.tile', { hasText: 'Dư nợ vay hiện tại' }).filter({ hasText: '12.7 tỷ' }).waitFor();
   await page.evaluate(() => localStorage.setItem('finlens_ai_settings_v1', JSON.stringify({ keys: [{ key: 'AIzaTEST-KEY-1234567890', on: true }], model: 'gemini-3.6-flash', active: 0 })));
-  await page.route(/aiplatform\.googleapis\.com|generativelanguage\.googleapis\.com/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ items: [{ so: '9000001(9).23', loai: 'tat_toan', ngay_thu: '20/02/2024', so_tien: null, gia_han_den: '', tom_tat: 'Trả hết sau Tết' }] }) }] }, finishReason: 'STOP' }] }) }));
+  // model đang chọn quá tải (503) → tự đổi sang model dự phòng, việc vẫn chạy tiếp
+  let n503 = 0;
+  await page.route(/gemini-3\.6-flash/, (r) => { n503++; return r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 503, message: 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', status: 'UNAVAILABLE' } }) }); });
+  await page.route(/(aiplatform\.googleapis\.com|generativelanguage\.googleapis\.com)(?!.*gemini-3\.6-flash)/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ items: [{ so: '9000001(9).23', loai: 'tat_toan', ngay_thu: '20/02/2024', so_tien: null, gia_han_den: '', tom_tat: 'Trả hết sau Tết' }] }) }] }, finishReason: 'STOP' }] }) }));
   await page.click('[data-ctab="info"]');
   await page.click('#xlAiNote');
   await page.locator('.toast div', { hasText: 'AI đọc xong 5 ghi chú' }).waitFor();
+  assert.ok(n503 >= 2, 'đã thử lại model quá tải trước khi đổi');
   await page.click('[data-ctab="kunn"]'); await page.click('[data-kf="all"]');
   await page.locator('.kwrap tbody tr', { hasText: '9000001(9).23' }).filter({ hasText: 'đã trả 20/02/2024' }).waitFor();
   await page.locator('.kwrap tbody tr', { hasText: '9000001(1).23' }).filter({ hasText: 'đã trả 15/11/2023' }).waitFor();
