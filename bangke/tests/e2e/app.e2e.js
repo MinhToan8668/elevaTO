@@ -758,29 +758,36 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await page.locator('.modal .chip.on', { hasText: 'Ngoài bảng kê' }).waitFor();
   await page.locator('.modal [data-close]').first().click();
   await rcard.locator('[data-rcopen="hd|"]').click();
-  // xem từng dòng: sửa ngay trên bảng (số đọc từ chứng từ) → lệch; chấp nhận có lý do; tùy chọn lệch tiền cho phép
-  { const md = page.locator('.modal');
-    await md.locator('.rct tr', { hasText: '830' }).locator('[data-e$="|tien_hd"]').click();
+  // xem từng dòng: chọn dòng bên trái → khung so sánh từng trường bên phải; sửa ngay → lệch; chấp nhận có lý do; tùy chọn lệch tiền
+  { const md = page.locator('.modal'), row = md.locator('.rct tr[data-rsel]', { hasText: '830' });
+    await row.click();
+    await md.locator('.rcd', { hasText: 'HĐ 830' }).locator('[data-e$="|tien_hd"]').click();
     await md.locator('.rcin').fill('1,116,900,500'); await md.locator('.rcin').press('Enter');
-    await md.locator('.rct tr', { hasText: '830' }).locator('.pill', { hasText: 'Lệch' }).waitFor();
-    await page.evaluate(() => { window.prompt = () => 'Chênh lệch làm tròn'; });
-    await md.locator('.rct tr', { hasText: '830' }).locator('[data-racc]').click();
-    await md.locator('.rct tr', { hasText: '830' }).locator('.pill', { hasText: 'Chấp nhận' }).waitFor();
-    assert.match(await md.locator('.rct tr', { hasText: '830' }).locator('.pill').getAttribute('title'), /Chênh lệch làm tròn/);
-    await md.locator('.rct tr', { hasText: '830' }).locator('[data-runack]').click();
+    await row.filter({ hasText: 'Lệch' }).waitFor();
+    assert.equal(await md.locator('.rcd .rccmp tr.zx th').innerText(), 'Tiền HĐ', 'khung chi tiết chỉ đúng trường lệch');
+    await md.locator('#rcWhy').fill('Chênh lệch làm tròn'); await md.locator('[data-raccw]').click();
+    await row.filter({ hasText: 'Chấp nhận' }).waitFor();
+    await row.click();
+    await md.locator('.rcd', { hasText: 'Chênh lệch làm tròn' }).locator('[data-runack]').click();
+    await row.filter({ hasText: 'Lệch' }).waitFor();
+    await page.keyboard.press('ArrowDown');
+    await md.locator('.rct tr.cur', { hasText: 'PA0001' }).waitFor();
     await md.locator('#rcOpt').click();
     await md.locator('[data-o="tolTien"]').fill('1000'); await md.locator('[data-o="tolTien"]').press('Tab');
-    await md.locator('.rct tr', { hasText: '830' }).locator('.pill', { hasText: 'Khớp' }).waitFor();
+    await row.filter({ hasText: 'Khớp' }).waitFor();
     await md.locator('#rcEqA').fill('HĐNT'); await md.locator('#rcEqB').fill('HĐMB'); await md.locator('#rcEqAdd').click();
     await md.locator('.rcop', { hasText: 'HĐNT = HĐMB' }).waitFor();
     if (SHOTS) await shot(page, '10-doi-chieu-sua');
-    await md.locator('.rct tr', { hasText: '830' }).locator('[data-e$="|tien_hd"]').click();
+    await row.click();
+    await md.locator('.rcd', { hasText: 'HĐ 830' }).locator('[data-e$="|tien_hd"]').click();
     await md.locator('.rcin').fill('1116900000'); await md.locator('.rcin').press('Enter');
     await md.locator('[data-o="tolTien"]').fill('1'); await md.locator('[data-o="tolTien"]').press('Tab');
     await md.locator('[data-close]').first().click(); }
   await rcard.locator('[data-rcopen="hd|"]').click();
   const rm = page.locator('.modal', { hasText: 'Đối chiếu bảng kê ↔ hóa đơn, hợp đồng' });
+  await rm.locator('[data-rf="ngoai"]').click();
   await rm.locator('.rct', { hasText: '0000777' }).waitFor();
+  await rm.locator('[data-rf=""]').click();
   { const t = await rm.innerText(); assert.match(t, /Khớp[\s\S]{0,6}2\/2[\s\S]*Ngoài bảng kê[\s\S]{0,6}1/, t.slice(0, 400)); }
   await rm.locator('[data-rt="con"]').click();
   await rm.locator('.rct', { hasText: '01/2026/HĐMB' }).filter({ hasText: 'không dòng bảng kê nào dùng hợp đồng này' }).waitFor();
