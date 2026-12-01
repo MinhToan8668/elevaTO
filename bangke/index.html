@@ -286,6 +286,8 @@ a.logo{color:#fff;text-decoration:none}
 .note{border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:10px}.note.warn{background:var(--warn-bg);border:1px solid #f1d29b;color:#8a5a0c}
 .kwrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}@media(max-width:1100px){.kwrap{grid-template-columns:1fr}}
 .t tr.sel td{background:var(--blue-bg)}.t tr.msel td:first-child{box-shadow:inset 3px 0 0 var(--blue,#2563eb)}.kmsl{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;max-height:120px;overflow:auto}.kbg{border-top:1px solid var(--line2);padding-top:8px}
+.mbox.xwide{max-width:min(1500px,96vw);width:min(1500px,96vw)}.rctw{max-height:56vh}.rct td{vertical-align:top}.rcct{font-size:12px;color:var(--ink3);margin-top:2px}.rct td.rcx{background:var(--err-bg)}.rct td.rcx .rcct{color:var(--err);font-weight:600}.rct tr[data-rdoc]{cursor:pointer}
+.rcbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px;padding:10px 12px;border-radius:16px;background:var(--card2)}
 .kleft{display:flex;flex-direction:column;gap:12px;min-width:0}.khm{padding:14px 18px;display:flex;flex-direction:column;gap:10px}
 .khm-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.khm-h b{color:var(--navy)}.khm-h .lnk{margin-left:auto}
 .khm-bar{height:10px;border-radius:99px;background:var(--line2);overflow:hidden}.khm-bar i{display:block;height:100%;border-radius:99px;background:var(--ok)}.khm-bar i.warn{background:var(--warn)}.khm-bar i.err{background:var(--err)}
@@ -2497,8 +2499,8 @@ const HSC = (() => {
   const F = (k, l, t = '') => ({ k, l, t });
   const TYPES = {
     bang_ke: { l: 'Bảng kê', g: 'Bảng kê', ord: 3, fields: [] },
-    hoa_don: { l: 'Hóa đơn GTGT', g: 'Hóa đơn & hợp đồng', ord: 5, fields: [F('so', 'Số hóa đơn'), F('ky_hieu', 'Ký hiệu'), F('ngay', 'Ngày', 'date'), F('ben_ban', 'Bên bán'), F('mst_ban', 'MST bên bán'), F('ben_mua', 'Bên mua'), F('mst_mua', 'MST bên mua'), F('mat_hang', 'Hàng hóa / dịch vụ'), F('tien', 'Tổng tiền thanh toán', 'money'), F('loai_tien', 'Loại tiền'), F('tk_nhan', 'Số TK nhận tiền (bên bán)'), F('ngan_hang', 'Ngân hàng của TK')] },
-    hdmb: { l: 'Hợp đồng mua bán / đơn đặt hàng', g: 'Hóa đơn & hợp đồng', ord: 6, fields: [F('so', 'Số hợp đồng'), F('ngay', 'Ngày ký', 'date'), F('ben_ban', 'Bên bán'), F('ben_mua', 'Bên mua'), F('mat_hang', 'Hàng hóa / dịch vụ'), F('tien', 'Giá trị', 'money'), F('hieu_luc_den', 'Hiệu lực đến', 'date'), F('thanh_toan', 'Điều khoản thanh toán'), F('tk_nhan', 'Số TK nhận tiền (bên bán)'), F('ngan_hang', 'Ngân hàng của TK')] },
+    hoa_don: { l: 'Hóa đơn GTGT', g: 'Hóa đơn & hợp đồng', ord: 5, fields: [F('so', 'Số hóa đơn'), F('ky_hieu', 'Ký hiệu'), F('ngay', 'Ngày', 'date'), F('ben_ban', 'Bên bán'), F('mst_ban', 'MST bên bán'), F('ben_mua', 'Bên mua'), F('mst_mua', 'MST bên mua'), F('mat_hang', 'Hàng hóa / dịch vụ'), F('tien', 'Tổng tiền thanh toán', 'money'), F('so_hdmb', 'Số hợp đồng / đơn hàng ghi trên hóa đơn'), F('loai_tien', 'Loại tiền'), F('tk_nhan', 'Số TK nhận tiền (bên bán)'), F('ngan_hang', 'Ngân hàng của TK')] },
+    hdmb: { l: 'Hợp đồng mua bán / đơn đặt hàng', g: 'Hóa đơn & hợp đồng', ord: 6, fields: [F('so', 'Số hợp đồng'), F('ngay', 'Ngày ký', 'date'), F('ben_ban', 'Bên bán'), F('mst_ban', 'MST bên bán'), F('ben_mua', 'Bên mua'), F('mst_mua', 'MST bên mua'), F('mat_hang', 'Hàng hóa / dịch vụ'), F('tien', 'Giá trị', 'money'), F('hieu_luc_den', 'Hiệu lực đến', 'date'), F('thanh_toan', 'Điều khoản thanh toán'), F('tk_nhan', 'Số TK nhận tiền (bên bán)'), F('ngan_hang', 'Ngân hàng của TK')] },
     po: { l: 'Đơn đặt hàng (PO)', g: 'Hóa đơn & hợp đồng', ord: 6, fields: [F('so', 'Số PO'), F('ngay', 'Ngày PO', 'date'), F('ben_ban', 'Nhà cung cấp'), F('ben_mua', 'Bên mua'), F('tien', 'Giá trị PO', 'money'), F('mat_hang', 'Mặt hàng'), F('tk_nhan', 'Số TK nhận tiền (bên bán)'), F('ngan_hang', 'Ngân hàng của TK')] },
     giao_hang: { l: 'Phiếu giao hàng / nhập kho / biên bản', g: 'Hóa đơn & hợp đồng', ord: 6, fields: [F('so', 'Số'), F('ngay', 'Ngày', 'date'), F('ben_ban', 'Bên giao')] },
     de_nghi_tt: { l: 'Đề nghị thanh toán', g: 'Hóa đơn & hợp đồng', ord: 6, fields: [F('so', 'Số'), F('ngay', 'Ngày', 'date'), F('ben_ban', 'Bên nhận tiền'), F('tien', 'Số tiền', 'money'), F('tk_nhan', 'TK nhận tiền'), F('ngan_hang', 'Ngân hàng')] },
@@ -2584,6 +2586,146 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
   const findDoc = (docs, types, so) => { const n = normNo(so), d = digits(so); const xs = docs.filter((x) => types.includes(x.loai) && x.f.so); return xs.find((x) => normNo(x.f.so) === n) || (d.length >= 6 ? xs.find((x) => digits(x.f.so) === d) || xs.find((x) => digits(x.f.so).includes(d)) : undefined); };
   /** MST so khớp: AI hay trả số mất 0 đầu; chi nhánh có đuôi -001 → so 10 số đầu. */
   const mst10 = (v) => { let x = digits(v); if (x.length === 9) x = '0' + x; return x.slice(0, 10); };
+
+  // ══ ĐỐI CHIẾU bảng kê ↔ hóa đơn / hợp đồng (1 dòng ↔ 1 chứng từ) ══
+  /** Số hóa đơn so khớp: bỏ chữ “Số/HĐ”, ký tự phân cách, số 0 đầu của từng cụm số (“HD-00830” = “HD830”, “0000830” = “830”). */
+  const invKey = (v) => normNo(v).replace(/[^A-Z0-9]/g, '').replace(/(^|[A-Z])0+(?=\d)/g, '$1');
+  /** Ký hiệu hóa đơn: “1C24TAA” (mẫu số + ký hiệu) và “C24TAA” là một. */
+  const kyKey = (v) => fold(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const kyCompat = (a, b) => { const x = kyKey(a), y = kyKey(b); return !x || !y || x === y || x.endsWith(y) || y.endsWith(x); };
+  /** Số hợp đồng so khớp (theo công cụ trích xuất hợp đồng einvoice): bỏ “Số / HĐ / HĐMB”, gộp “ / ”, “./”, chữ thường, bỏ khoảng trắng. */
+  function contractKey(v) {
+    return fold(String(v == null ? '' : v)).toLowerCase().replace(/[​-‏﻿]/g, '')
+      .replace(/^\s*((so|hop dong( mua ban)?|hdmb|hd|don (dat )?hang|po|ddh|pl)\s*[:.#]?\s*)+/, '')
+      .replace(/\.+\s*\//g, '/').replace(/\/\s*\.+/g, '/').replace(/\s*([\/-])\s*/g, '$1').replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
+  }
+  const INV_T = ['hoa_don', 'invoice', 'tien_dien', 'to_khai', 'de_nghi_tt', 'nsnn'], CON_T = ['po', 'hdmb'];
+  /** Hóa đơn điện tử XML (chuẩn TCT: HDon / TTChung / NBan / NMua / TToan) → chứng từ, không cần AI. Một file có thể nhiều HDon. */
+  function parseInvoiceXml(xml) {
+    const t = String(xml || '');
+    if (!/<(\w+:)?(HDon|TTChung)\b/.test(t)) return [];
+    const dec = (x) => x.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&').trim();
+    const blk = (src, tag) => { const m = new RegExp(`<(?:\\w+:)?${tag}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${tag}>`).exec(src || ''); return m ? m[1] : ''; };
+    const all = (src, tag) => [...String(src || '').matchAll(new RegExp(`<(?:\\w+:)?${tag}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${tag}>`, 'g'))].map((m) => m[1]);
+    const val = (src, tag) => dec(blk(src, tag));
+    const hds = all(t, 'HDon'); const out = [];
+    for (const h of hds.length ? hds : [t]) {
+      const tc = blk(h, 'TTChung'), nb = blk(h, 'NBan'), nm = blk(h, 'NMua'), tt = blk(h, 'TToan');
+      const so = val(tc, 'SHDon'); if (!so) continue;
+      const items = all(blk(h, 'DSHHDVu'), 'HHDVu').map((x) => ({ ten: val(x, 'THHDVu'), tien: num(val(x, 'ThTien')) || 0 }));
+      let tien = num(val(tt, 'TgTTTBSo')); if (!tien) tien = BK.sum(items.map((x) => x.tien)) || null;
+      const extra = {}; for (const x of all(blk(h, 'NDHDon'), 'TTin')) { const k = val(x, 'TTruong'); if (k) extra[k] = val(x, 'DLieu'); }
+      const hdTxt = [...Object.entries(extra).filter(([k]) => /hop ?dong|contract|hd|don ?hang|order|po/i.test(fold(k))).map(([, v]) => v), ...items.map((x) => x.ten), val(tc, 'TTKhac')].join(' · ');
+      const hdm = /(?:hợp đồng|hop dong|hđ|hđmb|contract|đơn hàng|don hang|po)\s*(?:số|so|no\.?)?\s*[:.]?\s*([A-Z0-9][A-Za-z0-9À-ỹĐđ./-]{2,})/i.exec(hdTxt) || [];
+      const ngay = val(tc, 'NLap');
+      out.push({ loai: 'hoa_don', conf: 1, src: 'xml', f: { so, ky_hieu: `${val(tc, 'KHMSHDon')}${val(tc, 'KHHDon')}`, ngay: ngay ? dmy(ngay) || ngay : '', ben_ban: val(nb, 'Ten'), mst_ban: val(nb, 'MST'), ben_mua: val(nm, 'Ten'), mst_mua: val(nm, 'MST'),
+        mat_hang: items.map((x) => x.ten).filter(Boolean).slice(0, 6).join('; ').slice(0, 300), tien: tien != null ? String(Math.round(tien)) : '', so_hdmb: hdm[1] || (extra.SoHopDong || extra.SoHD || ''), loai_tien: val(tc, 'DVTTe') || 'VND', tk_nhan: val(nb, 'STKNHang'), ngan_hang: val(nb, 'TNHang') } });
+    }
+    return out;
+  }
+  /** Excel danh sách hóa đơn / hợp đồng (file xuất từ công cụ einvoice, file tổng hợp hóa đơn đầu vào…) → chứng từ. Không phải bảng kê giải ngân. */
+  const LIST_COLS = {
+    so_hd: /^(so hd$|so hd[^a-z]|so hoa don|so hdon|shdon|invoice no|so$)/, ky_hieu: /^(ky hieu hd|ky hieu hoa don|ky hieu$|khhdon)/, mau: /^(ky hieu mau|mau so|khmshdon)/, ngay: /^(ngay lap|ngay hoa don|ngay hd$|ngay$|ngay ky)/,
+    mst_ban: /^(mst nguoi ban|mst ben ban|mst ncc|mst nha cung cap|ma so thue nguoi ban)/, ben_ban: /^(ten nguoi ban|ben ban|ten ncc|nha cung cap|ten don vi ban)/, mst_mua: /^(mst nguoi mua|mst ben mua)/, ben_mua: /^(ten nguoi mua|ben mua)/,
+    tien: /^(tong tien tt|tong tien thanh toan|tong cong tien thanh toan|tong tien|gia tri hd|gia tri hop dong|thanh tien)/, so_hdmb: /^(so hdmb|so hop dong|so hd mua ban|so don hang|hop dong so)/, hieu_luc_den: /^(hieu luc den)/, mat_hang: /^(san pham|mo ta hang hoa|hang hoa|ten hang)/, thanh_toan: /^(thanh toan|dieu khoan thanh toan)/,
+  };
+  function gridDocs(grid) {
+    const g = grid || [];
+    for (let r = 0; r < Math.min(15, g.length); r++) {
+      const h = (g[r] || []).map((x) => fold(x).toLowerCase().trim()); const col = {};
+      for (const [k, re] of Object.entries(LIST_COLS)) { const i = h.findIndex((x) => x && re.test(x)); if (i >= 0 && !Object.values(col).includes(i)) col[k] = i; }
+      if (h.some((x) => /tien vay|giai ngan|so tien gn|de nghi giai ngan/.test(x))) return null;   // bảng kê giải ngân
+      const isInv = col.so_hd != null && (col.mst_ban != null || col.ben_ban != null) && col.tien != null;
+      const isCon = !isInv && col.so_hdmb != null && (col.ben_ban != null || col.mst_ban != null || col.tien != null);
+      if (!isInv && !isCon) continue;
+      const v = (row, k) => (col[k] == null ? '' : row[col[k]]);
+      const docs = [];
+      for (const row of g.slice(r + 1)) {
+        const so = String(v(row, isInv ? 'so_hd' : 'so_hdmb') ?? '').trim(); if (!so || /^(tong|cong)/i.test(fold(so))) continue;
+        const ngay = v(row, 'ngay'), tien = num(v(row, 'tien'));
+        const f = { so, ngay: ngay instanceof Date || typeof ngay === 'number' ? dmy(iso(ngay)) : String(ngay || '').trim(), ben_ban: String(v(row, 'ben_ban') || '').trim(), mst_ban: String(v(row, 'mst_ban') || '').trim(), ben_mua: String(v(row, 'ben_mua') || '').trim(), mst_mua: String(v(row, 'mst_mua') || '').trim(), tien: tien != null ? String(Math.round(tien)) : '', mat_hang: String(v(row, 'mat_hang') || '').trim() };
+        if (isInv) Object.assign(f, { ky_hieu: `${String(v(row, 'mau') || '').trim()}${String(v(row, 'ky_hieu') || '').trim()}`, so_hdmb: String(v(row, 'so_hdmb') || '').trim() });
+        else Object.assign(f, { hieu_luc_den: String(v(row, 'hieu_luc_den') || '').trim(), thanh_toan: String(v(row, 'thanh_toan') || '').trim() });
+        docs.push({ loai: isInv ? 'hoa_don' : 'hdmb', conf: 1, src: 'excel', f });
+      }
+      return docs.length ? { kind: isInv ? 'hoa_don' : 'hdmb', docs, hr: r } : null;
+    }
+    return null;
+  }
+  /** Đối chiếu 1–1: mỗi dòng bảng kê ghép với đúng một chứng từ (số HĐ, ưu tiên cùng MST / ký hiệu / ngày / tiền); chứng từ thừa, trùng; theo từng hợp đồng. */
+  function reconcile(hs, opt = {}) {
+    const lines = hs.lines || [], docs = (hs.docs || []).filter((d) => !d.del && d.f);
+    const tolOf = (cur) => (!cur || /^vn/i.test(cur) ? 1 : 0.01);
+    const cand = docs.filter((d) => [...INV_T, ...CON_T].includes(d.loai) && d.f.so);
+    // chứng từ trùng (cùng hóa đơn có cả PDF lẫn XML / Excel): giữ bản đáng tin nhất
+    const rank = (d) => (d.src === 'xml' ? 3 : d.src === 'excel' ? 2 : d.ok ? 1.5 : 1);
+    const dupOf = new Map(), seen = new Map();
+    for (const d of cand.slice().sort((a, b) => rank(b) - rank(a))) {
+      if (!INV_T.includes(d.loai)) continue;
+      const k = `${d.loai === 'to_khai' || d.loai === 'nsnn' ? d.loai : 'inv'}|${invKey(d.f.so)}|${d.f.mst_ban ? mst10(d.f.mst_ban) : '?'}`;
+      const m = seen.get(k); if (m && kyCompat(m.f.ky_hieu, d.f.ky_hieu)) dupOf.set(d.id, m); else if (!m) seen.set(k, d);
+    }
+    const pool = cand.filter((d) => !dupOf.has(d.id));
+    const score = (l, d) => {
+      const a = invKey(l.so_hd), b = invKey(d.f.so); if (!a || !b) return null;
+      let s; if (a === b) s = 10; else { const x = digits(l.so_hd).replace(/^0+/, ''), y = digits(d.f.so).replace(/^0+/, ''); if (x.length >= 3 && x === y) s = 6; else return null; }
+      if (CON_T.includes(d.loai)) s -= 4;
+      const m1 = l.mst_ncc ? mst10(l.mst_ncc) : '', m2 = d.f.mst_ban ? mst10(d.f.mst_ban) : '';
+      if (m1 && m2) s += m1 === m2 ? 5 : -9;
+      else if (l.ncc && d.f.ben_ban) s += sameName(l.ncc, d.f.ben_ban) ? 2 : -3;
+      if (l.ky_hieu && d.f.ky_hieu) s += kyCompat(l.ky_hieu, d.f.ky_hieu) ? 2 : -3;
+      if (iso(l.ngay_hd) && iso(d.f.ngay)) s += iso(l.ngay_hd) === iso(d.f.ngay) ? 2 : -1;
+      const dt = num(d.f.tien); if (dt != null && l.tien_hd != null) s += Math.abs(dt - l.tien_hd) <= tolOf(l.loai_tien) ? 2 : -1;
+      return s;
+    };
+    const pairs = [];
+    lines.forEach((l, i) => pool.forEach((d) => { const sc = score(l, d); if (sc != null) pairs.push({ i, d, sc }); }));
+    pairs.sort((a, b) => b.sc - a.sc);
+    const usedL = new Map(), usedD = new Set(), near = new Map();
+    for (const p of pairs) {
+      if (usedL.has(p.i) || usedD.has(p.d.id)) continue;
+      if (p.sc < 3) { if (!near.has(p.i)) near.set(p.i, p.d); continue; }
+      usedL.set(p.i, p.d); usedD.add(p.d.id);
+    }
+    // dòng trùng hóa đơn trong chính bảng kê
+    const lk = new Map(); lines.forEach((l, i) => { const k = invKey(l.so_hd) && `${invKey(l.so_hd)}|${l.mst_ncc ? mst10(l.mst_ncc) : BK.supKey(l.ncc)}`; if (k) (lk.get(k) || lk.set(k, []).get(k)).push(i); });
+    const dupLine = new Set([...lk.values()].filter((x) => x.length > 1).flat());
+    const rows = lines.map((l, i) => {
+      const d = usedL.get(i) || null, diffs = [];
+      if (d) {
+        const dn = iso(d.f.ngay), ln = iso(l.ngay_hd);
+        if (dn && ln && dn !== ln) diffs.push({ f: 'ngay', bk: dmy(ln), ct: dmy(dn) });
+        const dt = num(d.f.tien), inv = INV_T.includes(d.loai) && d.loai !== 'to_khai' && l.tien_hd != null;
+        if (inv && dt != null && Math.abs(dt - l.tien_hd) > tolOf(l.loai_tien)) diffs.push({ f: 'tien', bk: fmtN(l.tien_hd), ct: fmtN(dt) });
+        else if (!inv && dt != null && l.tien_gn != null && l.tien_gn > dt + tolOf(l.loai_tien)) diffs.push({ f: 'tien', bk: `GN ${fmtN(l.tien_gn)}`, ct: `giá trị ${fmtN(dt)}` });
+        if (l.mst_ncc && d.f.mst_ban && mst10(l.mst_ncc) !== mst10(d.f.mst_ban)) diffs.push({ f: 'mst', bk: l.mst_ncc, ct: d.f.mst_ban });
+        if (d.f.ben_ban && l.ncc && d.loai !== 'to_khai' && d.loai !== 'nsnn' && !sameName(d.f.ben_ban, l.ncc)) diffs.push({ f: 'ncc', bk: l.ncc, ct: d.f.ben_ban });
+        if (l.ky_hieu && d.f.ky_hieu && !kyCompat(l.ky_hieu, d.f.ky_hieu)) diffs.push({ f: 'ky_hieu', bk: l.ky_hieu, ct: d.f.ky_hieu });
+        if (l.so_hdmb && d.f.so_hdmb && contractKey(l.so_hdmb) !== contractKey(d.f.so_hdmb)) diffs.push({ f: 'so_hdmb', bk: l.so_hdmb, ct: d.f.so_hdmb });
+      }
+      const st = !d ? 'thieu' : diffs.length ? 'lech' : 'ok';
+      return { i, line: l, doc: d, st, trung: dupLine.has(i), diffs, near: !d ? near.get(i) || null : null, copies: d ? cand.filter((x) => dupOf.get(x.id) === d) : [] };
+    });
+    const extra = pool.filter((d) => ['hoa_don', 'invoice', 'tien_dien'].includes(d.loai) && !usedD.has(d.id));
+    // theo hợp đồng
+    const cons = new Map();
+    const conOf = (k) => cons.get(k) || cons.set(k, { key: k, so: '', doc: null, lines: [], invs: [] }).get(k);
+    for (const l of lines) { const k = contractKey(l.so_hdmb); if (k) { const c = conOf(k); c.so = c.so || l.so_hdmb; c.lines.push(l); } }
+    for (const d of docs.filter((x) => x.loai === 'hdmb' || x.loai === 'po')) { const k = contractKey(d.f.so); if (!k) continue; const c = conOf(k); if (!c.doc) { c.doc = d; c.so = d.f.so; } }
+    for (const d of pool.filter((x) => INV_T.includes(x.loai) && x.f.so_hdmb)) { const k = contractKey(d.f.so_hdmb); if (k && cons.has(k)) cons.get(k).invs.push(d); }
+    const contracts = [...cons.values()].map((c) => {
+      const seenI = new Set(), sumHd = BK.sum(c.lines.filter((l) => { const k = BK.strongKey(l) || l.id; if (seenI.has(k)) return false; seenI.add(k); return true; }).map((l) => l.tien_hd ?? l.tien_gn ?? 0));
+      const sumGn = BK.sum(c.lines.map((l) => l.tien_gn || 0)), gt = c.doc ? num(c.doc.f.tien) : null, issues = [];
+      if (!c.doc && c.lines.length) issues.push('chưa có file hợp đồng');
+      if (c.doc && !c.lines.length) issues.push('không dòng bảng kê nào dùng hợp đồng này');
+      if (gt != null && sumHd > gt + 1) issues.push(`tổng hóa đơn ${fmtN(sumHd)} > giá trị HĐ ${fmtN(gt)}`);
+      if (c.doc) { const nccs = [...new Set(c.lines.filter((l) => l.ncc && c.doc.f.ben_ban && !sameName(l.ncc, c.doc.f.ben_ban) && !(l.mst_ncc && c.doc.f.mst_ban && mst10(l.mst_ncc) === mst10(c.doc.f.mst_ban))).map((l) => l.ncc))]; if (nccs.length) issues.push(`bên bán “${c.doc.f.ben_ban}” khác NCC ${nccs.join(', ')}`); }
+      return { ...c, sumHd, sumGn, gt, issues, st: !c.doc ? (c.lines.length ? 'thieu' : 'ok') : issues.length ? 'lech' : 'ok' };
+    }).sort((a, b) => (a.st === 'ok') - (b.st === 'ok') || String(a.so).localeCompare(String(b.so)));
+    const n = (s) => rows.filter((r) => r.st === s).length;
+    return { rows, extra, dups: cand.filter((d) => dupOf.has(d.id)).map((d) => ({ doc: d, of: dupOf.get(d.id) })), contracts, counts: { ok: n('ok'), lech: n('lech'), thieu: n('thieu'), trung: rows.filter((r) => r.trung).length, extra: extra.length, dup: dupOf.size, con: contracts.filter((c) => c.st !== 'ok').length } };
+  }
+  const DIFF_L = { ngay: 'ngày', tien: 'tiền', mst: 'MST NCC', ncc: 'bên bán', ky_hieu: 'ký hiệu', so_hdmb: 'số hợp đồng' };
   /** Thông tin CIC để đặt tên: mẫu (đọc từ báo cáo, thiếu thì từ tên file), đối tượng tra, DN / cá nhân, vai trò. */
   function cicInfo(d, kh = {}, fileName = '') {
     const f = (d && d.f) || {};
@@ -2635,23 +2777,17 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       const tiep = cl.filter((x) => x.status === 'tiep');
       if (tiep.length) add('tiep', 0, `${tiep.length} hóa đơn giải ngân tiếp phần còn lại`);
     }
-    // từng dòng bảng kê ↔ chứng từ
-    if (docs.length && lines.length) {
-      let nOk = 0;
-      for (const l of lines) {
-        const d = findDoc(docs, ['hoa_don', 'to_khai', 'tien_dien', 'invoice', 'de_nghi_tt', 'nsnn', 'po', 'hdmb'], l.so_hd);
-        if (!d) { add('ct_' + l.id, 2, `Chưa thấy chứng từ cho dòng HĐ ${l.so_hd || '?'} · ${l.ncc}`, 'Thả thêm file, hoặc mở chứng từ để sửa số AI đọc sai.', [l.id]); continue; }
-        const errs = [];
-        const dn = iso(d.f.ngay), ln = iso(l.ngay_hd);
-        if (dn && ln && dn !== ln) errs.push(`ngày: bảng kê ${dmy(ln)}, chứng từ ${dmy(dn)}`);
-        const dt = num(d.f.tien), cmpInv = l.tien_hd != null && !['hdmb', 'po', 'to_khai'].includes(d.loai);
-        if (cmpInv && dt != null && Math.abs(dt - l.tien_hd) > 1) errs.push(`tiền: bảng kê ${fmtN(l.tien_hd)}, chứng từ ${fmtN(dt)}`);
-        else if (!cmpInv && dt != null && l.tien_gn != null && l.tien_gn > dt + 1) errs.push(`giải ngân ${fmtN(l.tien_gn)} > ${d.loai === 'to_khai' ? 'thuế phải nộp' : 'giá trị ' + TYPES[d.loai].l} ${fmtN(dt)}`);
-        if (d.f.ben_ban && l.ncc && d.loai !== 'to_khai' && d.loai !== 'nsnn' && !sameName(d.f.ben_ban, l.ncc)) errs.push(`bên bán “${d.f.ben_ban}” khác bảng kê “${l.ncc}”`);
-        if (errs.length) add('ln_' + l.id, 3, `Bảng kê ghi khác ${TYPES[d.loai].l} ${d.f.so}`, errs.join('; '), [l.id, d.id]);
-        else nOk++;
+    // từng dòng bảng kê ↔ chứng từ (ghép 1–1), chứng từ ngoài bảng kê, file trùng
+    const rc = docs.length && lines.length ? reconcile({ lines, docs }) : null;
+    if (rc) {
+      for (const r of rc.rows) {
+        const l = r.line, d = r.doc;
+        if (!d) { add('ct_' + l.id, 2, `Chưa thấy chứng từ cho dòng HĐ ${l.so_hd || '?'} · ${l.ncc}`, r.near ? `Có ${TYPES[r.near.loai].l} số ${r.near.f.so} nhưng khác bên bán (${r.near.f.ben_ban || r.near.f.mst_ban || '?'}) — kiểm tra lại NCC / MST trên bảng kê.` : 'Thả thêm file, hoặc mở chứng từ để sửa số AI đọc sai.', [l.id]); continue; }
+        if (r.diffs.length) add('ln_' + l.id, 3, `Bảng kê ghi khác ${TYPES[d.loai].l} ${d.f.so}`, r.diffs.map((x) => x.f === 'tien' && /^GN /.test(x.bk) ? `giải ngân ${x.bk.slice(3)} > ${d.loai === 'to_khai' ? 'thuế phải nộp' : 'giá trị ' + TYPES[d.loai].l} ${x.ct.replace(/^giá trị /, '')}` : x.f === 'ncc' ? `bên bán “${x.ct}” khác bảng kê “${x.bk}”` : `${DIFF_L[x.f]}: bảng kê ${x.bk}, chứng từ ${x.ct}`).join('; '), [l.id, d.id]);
       }
-      if (nOk) add('ln_ok', 0, `${nOk}/${lines.length} dòng bảng kê khớp số, ngày, tiền với chứng từ`);
+      if (rc.counts.ok) add('ln_ok', 0, `${rc.counts.ok}/${lines.length} dòng bảng kê khớp số, ngày, tiền với chứng từ`);
+      if (rc.extra.length) add('ct_thua', 2, `${rc.extra.length} hóa đơn có file nhưng không có trong bảng kê`, rc.extra.slice(0, 8).map((d) => `${d.f.so}${d.f.ben_ban ? ' · ' + d.f.ben_ban : ''}${d.f.tien ? ' · ' + fmtN(num(d.f.tien)) : ''}`).join('; ') + (rc.extra.length > 8 ? '…' : '') + ' — KH nộp thừa, hoặc bảng kê thiếu dòng. Xem 🔎 Đối chiếu.', rc.extra.map((d) => d.id));
+      if (rc.dups.length) add('ct_dup', 1, `${rc.dups.length} hóa đơn có hơn một file (vd cả PDF lẫn XML)`, 'Tool chỉ tính một lần, ưu tiên XML.', rc.dups.map((x) => x.doc.id));
     }
     // hóa đơn: bên mua, tuổi hóa đơn, HĐMB
     for (const d of docs.filter((x) => x.loai === 'hoa_don' || x.loai === 'invoice')) {
@@ -2670,7 +2806,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       const isPurchase = (l) => !!findDoc(docs, ['hoa_don', 'invoice', 'po'], l.so_hd);
       const inRange = (c, l) => { const a = iso(c.f.ngay), b = iso(c.f.hieu_luc_den), d = iso(l.ngay_hd); return !d || ((!a || a <= d) && (!b || d <= b)); };
       const hdmbOf = (l) => {
-        if (l.so_hdmb) return findDoc(docs, ['hdmb'], String(l.so_hdmb).replace(/^(hđmb|hdmb|hợp đồng|hd)[:\s]*/i, ''));
+        if (l.so_hdmb) { const k = contractKey(l.so_hdmb); return (k && hdmbs.find((c) => contractKey(c.f.so) === k)) || findDoc(docs, ['hdmb'], String(l.so_hdmb).replace(/^(hđmb|hdmb|hợp đồng|hd)[:\s]*/i, '')); }
         const ms = hdmbs.filter((c) => c.f.ben_ban && l.ncc && sameName(c.f.ben_ban, l.ncc));
         if (ms.length === 1) return ms[0];
         if (ms.length > 1) { const r = ms.filter((c) => inRange(c, l)); return r.length === 1 ? r[0] : null; }
@@ -3269,7 +3405,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     return out;
   }
 
-  return { thuFromNote, applyThuNote, THU_KIND, THU_PAY, cicInfo, cicLabel, ledgerLabels, relocateLedger, LFIELDS, ledgerGuess, readLedgerSheet, pickLedgerSheet, isKunn, hmAt, goiMerge, goiAt, goiActive, goiUsed, lsAt, lsApply, creditAlerts, aiMdSig, TYPES, GROUP_ORDER, promptRead, normDocs, MILESTONES, milestones, stageOf, checks, counts, readLedger, duNoTruoc, tasks, packageNames, sameName, fmtN };
+  return { reconcile, parseInvoiceXml, gridDocs, invKey, contractKey, DIFF_L, thuFromNote, applyThuNote, THU_KIND, THU_PAY, cicInfo, cicLabel, ledgerLabels, relocateLedger, LFIELDS, ledgerGuess, readLedgerSheet, pickLedgerSheet, isKunn, hmAt, goiMerge, goiAt, goiActive, goiUsed, lsAt, lsApply, creditAlerts, aiMdSig, TYPES, GROUP_ORDER, promptRead, normDocs, MILESTONES, milestones, stageOf, checks, counts, readLedger, duNoTruoc, tasks, packageNames, sameName, fmtN };
 })();
 </script>
 <script id="bk-app">
@@ -8150,6 +8286,9 @@ async function hsPatch(id, fn, label) {
   });
 }
 hsPatch.busy = new Set();
+let hsQ = Promise.resolve();
+/** hsPatch nối đuôi — dùng khi nhiều việc chạy song song (AI đọc nhiều file cùng lúc). */
+function hsPatchQ(id, fn, label) { const r = hsQ.then(() => hsPatch(id, fn, label)); hsQ = r.catch(() => {}); return r; }
 const isExcel = (f) => /\.(xlsx?|xlsm|csv)$/i.test(f.name);
 /** Xem nhanh file Excel: các sheet có dữ liệu, bỏ hàng / cột trống. */
 async function excelHtml(blob) {
@@ -8176,9 +8315,11 @@ async function addFiles(hsId, files, opt = {}) {
   if (!added.length) return;
   await hsPatch(hsId, (x) => { x.files.push(...added.map(({ file, ...m }) => m)); if (!x.ms.nhan) x.ms.nhan = BK.todayISO(); }, `Thêm ${added.length} file vào hồ sơ`);
   toast(`Đã thêm ${added.length} file — đang đọc…`);
-  const forced = [];
+  const forced = [], toAi = [], lst = [];
   for (const a of added) {
+    if ((/\.xml$/i.test(a.name) || isExcel(a.file)) && !opt.loai) { const n = await readListFile(hsId, a).catch(() => 0); if (n) { lst.push(`${a.name}: ${n}`); continue; } }
     if (isExcel(a.file) && (!opt.loai || opt.loai === 'bang_ke')) { await readBangKeFile(hsId, a).catch((e) => toast(`${a.name}: ${errMsg(e)}`, 'err', 7000)); continue; }
+    if (!opt.loai) { toAi.push(a.id); continue; }
     if (aiKeys().length) await aiReadFile(hsId, a.id).catch((e) => toast(`AI đọc ${a.name}: ${errMsg(e)}`, 'err', 8000));
     if (opt.loai) await hsPatch(hsId, (x) => {           // bổ sung đúng loại chứng từ đang thiếu
       const ds = x.docs.filter((d) => d.fileId === a.id);
@@ -8186,9 +8327,11 @@ async function addFiles(hsId, files, opt = {}) {
       else if (!ds.some((d) => d.loai === opt.loai)) { const d = ds.find((q) => q.loai === 'khac' || q.conf < 0.6); if (d) { d.loai = opt.loai; d.conf = 1; } else { x.docs.push({ id: a.id + '_' + ds.length, fileId: a.id, loai: opt.loai, f: {}, conf: 0, ok: false, manual: true }); forced.push(a.name); } }
     }, `Bổ sung ${HSC.TYPES[opt.loai].l}: ${a.name}`);
   }
+  if (lst.length) toast(`Đọc thẳng (không cần AI) ${lst.length} file XML / danh sách: ${lst.slice(0, 3).join(' · ')} chứng từ${lst.length > 3 ? '…' : ''}`, 'ok', 7000);
+  if (toAi.length && aiKeys().length) await aiReadMany(hsId, toAi);
   if (forced.length) toast(`AI không thấy ${HSC.TYPES[opt.loai].l} trong ${forced.join(', ')} — đã thêm mục trống, mở để nhập tay hoặc kiểm tra lại file`, 'err', 8000);
   if (opt.loai && !aiKeys().length) { const d = (hsGet(hsId).docs || []).find((q) => q.fileId === added[0].id); if (d) go({ hs: hsId, doc: d.id }); }
-  if (!aiKeys().length && added.some((a) => !isExcel(a.file))) toast('Chưa có API key Gemini — file PDF/ảnh chưa được AI đọc. Nạp key trong Cài đặt rồi bấm “AI đọc”.', 'err', 8000);
+  if (!aiKeys().length && toAi.length) toast('Chưa có API key Gemini — file PDF/ảnh chưa được AI đọc. Nạp key trong Cài đặt rồi bấm “AI đọc”.', 'err', 8000);
 }
 /** Hộp chọn cột bảng kê bằng tay (khi file trình bày lạ): sheet, hàng tiêu đề, cột nào là gì — xem trước số dòng. */
 function bkPickCols(grids, fname) {
@@ -8311,7 +8454,33 @@ CHỨNG TỪ AI ĐÃ ĐỌC: ${JSON.stringify(docs.map((d) => ({ loai: HSC.TYPES
     toast(`AI tra soát: ${nl} lỗi, ${nw} cần xem${r && r.tom_tat ? ' — ' + r.tom_tat : ''}`, nl ? 'err' : 'ok', 9000);
   } finally { setBusy('aimd:' + hsId, false); }
 }
-async function aiReadFile(hsId, fileId) {
+/** File XML hóa đơn điện tử, hoặc Excel danh sách hóa đơn / hợp đồng (vd file xuất từ công cụ einvoice) → chứng từ, đọc thẳng không cần AI.
+ *  Trả số chứng từ đọc được (0 = không phải loại này). */
+async function readListFile(hsId, fm) {
+  const rec = await S.store.getFile(fm.id); if (!rec) return 0;
+  let docs = [], what = '';
+  if (/\.xml$/i.test(fm.name)) { docs = HSC.parseInvoiceXml(await rec.blob.text()); what = 'hóa đơn điện tử XML'; }
+  else if (isExcel(fm)) {
+    const grids = await readWorkbook(rec.blob);
+    for (const g of Object.values(grids)) { const ap = BK.autoParseSheet(g); if (ap.ok && ap.groups.some((x) => x.lines.some((l) => l.tien_gn != null && !(l.assumed || []).includes('tien_gn')))) return 0;   /* bảng kê giải ngân (có cột tiền vay) */ const r = HSC.gridDocs(g); if (r) { docs.push(...r.docs); what = r.kind === 'hdmb' ? 'danh sách hợp đồng' : 'danh sách hóa đơn'; } }
+  }
+  if (!docs.length) return 0;
+  await hsPatchQ(hsId, (x) => { x.docs = x.docs.filter((d) => d.fileId !== fm.id).concat(docs.map((d, i) => ({ ...d, id: `${fm.id}_${i}`, fileId: fm.id, ok: false }))); }, `Đọc ${what}: ${fm.name}`);
+  return docs.length;
+}
+/** AI đọc nhiều file cùng lúc (3 file song song), có tiến độ; lỗi từng file không dừng cả loạt. */
+async function aiReadMany(hsId, ids) {
+  ids = ids.filter((id) => !BUSY.has(id)); if (!ids.length) return;
+  if (!aiKeys().length) return openSettings('ai');
+  const n = ids.length, errs = []; let k = 0, done = 0;
+  V.aiProg = { hsId, done: 0, n }; renderMain();
+  const one = async () => { while (k < n) { const id = ids[k++], fm = (hsGet(hsId).files || []).find((f) => f.id === id);
+    try { await aiReadFile(hsId, id, n > 1); } catch (e) { errs.push(`${fm ? fm.name : id}: ${errMsg(e)}`); }
+    done++; V.aiProg = { hsId, done, n }; if (V.hs === hsId) renderMain(); } };
+  try { await Promise.all(Array.from({ length: Math.min(3, n) }, one)); } finally { V.aiProg = null; renderMain(); }
+  if (n > 1) toast(`AI đã đọc ${n - errs.length}/${n} file${errs.length ? ` — ${errs.length} lỗi: ${errs.slice(0, 2).join('; ')}` : ''}`, errs.length ? 'err' : 'ok', 9000);
+}
+async function aiReadFile(hsId, fileId, quiet) {
   const hs = hsGet(hsId); const fm = hs.files.find((f) => f.id === fileId); if (!fm) return;
   const rec = await S.store.getFile(fileId); if (!rec) throw new Error('Không tìm thấy nội dung file trên máy này');
   const kh = cust(hs.customerId) || {};
@@ -8325,13 +8494,71 @@ async function aiReadFile(hsId, fileId) {
   try {
     const r = await aiJson(HSC.promptRead(fm.name, kh.name, text), { thinking: 'low', maxTokens: 16384, parts });
     const docs = HSC.normDocs(r, fileId);
-    await hsPatch(hsId, (x) => { x.docs = x.docs.filter((d) => d.fileId !== fileId).concat(docs.length ? docs : [{ id: fileId + '_0', fileId, loai: 'khac', f: { mo_ta: 'AI không nhận ra chứng từ' }, conf: 0 }]); }, `AI đọc ${fm.name}`);
-    toast(`AI đọc ${fm.name}: ${docs.length} chứng từ`, 'ok');
+    await hsPatchQ(hsId, (x) => { x.docs = x.docs.filter((d) => d.fileId !== fileId).concat(docs.length ? docs : [{ id: fileId + '_0', fileId, loai: 'khac', f: { mo_ta: 'AI không nhận ra chứng từ' }, conf: 0 }]); }, `AI đọc ${fm.name}`);
+    if (!quiet) toast(`AI đọc ${fm.name}: ${docs.length} chứng từ`, 'ok');
   } finally { setBusy(fileId, false); }
 }
 const BUSY = new Set();
 function setBusy(id, on) { on ? BUSY.add(id) : BUSY.delete(id); if (V.hs) renderMain(); }
 
+/** Màn đối chiếu: từng dòng bảng kê bên cạnh chứng từ ghép được, ô lệch tô đỏ; chứng từ ngoài bảng kê; theo hợp đồng; xuất Excel. */
+function openRecon(hsId, c) {
+  const st = { f: '', q: '', tab: 'hd' };
+  const m = modal('<div id="rcBody"></div>', 'wide xwide');
+  const draw = () => {
+    const hs = hsGet(hsId); if (!hs) return m.remove();
+    const rc = HSC.reconcile(hs), k = rc.counts, fname = (id) => ((hs.files || []).find((f) => f.id === id) || {}).name || '';
+    const q = BK.fold(st.q.trim());
+    const hit = (...xs) => !q || BK.fold(xs.filter(Boolean).join(' ')).includes(q);
+    const rows = rc.rows.filter((r) => (!st.f || (st.f === 'trung' ? r.trung : r.st === st.f)) && hit(r.line.so_hd, r.line.ncc, r.line.so_hdmb, r.line.mst_ncc, r.doc && r.doc.f.so, r.doc && r.doc.f.ben_ban));
+    const cell = (r, f, bk, ct) => { const dif = r.diffs.find((x) => x.f === f); return `<td class="${dif ? 'rcx' : ''}">${esc(bk ?? '')}${r.doc ? `<div class="rcct">${dif ? '≠ ' : ''}${esc(ct ?? '')}</div>` : ''}</td>`; };
+    const ST = { ok: ['✓ Khớp', 'p-ok'], lech: ['✕ Lệch', 'p-err'], thieu: ['! Thiếu chứng từ', 'p-warn'] };
+    const chip = (v, l, n) => `<button class="chip ${st.f === v ? 'on' : ''}" data-rf="${v}">${l} · ${n}</button>`;
+    $('#rcBody', m).innerHTML = `<div class="mh"><h2>🔎 Đối chiếu bảng kê ↔ hóa đơn, hợp đồng</h2><button class="x" data-close aria-label="Đóng">&times;</button></div><div class="mb">
+      <div class="tiles t4">${tile('Khớp', `${k.ok}/${rc.rows.length}`, 'số, ngày, tiền, MST, ký hiệu', { tone: 'good' })}${tile('Lệch', String(k.lech), 'có chứng từ nhưng ghi khác', { tone: k.lech ? 'crit' : 'good' })}${tile('Thiếu chứng từ', String(k.thieu), 'dòng bảng kê chưa có file', { tone: k.thieu ? 'warn' : 'good' })}${tile('Ngoài bảng kê', String(k.extra), 'hóa đơn có file, bảng kê không có', { tone: k.extra ? 'warn' : 'good' })}</div>
+      <div class="bar"><button class="chip ${st.tab === 'hd' ? 'on' : ''}" data-rt="hd">Hóa đơn · ${rc.rows.length + rc.extra.length}</button><button class="chip ${st.tab === 'con' ? 'on' : ''}" data-rt="con">Hợp đồng · ${rc.contracts.length}${k.con ? ` (${k.con} cần xem)` : ''}</button>
+        <span style="flex:1"></span><input class="inp" id="rcQ" placeholder="Tìm số HĐ, NCC, số hợp đồng…" value="${esc(st.q)}" style="width:240px"><button class="btn sm" id="rcX">⬇ Xuất Excel đối chiếu</button></div>
+      ${st.tab === 'hd' ? `<div class="bar">${chip('', 'Tất cả', rc.rows.length)}${chip('lech', 'Lệch', k.lech)}${chip('thieu', 'Thiếu chứng từ', k.thieu)}${chip('ok', 'Khớp', k.ok)}${k.trung ? chip('trung', 'Trùng dòng', k.trung) : ''}</div>
+      <div class="tw rctw"><table class="t rct"><thead><tr><th>#</th><th>Trạng thái</th><th>Nhà cung cấp<div class="rcct">chứng từ</div></th><th>MST</th><th>Ký hiệu</th><th>Số HĐ</th><th>Ngày</th><th class="right">Tiền HĐ</th><th>Số hợp đồng</th><th>File</th></tr></thead><tbody>
+        ${rows.map((r) => { const l = r.line, d = r.doc; return `<tr class="${r.st === 'lech' ? 'bad' : ''}" ${d ? `data-rdoc="${d.id}"` : ''}><td>${r.i + 1}</td><td><span class="pill ${ST[r.st][1]}">${ST[r.st][0]}</span>${r.trung ? '<div class="hist err">trùng dòng khác</div>' : ''}${r.near ? `<div class="hist">có HĐ ${esc(r.near.f.so)} của ${esc(r.near.f.ben_ban || r.near.f.mst_ban || 'NCC khác')}</div>` : ''}</td>
+          ${cell(r, 'ncc', l.ncc, d && d.f.ben_ban)}${cell(r, 'mst', l.mst_ncc, d && d.f.mst_ban)}${cell(r, 'ky_hieu', l.ky_hieu, d && d.f.ky_hieu)}<td><b>${esc(l.so_hd || '')}</b>${d ? `<div class="rcct">${esc(d.f.so)}</div>` : ''}</td>${cell(r, 'ngay', l.ngay_hd ? dd(BK.toISO(l.ngay_hd) || l.ngay_hd) : '', d && d.f.ngay)}
+          <td class="num ${r.diffs.some((x) => x.f === 'tien') ? 'rcx' : ''}">${money(l.tien_hd ?? l.tien_gn)}${d ? `<div class="rcct">${d.f.tien ? money(+d.f.tien) : ''}</div>` : ''}</td>${cell(r, 'so_hdmb', l.so_hdmb, d && d.f.so_hdmb)}
+          <td class="hist">${d ? `${esc(fname(d.fileId))}${d.src ? ` <span class="pill p-mute">${d.src === 'xml' ? 'XML' : 'Excel'}</span>` : ''}${r.copies.length ? ` +${r.copies.length} bản` : ''}` : ''}</td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">Không có dòng</td></tr>'}
+      </tbody></table></div>
+      ${rc.extra.length && !st.f ? `<h3 style="margin-top:14px">Hóa đơn có file nhưng không có trong bảng kê · ${rc.extra.length}</h3><div class="hist">KH nộp thừa, bảng kê thiếu dòng, hoặc số hóa đơn trên bảng kê ghi sai — bấm để mở chứng từ.</div>
+        <div class="tw rctw"><table class="t rct"><thead><tr><th>Bên bán</th><th>MST</th><th>Ký hiệu</th><th>Số HĐ</th><th>Ngày</th><th class="right">Tiền</th><th>Số hợp đồng</th><th>File</th></tr></thead><tbody>
+        ${rc.extra.filter((d) => hit(d.f.so, d.f.ben_ban, d.f.so_hdmb)).map((d) => `<tr data-rdoc="${d.id}"><td>${esc(d.f.ben_ban || '')}</td><td>${esc(d.f.mst_ban || '')}</td><td>${esc(d.f.ky_hieu || '')}</td><td><b>${esc(d.f.so)}</b></td><td>${esc(d.f.ngay || '')}</td><td class="num">${d.f.tien ? money(+d.f.tien) : ''}</td><td>${esc(d.f.so_hdmb || '')}</td><td class="hist">${esc(fname(d.fileId))}</td></tr>`).join('')}</tbody></table></div>` : ''}`
+      : `<div class="hist">Gom theo số hợp đồng ghi trên bảng kê (cột HĐMB / ĐĐH) và file hợp đồng đã thả. Tổng hóa đơn tính một lần mỗi hóa đơn; vượt giá trị hợp đồng gồm cả KUNN trước xem ở cột Kiểm tra.</div>
+      <div class="tw rctw"><table class="t rct"><thead><tr><th>Số hợp đồng</th><th>Trạng thái</th><th>Bên bán (file HĐ)</th><th>Ngày ký · hiệu lực</th><th class="right">Giá trị HĐ</th><th class="right">Tổng hóa đơn</th><th class="right">Giải ngân lần này</th><th>Số dòng</th><th>Vấn đề</th></tr></thead><tbody>
+        ${rc.contracts.filter((x) => hit(x.so, x.doc && x.doc.f.ben_ban)).map((x) => `<tr class="${x.st === 'lech' ? 'bad' : ''}" ${x.doc ? `data-rdoc="${x.doc.id}"` : ''}><td><b>${esc(x.so)}</b></td><td><span class="pill ${x.st === 'ok' ? 'p-ok' : x.st === 'lech' ? 'p-err' : 'p-warn'}">${x.st === 'ok' ? '✓ Ổn' : x.st === 'lech' ? '✕ Cần xem' : '! Chưa có file HĐ'}</span></td><td>${esc((x.doc && x.doc.f.ben_ban) || '')}</td><td>${x.doc ? `${esc(x.doc.f.ngay || '')}${x.doc.f.hieu_luc_den ? ' → ' + esc(x.doc.f.hieu_luc_den) : ''}` : ''}</td>
+          <td class="num">${x.gt != null ? money(x.gt) : ''}</td><td class="num ${x.gt != null && x.sumHd > x.gt + 1 ? 'rcx' : ''}">${money(x.sumHd)}</td><td class="num">${money(x.sumGn)}</td><td>${x.lines.length}</td><td class="hist">${esc(x.issues.join('; '))}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Bảng kê chưa ghi số hợp đồng, chưa có file hợp đồng</td></tr>'}
+      </tbody></table></div>`}
+      <div class="hist" style="margin-top:8px">Ghép 1–1 theo số hóa đơn (bỏ số 0 đầu, chữ “Số / HĐ”), ưu tiên cùng MST, ký hiệu, ngày, tiền — cùng số của NCC khác không ghép nhầm. Dòng trên = bảng kê, dòng dưới = chứng từ; ô đỏ là lệch. Hóa đơn có cả PDF lẫn XML chỉ tính một lần (ưu tiên XML). Thả thêm file XML hóa đơn điện tử hoặc Excel xuất từ công cụ einvoice để đọc thẳng không cần AI.</div></div>`;
+    const qi = $('#rcQ', m); qi.oninput = () => { st.q = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { draw(); const n = $('#rcQ', m); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+    $('#rcX', m).onclick = () => exportRecon(hs, c, rc);
+  };
+  m.addEventListener('click', (e) => {
+    const f = e.target.closest('[data-rf]'); if (f) { st.f = f.dataset.rf; return draw(); }
+    const t = e.target.closest('[data-rt]'); if (t) { st.tab = t.dataset.rt; st.f = ''; return draw(); }
+    const r = e.target.closest('[data-rdoc]'); if (r) { m.remove(); go({ cid: c.id, hs: hsId, doc: r.dataset.rdoc }); }
+  });
+  draw();
+}
+function exportRecon(hs, c, rc) {
+  const fname = (id) => ((hs.files || []).find((f) => f.id === id) || {}).name || '';
+  const ST = { ok: 'Khớp', lech: 'Lệch', thieu: 'Thiếu chứng từ' };
+  const dif = (r, f) => { const x = r.diffs.find((y) => y.f === f); return x ? 'LỆCH' : ''; };
+  const head = ['#', 'Trạng thái', 'Chi tiết lệch', 'NCC (bảng kê)', 'Bên bán (chứng từ)', 'MST (bảng kê)', 'MST (chứng từ)', 'Ký hiệu (bảng kê)', 'Ký hiệu (chứng từ)', 'Số HĐ (bảng kê)', 'Số HĐ (chứng từ)', 'Ngày (bảng kê)', 'Ngày (chứng từ)', 'Tiền HĐ (bảng kê)', 'Tiền (chứng từ)', 'Tiền giải ngân', 'Số HĐ mua bán (bảng kê)', 'Số HĐ mua bán (trên hóa đơn)', 'File chứng từ'];
+  const rows = rc.rows.map((r) => { const l = r.line, d = r.doc || { f: {} }; return [r.i + 1, ST[r.st] + (r.trung ? ' · trùng dòng' : ''), r.diffs.map((x) => `${HSC.DIFF_L[x.f]}: ${x.bk} ≠ ${x.ct}`).join('; '), l.ncc || '', d.f.ben_ban || '', l.mst_ncc || '', d.f.mst_ban || '', l.ky_hieu || '', d.f.ky_hieu || '', l.so_hd || '', d.f.so || '', l.ngay_hd ? dd(BK.toISO(l.ngay_hd) || l.ngay_hd) : '', d.f.ngay || '', l.tien_hd ?? '', d.f.tien ? +d.f.tien : '', l.tien_gn ?? '', l.so_hdmb || '', d.f.so_hdmb || '', r.doc ? fname(r.doc.fileId) : '']; });
+  const ex = rc.extra.map((d) => ['', 'Ngoài bảng kê', '', '', d.f.ben_ban || '', '', d.f.mst_ban || '', '', d.f.ky_hieu || '', '', d.f.so, '', d.f.ngay || '', '', d.f.tien ? +d.f.tien : '', '', '', d.f.so_hdmb || '', fname(d.fileId)]);
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([[`ĐỐI CHIẾU BẢNG KÊ ↔ HÓA ĐƠN — ${c.name}${hs.so_kunn ? ' — KUNN ' + hs.so_kunn : ''}`], [`Khớp ${rc.counts.ok} · Lệch ${rc.counts.lech} · Thiếu chứng từ ${rc.counts.thieu} · Ngoài bảng kê ${rc.counts.extra}`], [], head, ...rows, ...ex]);
+  ws['!cols'] = head.map((h, i) => ({ wch: i === 2 ? 50 : i < 2 ? 14 : 20 }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Hoa don');
+  const ws2 = XLSX.utils.aoa_to_sheet([['Số hợp đồng', 'Trạng thái', 'Bên bán', 'Ngày ký', 'Hiệu lực đến', 'Giá trị HĐ', 'Tổng hóa đơn', 'Giải ngân lần này', 'Số dòng', 'Vấn đề'], ...rc.contracts.map((x) => [x.so, x.st === 'ok' ? 'Ổn' : x.st === 'lech' ? 'Cần xem' : 'Chưa có file HĐ', (x.doc && x.doc.f.ben_ban) || '', (x.doc && x.doc.f.ngay) || '', (x.doc && x.doc.f.hieu_luc_den) || '', x.gt ?? '', x.sumHd, x.sumGn, x.lines.length, x.issues.join('; ')])]);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Hop dong');
+  download(wb, `DOI_CHIEU_${BK.fold(c.name).replace(/[^A-Za-z0-9]+/g, '_').slice(0, 30)}${hs.so_kunn ? '_' + hs.so_kunn : ''}.xlsx`);
+}
 function renderHoso(el, c) {
   const hs = hsGet(V.hs);
   if (!hs || hs.deleted) { el.innerHTML = companyHead(c, 'hoso') + '<div class="card empty">Hồ sơ không còn (có thể đã bị xóa).</div>'; bindCompanyHead(el, c); return; }
@@ -8370,6 +8597,8 @@ function renderHoso(el, c) {
     if (/^nsnn/.test(k)) return `<span class="fx">${file('nsnn', 'Bổ sung giấy nộp NSNN')}</span>`;
     if (/^hdmb_/.test(k)) return `<span class="fx">${file('hdmb', 'Bổ sung HĐMB / PO')}${line ? `<button class="btn sm" data-fxline="${line}">✎ Sửa dòng bảng kê</button>` : ''}</span>`;
     if (k === 'bk_none') return `<span class="fx">${file('bang_ke', 'Thả file bảng kê Excel')}<button class="btn sm" data-fxadd="1">＋ Nhập dòng tay</button></span>`;
+    if (k === 'ct_thua') return `<span class="fx"><button class="btn sm pri" data-fx="recon">🔎 Xem đối chiếu</button><button class="btn sm" data-fx="addext" title="Thêm các hóa đơn này thành dòng bảng kê (tiền giải ngân = tổng tiền hóa đơn, sửa lại được)">＋ Thêm vào bảng kê</button></span>`;
+    if (k === 'ct_dup') return `<span class="fx"><button class="btn sm" data-fx="recon">🔎 Xem đối chiếu</button></span>`;
     if (/^ct_/.test(k)) return `<span class="fx">${file('', 'Bổ sung chứng từ cho dòng này')}<button class="btn sm" data-fxline="${line}">✎ Sửa dòng</button></span>`;
     if (/^tk_/.test(k)) return `<span class="fx"><button class="btn sm pri" data-fxtk="${esc(x.refs[0])}">Dùng TK trên chứng từ</button></span>`;
     if (line) return `<span class="fx"><button class="btn sm" data-fxline="${line}">✎ Sửa dòng bảng kê</button></span>`;
@@ -8416,10 +8645,11 @@ function renderHoso(el, c) {
         <header><h3>Chứng từ KH gửi · ${hs.files.length} file</h3></header>
         ${dropZone('dzAdd', '+ Thả thêm file vào đây')}
         ${HSC.GROUP_ORDER.filter((g) => docsBy[g]).map((g) => `<div class="dgrp"><h4>${esc(g)}</h4>${docsBy[g].map(docLine).join('')}</div>`).join('')}
-        ${unread.length ? `<div class="dgrp unr"><h4>Chưa đọc · ${unread.length} file</h4>${unread.map((f) => `<div class="dline"><i></i><span>${esc(f.name)}<small>${BUSY.has(f.id) ? '⏳ AI đang đọc…' : `${Math.round(f.size / 1024)} KB`}</small></span><button class="eye" data-fprev="${f.id}" title="Xem nhanh">👁</button>${BUSY.has(f.id) ? '' : `<button class="btn sm" data-aread="${f.id}">🤖 AI đọc</button>`}</div>`).join('')}</div>` : ''}
+        ${unread.length ? `<div class="dgrp unr"><h4>Chưa đọc · ${unread.length} file${V.aiProg && V.aiProg.hsId === hs.id ? ` <span class="hist">⏳ AI đang đọc ${V.aiProg.done}/${V.aiProg.n}</span>` : unread.filter((f) => !isExcel(f)).length > 1 ? ` <button class="btn sm pri" id="hsReadAll">🤖 Đọc tất cả (${unread.filter((f) => !isExcel(f)).length})</button>` : ''}</h4>${unread.map((f) => `<div class="dline"><i></i><span>${esc(f.name)}<small>${BUSY.has(f.id) ? '⏳ AI đang đọc…' : `${Math.round(f.size / 1024)} KB`}</small></span><button class="eye" data-fprev="${f.id}" title="Xem nhanh">👁</button>${BUSY.has(f.id) ? '' : `<button class="btn sm" data-aread="${f.id}">🤖 AI đọc</button>`}</div>`).join('')}</div>` : ''}
         ${hs.files.length ? `<details class="dgrp"><summary>Tất cả file (${hs.files.length})</summary>${hs.files.map((f) => `<div class="fline"><span>${esc(f.name)}</span><button class="lnk" data-fprev="${f.id}">👁 Xem</button><button class="lnk" data-fdl="${f.id}">⬇ Tải</button>${!isExcel(f) ? `<button class="lnk" data-aread="${f.id}">AI đọc lại</button>` : ''}<button class="lnk" data-fdel="${f.id}">Xóa</button></div>`).join('')}</details>` : ''}
       </section>
       <section class="hscol mid">
+        ${hs.lines.length && hs.docs.some((d) => !d.del && d.loai !== 'bang_ke') ? (() => { const rc = HSC.reconcile(hs), k = rc.counts; return `<div class="rcbar"><button class="btn pri" id="hsRecon">🔎 Đối chiếu bảng kê ↔ hóa đơn, hợp đồng</button><span><b class="o">${k.ok} khớp</b>${k.lech ? ` · <b class="err">${k.lech} lệch</b>` : ''}${k.thieu ? ` · <b class="wtxt">${k.thieu} thiếu chứng từ</b>` : ''}${k.extra ? ` · <b class="wtxt">${k.extra} chứng từ ngoài bảng kê</b>` : ''}${k.con ? ` · <b class="wtxt">${k.con} hợp đồng cần xem</b>` : ''}</span></div>`; })() : ''}
         <header><h3>Kiểm tra — tự sinh theo bộ chứng từ này</h3><button class="btn sm" id="hsAiMd" title="AI đối chiếu hóa đơn với mục đích vay và HĐMB (bên mua / bán, hàng hóa, giá trị, điều khoản thanh toán, ngày)">${BUSY.has('aimd:' + hs.id) ? '<span class="spin"></span> AI đang soát…' : '🤖 AI tra soát mục đích & HĐMB'}</button><span class="cnt"><b class="e">${n.err} lỗi</b><b class="w">${n.warn} cần xem</b><b class="o">${n.ok} đạt</b></span></header>
         ${cs.filter((x) => x.sev >= 1).map((x) => `<div class="ck s${x.sev}"><span class="ic">${SEV[x.sev][0]}</span><div><b>${esc(x.title)}</b>${x.detail ? `<p>${esc(x.detail)}</p>` : ''}${x.ack ? `<p class="ack">Đã bỏ qua: ${esc(x.ack)}</p>` : ''}<div class="act">${fixHtml(x)}${refLinks(x)}${ackBtn(x)}</div></div></div>`).join('') || '<div class="ck s0"><span class="ic">✓</span><div><b>Không thấy lỗi hay điểm cần xem</b></div></div>'}
         <details class="okl" ${n.err + n.warn === 0 ? 'open' : ''}><summary>${n.ok} mục đạt — xem chi tiết</summary><ul>${cs.filter((x) => x.sev === 0).map((x) => `<li class="okli"><b>✓</b> ${esc(x.title)}</li>`).join('')}</ul></details>
@@ -8465,6 +8695,8 @@ function renderHoso(el, c) {
   if ($('[data-lsgoi]', el)) $('[data-lsgoi]', el).onclick = () => { const g = goiOf(c).find((x) => BK.fold(x.ma) === BK.fold(hs.goi || '')); if (g) patch((x) => { x.ls = g.ls != null ? String(g.ls) : ''; }, `Lãi suất theo gói ${g.ma}`); };
   $('#hsKunn', el).onchange = (e) => patch((x) => { x.so_kunn = e.target.value.trim(); if (x.so_kunn && !x.ms.so_kunn) x.ms.so_kunn = BK.todayISO(); }, 'Nhập số KUNN');
   $('#hsAiMd', el).onclick = () => hsAiMd(hs.id, c).catch((e) => toast(errMsg(e), 'err', 8000));
+  if ($('#hsReadAll', el)) $('#hsReadAll', el).onclick = () => aiReadMany(hs.id, hs.files.filter((f) => !isExcel(f) && !hs.docs.some((d) => d.fileId === f.id)).map((f) => f.id));
+  if ($('#hsRecon', el)) $('#hsRecon', el).onclick = () => openRecon(hs.id, c);
   $('#hsSoan', el).onclick = () => hsOpenEditor(hs.id).catch((e) => toast(errMsg(e), 'err'));
   $('#hsSoan2', el).onclick = () => hsOpenEditor(hs.id).catch((e) => toast(errMsg(e), 'err'));
   $('#hsLedger', el).onclick = () => hsToLedger(hs.id).catch((e) => toast(errMsg(e), 'err'));
@@ -8659,6 +8891,12 @@ async function hsFixAction(t, hs, c, el) {
   const d = t.dataset;
   const patch = (fn, label) => hsPatch(hs.id, fn, label).catch((e) => toast(errMsg(e), 'err'));
   if (d.fx === 'bssug') { const b = $('#hsBsSug'); if (b) b.click(); return; }
+  if (d.fx === 'recon') return openRecon(hs.id, c);
+  if (d.fx === 'addext') {
+    const ex = HSC.reconcile(hs).extra; if (!ex.length) return;
+    if (!confirm(`Thêm ${ex.length} hóa đơn ngoài bảng kê thành dòng bảng kê? Tiền giải ngân tạm = tổng tiền hóa đơn — sửa lại theo số KH đề nghị.`)) return;
+    return hsPatch(hs.id, (x) => { x.lines.push(...ex.map((q) => BK.cleanLine({ ncc: q.f.ben_ban || '', mst_ncc: q.f.mst_ban || '', ky_hieu: q.f.ky_hieu || '', so_hd: q.f.so, ngay_hd: BK.toISO(q.f.ngay) || '', tien_hd: q.f.tien ? +q.f.tien : null, tien_gn: q.f.tien ? +q.f.tien : null, so_hdmb: q.f.so_hdmb || '', ghi_chu: 'thêm từ hóa đơn' }))); }, `Thêm ${ex.length} dòng bảng kê từ hóa đơn`);
+  }
   if (d.fx === 'bsnone') return hsPatch(hs.id, (x) => { x.bs_none = true; }, 'Không có chứng từ phải bổ sung');
   if (d.fx === 'bsgo') { const o = $('#oxBs'); if (o) { o.scrollIntoView({ behavior: 'smooth', block: 'center' }); o.classList.add('focus-red'); setTimeout(() => o.classList.remove('focus-red'), 4000); const i = $('#oxBs [data-bsf$="|ngay"]'); if (i) i.focus(); } return; }
   if (d.fx === 'hm') {
