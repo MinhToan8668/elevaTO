@@ -318,7 +318,7 @@ a.logo{color:#fff;text-decoration:none}
 .pvhsplit{cursor:row-resize;height:8px;border-radius:4px;position:relative;flex:none}.pvhsplit::after{content:'';position:absolute;top:3px;left:50%;width:36px;height:2px;margin-left:-18px;border-radius:2px;background:var(--line)}
 th{position:relative}.cr{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:3}.cr:hover,.colresizing .cr{background:linear-gradient(to right,transparent 2px,var(--blue) 2px,var(--blue) 4px,transparent 4px)}body.colresizing{cursor:col-resize;user-select:none}
 .tw::-webkit-scrollbar,.pvbody::-webkit-scrollbar,.pvt::-webkit-scrollbar{height:11px;width:11px}.tw::-webkit-scrollbar-thumb,.pvbody::-webkit-scrollbar-thumb,.pvt::-webkit-scrollbar-thumb{background:#b9c3c9;border-radius:8px;border:2px solid transparent;background-clip:padding-box}.tw::-webkit-scrollbar-track,.pvt::-webkit-scrollbar-track{background:rgba(0,0,0,.04);border-radius:8px}
-.rcwsb{margin-top:6px}.dgc>summary{list-style:none;cursor:pointer;user-select:none}.dgc>summary::-webkit-details-marker{display:none}.dgc>summary h4{display:flex;align-items:center;gap:6px;margin:0}.dgc>summary h4::before{content:'▸';font-size:11px;color:var(--ink3);transition:transform .15s}.dgc[open]>summary h4::before{transform:rotate(90deg)}.dgc[open]>summary{margin-bottom:6px}.dgn{font-size:11px;padding:0 6px;border-radius:8px;background:var(--line2);color:var(--ink2)}.dgbad{font-size:11px;color:var(--err)}.afx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}.afg{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.afh{display:flex;align-items:center;gap:6px}.afl{max-height:220px;margin-top:6px}.afl td{padding:3px 6px;font-size:12.5px}.afl s{color:var(--err)}.fixb{margin-left:6px;width:22px;height:20px;font-size:12px;color:var(--blue)}
+.rcwsb{margin-top:6px}.rcog2{margin-top:6px}.rcog2>b{width:100%}.obox .oh{cursor:pointer;user-select:none}.obox .oh .oxt{margin-left:6px;border:0;background:none;color:var(--ink3);font-size:12px;cursor:pointer;transition:transform .15s}.obox.col .oh .oxt{transform:rotate(-90deg)}.obox.col>:not(.oh){display:none!important}.obox .oh>span{margin-left:auto}.hscol>header .oxall{font-size:12px}.rcsg{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed var(--line2)}.rcsg .rcbadge{margin-left:4px}.dgc>summary{list-style:none;cursor:pointer;user-select:none}.dgc>summary::-webkit-details-marker{display:none}.dgc>summary h4{display:flex;align-items:center;gap:6px;margin:0}.dgc>summary h4::before{content:'▸';font-size:11px;color:var(--ink3);transition:transform .15s}.dgc[open]>summary h4::before{transform:rotate(90deg)}.dgc[open]>summary{margin-bottom:6px}.dgn{font-size:11px;padding:0 6px;border-radius:8px;background:var(--line2);color:var(--ink2)}.dgbad{font-size:11px;color:var(--err)}.afx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}.afg{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.afh{display:flex;align-items:center;gap:6px}.afl{max-height:220px;margin-top:6px}.afl td{padding:3px 6px;font-size:12.5px}.afl s{color:var(--err)}.fixb{margin-left:6px;width:22px;height:20px;font-size:12px;color:var(--blue)}
 .rcbadge.ok{background:#e7f3ec;color:#1F7A4D}.rcbadge.warn{background:#fbf1dc;color:#8a5a0c}.rct td.tcc{white-space:nowrap}.rcf.rc-tc{--rcc:#005BAA}
 .rcdens{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2);margin-left:auto}.rcdens .inp{width:auto;padding:2px 6px;font-size:12px}.rchelp{margin-left:8px}
 .dens-gon .rct td,.dens-gon .rct th{padding-top:3px;padding-bottom:3px;line-height:16px}.dens-rong .rct td,.dens-rong .rct th{padding-top:10px;padding-bottom:10px}.pvright{border:1px solid var(--line);border-radius:14px;background:var(--pop,#fff);padding:8px 10px}.pvpdfb{background:#eef0f2;border-radius:10px;padding:6px}
@@ -2655,7 +2655,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
 
   // ── kiểm tra tự sinh theo bộ chứng từ ──
   /** Cặp chữ người dùng coi như giống nhau khi so (tùy chọn đối chiếu của công ty): [['hdnt','hdmb'], …] đã bỏ dấu, chữ thường. */
-  let EQ = [];
+  let EQ = [], RCO = {};
   const eqText = (t) => { let x = fold(String(t == null ? '' : t)).toLowerCase(); for (const [a, b] of EQ) if (a) x = x.split(a).join(b); return x; };
   const sameName = (a, b) => { const x = BK.supKey(eqText(a)), y = BK.supKey(eqText(b)); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
   const findDoc = (docs, types, so) => { const n = normNo(so), d = digits(so); const xs = docs.filter((x) => types.includes(x.loai) && x.f.so); return xs.find((x) => normNo(x.f.so) === n) || (d.length >= 6 ? xs.find((x) => digits(x.f.so) === d) || xs.find((x) => digits(x.f.so).includes(d)) : undefined); };
@@ -2664,13 +2664,14 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
 
   // ══ ĐỐI CHIẾU bảng kê ↔ hóa đơn / hợp đồng (1 dòng ↔ 1 chứng từ) ══
   /** Số hóa đơn so khớp: bỏ chữ “Số/HĐ”, ký tự phân cách, số 0 đầu của từng cụm số (“HD-00830” = “HD830”, “0000830” = “830”). */
-  const invKey = (v) => normNo(v).replace(/[^A-Z0-9]/g, '').replace(/(^|[A-Z])0+(?=\d)/g, '$1');
+  const invKey = (v) => RCO.keepZero ? fold(String(v == null ? '' : v)).toUpperCase().replace(/^((SO|HOA\s*DON|HD|INV(OICE)?|NO)[\s.:#-]*)+(?=[0-9A-Z])/, '').replace(/[^A-Z0-9]/g, '')
+    : normNo(v).replace(/[^A-Z0-9]/g, '').replace(/(^|[A-Z])0+(?=\d)/g, '$1');
   /** Ký hiệu hóa đơn: “1C24TAA” (mẫu số + ký hiệu) và “C24TAA” là một. */
   const kyKey = (v) => fold(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const kyCompat = (a, b) => { const x = kyKey(a), y = kyKey(b); return !x || !y || x === y || x.endsWith(y) || y.endsWith(x); };
   /** Số hợp đồng so khớp (theo công cụ trích xuất hợp đồng einvoice): bỏ “Số / HĐ / HĐMB”, gộp “ / ”, “./”, chữ thường, bỏ khoảng trắng. */
   function contractKey(v) {
-    return eqText(v).replace(/[​-‏﻿]/g, '')
+    return (RCO.strictText ? String(v == null ? '' : v).toLowerCase() : eqText(v)).replace(/[​-‏﻿]/g, '')
       .replace(/^\s*((so|hop dong( mua ban)?|hdmb|hd|don (dat )?hang|po|ddh|pl)\s*[:.#]?\s*)+/, '')
       .replace(/\s*,?\s*\b(ngay|ky ngay|ngay ky)\b.*$/, '')
       .replace(/\.+\s*\//g, '/').replace(/\/\s*\.+/g, '/').replace(/\s*([\/-])\s*/g, '$1').replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
@@ -2678,7 +2679,11 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
   /** Lõi số hợp đồng “số/năm” (15/2026) — “HĐMB 15/2026” và “15/2026/HĐMB-TM” là một. */
   const conCore = (k) => { const m = /^(\d{1,6})[\/.-](20\d{2})(?![\d])/.exec(k || ''); return m ? `${+m[1]}/${m[2]}` : ''; };
   const bareCon = (k) => /^\d{1,6}[\/.-]20\d{2}$/.test(k || '');
-  const conLike = (x, y) => { if (!x || !y) return false; if (x === y) return true; const cx = conCore(x), cy = conCore(y); return !!cx && cx === cy && (bareCon(x) || bareCon(y) || x.startsWith(y) || y.startsWith(x)); };
+  const CON_GEN = new Set(['hd', 'so', 'hop', 'dong']);
+  const conTok = (k) => new Set(String(k || '').replace(/^\d{1,6}[\/.-]20\d{2}/, '').split(/[\/.\-_()&,]+/).filter((t) => t && !CON_GEN.has(t)));
+  const conLike = (x, y) => { if (!x || !y) return false; if (x === y) return true; const cx = conCore(x), cy = conCore(y); if (!cx || cx !== cy) return false;
+    if (bareCon(x) || bareCon(y) || x.startsWith(y) || y.startsWith(x)) return true;
+    const a = conTok(x), b = conTok(y), [p, q] = a.size <= b.size ? [a, b] : [b, a]; return [...p].every((t) => q.has(t)); };
   const sameContract = (a, b) => conLike(contractKey(a), contractKey(b));
   /** Số hóa đơn trên bảng kê có kèm ký hiệu: “1C26TAA-0000123”, “0000123/1C26TAA”, “AB/26E-0000123” → {no, ky}. */
   function splitSo(v) {
@@ -2696,6 +2701,9 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     const inv = xs.filter((x) => !/^\d?[CK]\d{2}[A-Z]{2,3}$/i.test(x) && !/^(ngay\s*)?\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/i.test(fold(x)) && !/^(pl|phu luc|hd|hdmb|mau)\b/i.test(fold(x)) && /^\D{0,6}\d{1,10}$/.test(splitSo(x).no));
     return inv.length > 1 ? inv : null;
   };
+  /** Số / ký hiệu của chứng từ: AI hay trả số kèm ký hiệu (“1C25TAA-00001234”) → tách ra như số trên bảng kê. */
+  const dSo = (d) => { if (RCO.noSplit) return d.f.so; const sp = splitSo(d.f.so); return sp.ky ? sp.no : d.f.so; };
+  const dKy = (d) => d.f.ky_hieu || (RCO.noSplit ? '' : splitSo(d.f.so).ky);
   const INV_T = ['hoa_don', 'invoice', 'tien_dien', 'to_khai', 'de_nghi_tt', 'nsnn'], CON_T = ['po', 'hdmb'];
   /** Hóa đơn điện tử XML (chuẩn TCT: HDon / TTChung / NBan / NMua / TToan) → chứng từ, không cần AI. Một file có thể nhiều HDon. */
   function parseInvoiceXml(xml) {
@@ -2803,7 +2811,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       const has = (f) => r.diffs.some((x) => x.f === f), others = (f) => r.diffs.filter((x) => x.f !== f).length === 0;
       const tien = num(d.f.tien), sameTien = tien != null && l.tien_hd != null && Math.abs(tien - l.tien_hd) <= 1;
       const p = (f, lf, to, safe, why) => out.push({ lid: l.id, i: r.i, f, lf, from: lf === 'ngay_hd' ? (l.ngay_hd ? dmy(iso(l.ngay_hd)) : '') : l[lf] ?? '', to, safe, why });
-      if (has('so')) { const no = String(d.f.so).trim(), clean = /^\d+$/.test(no) ? String(+no) : no; p('so', 'so_hd', clean, others('so') && sameTien, others('so') && sameTien ? 'cùng NCC, ngày, tiền — chỉ khác số' : 'còn trường khác cũng lệch — xem lại'); }
+      if (has('so')) { const no = String(dSo(d)).trim(), clean = /^\d+$/.test(no) ? String(+no) : no; p('so', 'so_hd', clean, others('so') && sameTien, others('so') && sameTien ? 'cùng NCC, ngày, tiền — chỉ khác số' : 'còn trường khác cũng lệch — xem lại'); }
       if (has('ngay') && iso(d.f.ngay)) p('ngay', 'ngay_hd', dmy(iso(d.f.ngay)), others('ngay') && sameTien, others('ngay') && sameTien ? 'cùng số, NCC, tiền — chỉ khác ngày' : 'còn trường khác cũng lệch');
       if (has('ky_hieu')) p('ky_hieu', 'ky_hieu', d.f.ky_hieu, others('ky_hieu'), 'ký hiệu theo hóa đơn');
       if (has('mst')) p('mst', 'mst_ncc', d.f.mst_ban, false, 'MST khác — kiểm tra NCC trước khi sửa');
@@ -2824,8 +2832,8 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
   function reconcile(hs, opt = {}) {
     const ok = JSON.stringify(opt || {}), m = hs && typeof hs === 'object' ? RC_MEMO.get(hs) : null;
     if (m && m.l === hs.lines && m.d === hs.docs && m.o === ok) return m.r;
-    const eq0 = EQ; EQ = rcEq(opt);
-    try { const r = reconcile0(hs, opt); if (hs && typeof hs === 'object') RC_MEMO.set(hs, { l: hs.lines, d: hs.docs, o: ok, r }); return r; } finally { EQ = eq0; }
+    const eq0 = EQ, o0 = RCO; EQ = opt.strictText ? [] : rcEq(opt); RCO = opt || {};
+    try { const r = reconcile0(hs, opt); if (hs && typeof hs === 'object') RC_MEMO.set(hs, { l: hs.lines, d: hs.docs, o: ok, r }); return r; } finally { EQ = eq0; RCO = o0; }
   }
   function reconcile0(hs, opt = {}) {
     const lines = hs.lines || [], docs = (hs.docs || []).filter((d) => !d.del && d.f);
@@ -2844,15 +2852,15 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     }
     const pool = cand.filter((d) => !dupOf.has(d.id));
     // dòng ghi nhiều hóa đơn → mỗi số là một “phần” ghép riêng
-    const parts = []; lines.forEach((l, i) => { const ms = manySo(l.so_hd); (ms || [l.so_hd]).forEach((so, p) => { const sp = splitSo(so); parts.push({ i, p, l, no: sp.no, ky: l.ky_hieu || sp.ky, multi: !!ms }); }); });
+    const parts = []; lines.forEach((l, i) => { const ms = manySo(l.so_hd); (ms || [l.so_hd]).forEach((so, p) => { const sp = opt.noSplit ? { no: String(so == null ? '' : so).trim(), ky: '' } : splitSo(so); parts.push({ i, p, l, no: sp.no, ky: l.ky_hieu || sp.ky, multi: !!ms }); }); });
     const score = (x, d) => {
-      const l = x.l, a = invKey(x.no), b = invKey(d.f.so); if (!a || !b) return null;
-      let s; if (a === b) s = 10; else { if (CON_T.includes(d.loai)) return null; const u = digits(x.no).replace(/^0+/, ''), v = digits(d.f.so).replace(/^0+/, ''); if (u.length >= 3 && u === v) s = 6; else return null; }
+      const l = x.l, a = invKey(x.no), b = invKey(dSo(d)); if (!a || !b) return null;
+      let s; if (a === b) s = 10; else { if (CON_T.includes(d.loai) || opt.keepZero) return null; const u = digits(x.no).replace(/^0+/, ''), v = digits(dSo(d)).replace(/^0+/, ''); if (u.length >= 3 && u === v) s = 6; else return null; }
       if (CON_T.includes(d.loai)) s -= 4;
       const m1 = l.mst_ncc ? mst10(l.mst_ncc) : '', m2 = d.f.mst_ban ? mst10(d.f.mst_ban) : '';
       if (m1 && m2) s += m1 === m2 ? 5 : -9;
       else if (l.ncc && d.f.ben_ban) s += sameName(l.ncc, d.f.ben_ban) ? 2 : -3;
-      if (x.ky && d.f.ky_hieu) s += kyCompat(x.ky, d.f.ky_hieu) ? 2 : -3;
+      if (x.ky && dKy(d)) s += kyCompat(x.ky, dKy(d)) ? 2 : -3;
       if (iso(l.ngay_hd) && iso(d.f.ngay)) s += iso(l.ngay_hd) === iso(d.f.ngay) ? 2 : -1;
       const dt = num(d.f.tien); if (!x.multi && dt != null && l.tien_hd != null) s += Math.abs(dt - l.tien_hd) <= tolOf(l.loai_tien) ? 2 : -1;
       return s;
@@ -2861,7 +2869,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     const usedP = new Map(), usedD = new Set(), near = new Map(), pinned = new Set();
     for (const [lid, did] of Object.entries(opt.pins || {})) { const pi = parts.findIndex((x) => x.l.id === lid), d = pool.find((x) => x.id === did); if (pi >= 0 && d && !usedD.has(d.id)) { usedP.set(pi, d); usedD.add(d.id); pinned.add(lid); } }
     const pairs = [], byK = new Map(), byD = new Map(), put = (m, k, d) => { if (k) (m.get(k) || m.set(k, []).get(k)).push(d); };
-    for (const d of pool) { put(byK, invKey(d.f.so), d); const v = digits(d.f.so).replace(/^0+/, ''); if (v.length >= 3) put(byD, v, d); }
+    for (const d of pool) { put(byK, invKey(dSo(d)), d); const v = digits(dSo(d)).replace(/^0+/, ''); if (v.length >= 3) put(byD, v, d); }
     parts.forEach((x, pi) => { const u = digits(x.no).replace(/^0+/, ''); for (const d of new Set([...(byK.get(invKey(x.no)) || []), ...(u.length >= 3 ? byD.get(u) || [] : [])])) { const sc = score(x, d); if (sc != null) pairs.push({ pi, d, sc }); } });
     pairs.sort((a, b) => b.sc - a.sc);
     for (const q of pairs) {
@@ -2869,6 +2877,14 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       if (q.sc < 3) { if (!near.has(parts[q.pi].i)) near.set(parts[q.pi].i, q.d); continue; }
       usedP.set(q.pi, q.d); usedD.add(q.d.id);
     }
+    const byAmt = new Set();
+    { const sup = (l, d) => (l.mst_ncc && d.f.mst_ban ? mst10(l.mst_ncc) === mst10(d.f.mst_ban) : !!l.ncc && !!d.f.ben_ban && sameName(l.ncc, d.f.ben_ban));
+      const freeP = parts.map((x, pi) => ({ x, pi })).filter(({ x, pi }) => !x.multi && !usedP.has(pi) && !opt.noAmt);
+      const freeD = pool.filter((d) => !usedD.has(d.id) && ['hoa_don', 'invoice', 'tien_dien'].includes(d.loai) && num(d.f.tien) != null && iso(d.f.ngay));
+      const m = (x, d) => x.l.tien_hd != null && Math.abs(num(d.f.tien) - x.l.tien_hd) <= tolOf(x.l.loai_tien) && iso(x.l.ngay_hd) === iso(d.f.ngay) && sup(x.l, d);
+      const cP = freeP.map(({ x, pi }) => ({ pi, ds: freeD.filter((d) => m(x, d)) }));
+      const nD = new Map(); for (const c of cP) for (const d of c.ds) nD.set(d.id, (nD.get(d.id) || 0) + 1);
+      for (const c of cP) if (c.ds.length === 1 && nD.get(c.ds[0].id) === 1) { usedP.set(c.pi, c.ds[0]); usedD.add(c.ds[0].id); byAmt.add(parts[c.pi].l.id); } }
     // dòng trùng hóa đơn trong bảng kê; dòng tách tiếp (cùng hóa đơn, cộng tiền giải ngân không vượt tiền hóa đơn) → dùng chung chứng từ
     const sameSup = (a, b) => (a.mst_ncc && b.mst_ncc ? mst10(a.mst_ncc) === mst10(b.mst_ncc) : BK.supKey(a.ncc) === BK.supKey(b.ncc) || (!!a.ncc && !!b.ncc && sameName(a.ncc, b.ncc) && (!a.mst_ncc || !b.mst_ncc)));
     const groups = [];
@@ -2886,7 +2902,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       const own = docsOf(i), cont = contOf.has(i) && !own.length ? docsOf(contOf.get(i)) : [];
       const ds = own.length ? own : cont, d = ds[0] || null, diffs = [], np = parts.filter((x) => x.i === i).length;
       if (d && ds.length === 1 && np === 1) {
-        if (pinned.has(l.id) && invKey(splitSo(l.so_hd).no) !== invKey(d.f.so)) diffs.push({ f: 'so', bk: l.so_hd || '', ct: d.f.so });
+        if ((pinned.has(l.id) || byAmt.has(l.id)) && invKey(splitSo(l.so_hd).no) !== invKey(dSo(d))) diffs.push({ f: 'so', bk: l.so_hd || '', ct: d.f.so });
         const dn = iso(d.f.ngay), ln = iso(l.ngay_hd);
         if (dn && ln && Math.abs(BK.daysBetween(ln, dn)) > tolNgay) diffs.push({ f: 'ngay', bk: dmy(ln), ct: dmy(dn) });
         const dt = num(d.f.tien), inv = INV_T.includes(d.loai) && d.loai !== 'to_khai' && l.tien_hd != null && !cont.length;
@@ -2896,7 +2912,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
         if (l.mst_ncc && d.f.mst_ban && mst10(l.mst_ncc) !== mst10(d.f.mst_ban)) diffs.push({ f: 'mst', bk: l.mst_ncc, ct: d.f.mst_ban });
         if (!opt.noNcc && d.f.ben_ban && l.ncc && d.loai !== 'to_khai' && d.loai !== 'nsnn' && !sameName(d.f.ben_ban, l.ncc) && !(l.mst_ncc && d.f.mst_ban && mst10(l.mst_ncc) === mst10(d.f.mst_ban))) diffs.push({ f: 'ncc', bk: l.ncc, ct: d.f.ben_ban });
         const ky = l.ky_hieu || splitSo(l.so_hd).ky;
-        if (!opt.noKy && ky && d.f.ky_hieu && !kyCompat(ky, d.f.ky_hieu)) diffs.push({ f: 'ky_hieu', bk: ky, ct: d.f.ky_hieu });
+        if (!opt.noKy && ky && dKy(d) && !kyCompat(ky, dKy(d))) diffs.push({ f: 'ky_hieu', bk: ky, ct: dKy(d) });
         if (!opt.noHdmb && l.so_hdmb && d.f.so_hdmb && !sameContract(l.so_hdmb, d.f.so_hdmb)) diffs.push({ f: 'so_hdmb', bk: l.so_hdmb, ct: d.f.so_hdmb });
       } else if (ds.length && np > 1) {
         if (ds.length < np) diffs.push({ f: 'so', bk: l.so_hd, ct: `có ${ds.length}/${np} hóa đơn (${ds.map((x) => x.f.so).join(', ')})` });
@@ -2904,7 +2920,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
         if (l.tien_hd != null && ds.length === np && Math.abs(sum - l.tien_hd) > tolOf(l.loai_tien)) diffs.push({ f: 'tien', bk: fmtN(l.tien_hd), ct: `${fmtN(sum)} (cộng ${np} hóa đơn)` });
       }
       const st = !d ? 'thieu' : diffs.length ? 'lech' : 'ok';
-      return { i, line: l, doc: d, docs: ds, cont: !!cont.length, pinned: pinned.has(l.id), st, trung: dupLine.has(i), diffs, near: !d ? near.get(i) || null : null, copies: d ? cand.filter((x) => dupOf.get(x.id) === d) : [] };
+      return { i, line: l, doc: d, docs: ds, cont: !!cont.length, pinned: pinned.has(l.id), byAmt: byAmt.has(l.id), st, trung: dupLine.has(i), diffs, near: !d ? near.get(i) || null : null, copies: d ? cand.filter((x) => dupOf.get(x.id) === d) : [] };
     });
     // tra cứu cơ quan thuế: bảng kết quả tra cứu (PDF / Excel) hoặc cột kết quả tra cứu trong danh sách hóa đơn
     const tcs = docs.filter((d) => d.loai === 'tra_cuu' && d.f.so);
@@ -2924,17 +2940,28 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     const cons = new Map();
     const conOf = (k, isDoc) => { if (!cons.has(k)) { const hit = [...cons.keys()].find((x) => conLike(x, k) && !(isDoc && cons.get(x).doc)); if (hit) return cons.get(hit); } return cons.get(k) || cons.set(k, { key: k, so: '', doc: null, lines: [], invs: [] }).get(k); };
     for (const l of lines) { const k = contractKey(l.so_hdmb); if (k) { const c = conOf(k); c.so = c.so || l.so_hdmb; c.lines.push(l); } }
-    for (const d of docs.filter((x) => x.loai === 'hdmb' || x.loai === 'po')) { const k = contractKey(d.f.so); if (!k) continue; const c = conOf(k, true); if (!c.doc) { c.doc = d; c.so = d.f.so; } }
+    const cpin = opt.conPins || {};
+    for (const d of docs.filter((x) => x.loai === 'hdmb' || x.loai === 'po')) {
+      const pv = cpin[d.id];
+      if (pv === '-') { const k = 'bo:' + d.id; cons.set(k, { key: k, so: d.f.so || '', doc: d, lines: [], invs: [], ignored: true }); continue; }
+      if (pv) { const k = contractKey(pv), c = cons.get(k) || [...cons.values()].find((y) => conLike(y.key, k)); if (c && !c.doc) { c.doc = d; c.pinned = true; if (!c.so) c.so = pv; continue; } }
+      const k = contractKey(d.f.so); if (!k) continue; const c = conOf(k, true); if (!c.doc) { c.doc = d; c.so = d.f.so; } }
+    // file hợp đồng chưa khớp dòng nào ↔ số hợp đồng trên bảng kê chưa có file: cùng “số/năm” + cùng bên bán, duy nhất hai chiều → ghép
+    if (!opt.noConAuto) { const sell = (c, l) => (l.mst_ncc && c.doc.f.mst_ban ? mst10(l.mst_ncc) === mst10(c.doc.f.mst_ban) : !l.ncc || !c.doc.f.ben_ban || sameName(l.ncc, c.doc.f.ben_ban));
+      const dOnly = [...cons.values()].filter((c) => c.doc && !c.lines.length && !c.ignored), lOnly = [...cons.values()].filter((c) => !c.doc && c.lines.length);
+      const cand = dOnly.map((D) => ({ D, ls: lOnly.filter((L) => conCore(D.key) && conCore(D.key) === conCore(L.key) && L.lines.every((l) => sell(D, l))) }));
+      const nL = new Map(); for (const x of cand) for (const L of x.ls) nL.set(L, (nL.get(L) || 0) + 1);
+      for (const x of cand) if (x.ls.length === 1 && nL.get(x.ls[0]) === 1) { const L = x.ls[0]; L.doc = x.D.doc; L.auto = true; cons.delete(x.D.key); } }
     for (const d of pool.filter((x) => INV_T.includes(x.loai) && x.f.so_hdmb)) { const c = [...cons.values()].find((y) => sameContract(y.key, d.f.so_hdmb)); if (c) c.invs.push(d); }
     const contracts = [...cons.values()].map((c) => {
       const seenI = new Set(), sumHd = BK.sum(c.lines.filter((l) => { const i = lines.indexOf(l); if (contOf.has(i)) return false; const sp = splitSo(l.so_hd), k = invKey(sp.no) ? `${invKey(sp.no)}|${kyKey(l.ky_hieu || sp.ky)}|${l.mst_ncc ? mst10(l.mst_ncc) : BK.supKey(l.ncc)}` : l.id; if (seenI.has(k)) return false; seenI.add(k); return true; }).map((l) => l.tien_hd ?? l.tien_gn ?? 0));
       const sumGn = BK.sum(c.lines.map((l) => l.tien_gn || 0)), gt = c.doc ? num(c.doc.f.tien) : null, issues = [];
       if (!c.doc && c.lines.length) issues.push('chưa có file hợp đồng');
-      if (c.doc && !c.lines.length) issues.push('không dòng bảng kê nào dùng hợp đồng này');
+      if (c.doc && !c.lines.length && !c.ignored) issues.push('không dòng bảng kê nào dùng hợp đồng này');
       if (gt != null && sumHd > gt + 1) issues.push(`tổng hóa đơn ${fmtN(sumHd)} > giá trị HĐ ${fmtN(gt)}`);
       if (c.doc) { const nccs = [...new Set(c.lines.filter((l) => l.ncc && c.doc.f.ben_ban && !sameName(l.ncc, c.doc.f.ben_ban) && !(l.mst_ncc && c.doc.f.mst_ban && mst10(l.mst_ncc) === mst10(c.doc.f.mst_ban))).map((l) => l.ncc))]; if (nccs.length) issues.push(`bên bán “${c.doc.f.ben_ban}” khác NCC ${nccs.join(', ')}`); }
-      return { ...c, sumHd, sumGn, gt, issues, st: !c.doc ? (c.lines.length ? 'thieu' : 'ok') : issues.length ? 'lech' : 'ok' };
-    }).sort((a, b) => (a.st === 'ok') - (b.st === 'ok') || String(a.so).localeCompare(String(b.so)));
+      return { ...c, docSo: c.doc && !sameContract(c.doc.f.so, c.so) ? c.doc.f.so : '', sumHd, sumGn, gt, issues, st: !c.doc ? (c.lines.length ? 'thieu' : 'ok') : issues.length ? 'lech' : 'ok' };
+    }).sort((a, b) => (a.st === 'ok') - (b.st === 'ok') || !!a.ignored - !!b.ignored || String(a.so).localeCompare(String(b.so)));
     const n = (s) => rows.filter((r) => r.st === s).length;
     const nTc = (x) => rows.filter((r) => r.tc && r.tc.st === x).length;
     return { rows, extra, hasTc, dups: cand.filter((d) => dupOf.has(d.id)).map((d) => ({ doc: d, of: dupOf.get(d.id) })), contracts, counts: { tcNone: nTc('none'), tcBad: nTc('bad') + nTc('lech'), tcOk: nTc('ok'), ok: n('ok'), lech: n('lech'), thieu: n('thieu'), trung: rows.filter((r) => r.trung).length, extra: extra.length, dup: dupOf.size, con: contracts.filter((c) => c.st !== 'ok').length } };
@@ -2993,7 +3020,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       if (tiep.length) add('tiep', 0, `${tiep.length} hóa đơn giải ngân tiếp phần còn lại`);
     }
     // từng dòng bảng kê ↔ chứng từ (ghép 1–1), chứng từ ngoài bảng kê, file trùng
-    const rc = docs.length && lines.length ? reconcile({ lines, docs }, { ...(ctx.rcOpt || {}), pins: hs.rcPin || {} }) : null;
+    const rc = docs.length && lines.length ? reconcile({ lines, docs }, { ...(ctx.rcOpt || {}), pins: hs.rcPin || {}, conPins: hs.rcConPin || {} }) : null;
     if (rc) {
       for (const r of rc.rows) {
         const l = r.line, d = r.doc;
@@ -3627,7 +3654,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     return out;
   }
 
-  return { fixPlan, lookupFromItems, tcOk, reconcile, parseInvoiceXml, gridDocs, invKey, contractKey, sameContract, splitSo, DIFF_L, thuFromNote, applyThuNote, THU_KIND, THU_PAY, cicInfo, cicLabel, ledgerLabels, relocateLedger, LFIELDS, ledgerGuess, readLedgerSheet, pickLedgerSheet, isKunn, hmAt, goiMerge, goiAt, goiActive, goiUsed, lsAt, lsApply, creditAlerts, aiMdSig, TYPES, GROUP_ORDER, promptRead, normDocs, MILESTONES, milestones, stageOf, checks, counts, readLedger, duNoTruoc, tasks, packageNames, sameName, fmtN };
+  return { conLike, conCore, fixPlan, lookupFromItems, tcOk, reconcile, parseInvoiceXml, gridDocs, invKey, contractKey, sameContract, splitSo, DIFF_L, thuFromNote, applyThuNote, THU_KIND, THU_PAY, cicInfo, cicLabel, ledgerLabels, relocateLedger, LFIELDS, ledgerGuess, readLedgerSheet, pickLedgerSheet, isKunn, hmAt, goiMerge, goiAt, goiActive, goiUsed, lsAt, lsApply, creditAlerts, aiMdSig, TYPES, GROUP_ORDER, promptRead, normDocs, MILESTONES, milestones, stageOf, checks, counts, readLedger, duNoTruoc, tasks, packageNames, sameName, fmtN };
 })();
 </script>
 <script id="bk-app">
@@ -7202,7 +7229,7 @@ const shortNcc = (v) => String(v || '').replace(/^\s*(chi nhánh\s+)?(công ty|c
 const shortHd = (v) => { const t = String(v || '').replace(/^\s*(hđmb|hdmb|hđ|hd|hợp đồng|số)\s*[:.]?\s*/i, '').trim(); return t.length > 24 ? t.slice(0, 8) + '…' + t.slice(-13) : t; };
 const num0 = (v) => (v == null || v === '' || !Number.isFinite(+v) ? 0 : +v);
 const digits0 = (v) => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, '');
-const rcRun = (hs) => HSC.reconcile(hs, { ...rcOptOf(cust(hs.customerId)), pins: hs.rcPin || {} });
+const rcRun = (hs) => HSC.reconcile(hs, { ...rcOptOf(cust(hs.customerId)), pins: hs.rcPin || {}, conPins: hs.rcConPin || {} });
 function hsChecks(hs) {
   const key = (hs.updatedAt || 0) + ':' + (cust(hs.customerId) || {}).updatedAt + ':' + S.store.kunnsOf(hs.customerId).reduce((a, k) => Math.max(a, k.updatedAt || 0), 0) + ':' + S.store.kunnsOf(hs.customerId).length + ':' + BK.todayISO();
   const c = hsCache.get(hs.id);
@@ -9049,17 +9076,29 @@ function openRecon(hsId, c, init = {}) {
       const pct = x.gt ? Math.round((x.sumHd / x.gt) * 100) : null;
       return `<div class="rcdh"><span class="pill rcp-${CST[x.st][1]}">${CST[x.st][0]}</span><b title="${esc(x.so)}">${esc(x.so)}</b></div>
         <table class="rccmp"><colgroup><col class="c1"><col></colgroup><tbody>
-          <tr class="zname"><th>Bên bán</th><td>${d ? esc(d.f.ben_ban || '—') : '<span class="m">chưa có file hợp đồng</span>'}</td></tr>
+          <tr class="zname"><th>Bên bán</th><td>${d ? esc(d.f.ben_ban || '—') : '<span class="m">chưa có file hợp đồng</span>'}</td></tr>${x.docSo ? `<tr><th>Số trên file</th><td>${esc(x.docSo)} <span class="m">(${x.pinned ? 'ghép tay' : 'tự ghép: cùng số/năm, cùng bên bán'})</span></td></tr>` : ''}${x.ignored ? '<tr><th>Ghi chú</th><td class="m">Đã bỏ qua — không dùng cho KUNN này</td></tr>' : ''}
           <tr><th>MST</th><td>${d ? esc(d.f.mst_ban || '—') : ''}</td></tr><tr><th>Ngày ký</th><td>${d ? esc(d.f.ngay || '—') : ''}</td></tr><tr><th>Hiệu lực đến</th><td>${d ? esc(d.f.hieu_luc_den || '—') : ''}</td></tr>
           <tr><th>Giá trị HĐ</th><td>${x.gt != null ? money(x.gt) : '—'}</td></tr><tr class="${over ? 'zx' : ''}"><th>Tổng hóa đơn</th><td>${money(x.sumHd)}${pct != null ? ` <span class="m">(${pct}% giá trị)</span>` : ''}</td></tr><tr><th>Giải ngân</th><td>${money(x.sumGn)}</td></tr></tbody></table>
         ${x.gt ? `<div class="rcbarv" title="Tổng hóa đơn / giá trị hợp đồng"><i class="${over ? 'x' : ''}" style="width:${Math.min(100, pct || 0)}%"></i></div>` : ''}
         ${x.issues.length ? `<div class="rcws">${x.issues.map((t) => `<div>⚠ ${esc(t)}</div>`).join('')}</div>` : ''}
         ${x.lines.length ? `<div class="rcsug"><b>${x.lines.length} dòng bảng kê dùng hợp đồng này</b><div class="rcll">${x.lines.map((l) => `<button class="rcli" data-rgo="${esc(l.id)}" title="Mở dòng này ở tab Từng dòng"><span>#${hs.lines.indexOf(l) + 1} · HĐ ${esc(l.so_hd || '?')}</span><span>${esc(lval(l, 'ngay_hd'))}</span><span class="num">${money(l.tien_hd ?? l.tien_gn)}</span></button>`).join('')}</div></div>` : ''}
-        <div class="rcact">${d ? `<button class="btn sm" data-rdoc="${d.id}">📄 Mở file hợp đồng</button>${aiKeys().length ? '<button class="btn sm" data-aimd="1" title="AI soát hóa đơn với hợp đồng & mục đích vay">🤖 AI soát với hợp đồng</button>' : ''}` : `<button class="btn sm pri" data-upcon="${esc(x.so)}">📎 Tải hợp đồng ${esc(shortHd(x.so))}</button><span class="hist">PDF / ảnh / Word, hoặc Excel danh sách hợp đồng — AI đọc rồi soát hóa đơn với hợp đồng</span>`}</div>`; };
+        ${conSug(x)}
+        <div class="rcact">${d ? `<button class="btn sm" data-rdoc="${d.id}">📄 Mở file hợp đồng</button>${x.pinned || x.auto ? `<button class="btn sm" data-cpin="${d.id}|" title="Tách file này khỏi số hợp đồng trên bảng kê">Bỏ ghép</button>` : ''}${!x.lines.length ? (x.ignored ? `<button class="btn sm" data-cpin="${d.id}|">↺ Tính lại file này</button>` : `<button class="btn sm" data-cpin="${d.id}|-" title="File không dùng cho KUNN này — thôi cảnh báo">Bỏ qua — không dùng cho KUNN này</button>`) : ''}${aiKeys().length ? '<button class="btn sm" data-aimd="1" title="AI soát hóa đơn với hợp đồng & mục đích vay">🤖 AI soát với hợp đồng</button>' : ''}` : `<button class="btn sm pri" data-upcon="${esc(x.so)}">📎 Tải hợp đồng ${esc(shortHd(x.so))}</button><span class="hist">PDF / ảnh / Word, hoặc Excel danh sách hợp đồng — AI đọc rồi soát hóa đơn với hợp đồng</span>`}</div>`; };
+    /** Gợi ý ghép: file hợp đồng chưa dùng ↔ số HĐ trên bảng kê chưa có file (cùng số/năm, cùng bên bán xếp trước). */
+    const conSug = (x) => {
+      if (x.ignored || (x.doc && x.lines.length) || (!x.doc && !x.lines.length)) return '';
+      const isDoc = !!x.doc, pool = rc.contracts.filter((y) => y !== x && !y.ignored && (isDoc ? !y.doc && y.lines.length : y.doc && !y.lines.length));
+      if (!pool.length) return '';
+      const sell = (D, L) => L.lines.some((l) => (l.mst_ncc && D.doc.f.mst_ban ? String(l.mst_ncc).replace(/\D/g, "").slice(0, 10) === String(D.doc.f.mst_ban).replace(/\D/g, "").slice(0, 10) : l.ncc && D.doc.f.ben_ban && HSC.sameName(l.ncc, D.doc.f.ben_ban)));
+      const sc = (y) => { const D = isDoc ? x : y, L = isDoc ? y : x, core = HSC.conCore(D.key) && HSC.conCore(D.key) === HSC.conCore(L.key), sl = sell(D, L); return { y, D, L, core, sl, s: (core ? 2 : 0) + (sl ? 3 : 0) }; };
+      const xs = pool.map(sc).sort((a, b) => b.s - a.s);
+      return `<div class="rcsug"><b>${isDoc ? 'Có thể là số hợp đồng trên bảng kê' : 'Có thể là file hợp đồng đã tải'}</b><div class="hist">Số trên file và bảng kê ghi khác nhau → bấm Ghép để coi là một hợp đồng${isDoc ? '' : ''}.</div>
+        ${xs.map((q) => `<div class="rcsg"><span><b>${esc(q.y.so)}</b> · ${esc(shortNcc(isDoc ? (q.L.lines[0] || {}).ncc || '' : q.D.doc.f.ben_ban || ''))}${isDoc ? ` · ${q.L.lines.length} dòng` : ''} ${q.sl ? '<span class="rcbadge">cùng bên bán</span>' : ''}${q.core ? '<span class="rcbadge">cùng số/năm</span>' : ''}</span><button class="btn sm ${q.s >= 3 ? 'pri' : ''}" data-cpin="${q.D.doc.id}|${esc(q.L.so)}">Ghép</button></div>`).join('')}</div>`;
+    };
     const conView = () => `<div class="rcmd"><div class="tw rctw"><table class="t rct"><thead><tr><th>Trạng thái</th><th>Số hợp đồng</th><th>Bên bán</th><th>Hiệu lực đến</th><th class="right">Giá trị HĐ</th><th class="right">Tổng hóa đơn</th><th class="right">Dòng</th></tr></thead><tbody>
         ${cons.map((x) => { const sk = CST[x.st][1], over = x.gt != null && x.sumHd > x.gt + 1, nm = (x.doc && x.doc.f.ben_ban) || (x.lines[0] && x.lines[0].ncc) || '';
           return `<tr class="rc-${sk} ${x.key === st.csel ? 'cur' : ''}" data-csel="${esc(x.key)}"><td class="rcs"><span class="rcdot"></span>${CST[x.st][0]}${x.issues.length ? ` <span class="rcw ${x.st === 'lech' ? 'err' : ''}" title="${esc(x.issues.join('\n'))}">⚠${x.issues.length}</span>` : ''}</td><td class="rc-so_hdmb" title="${esc(x.so)}"><b>${esc(shortHd(x.so))}</b></td><td class="rc-ncc" title="${esc(nm)}">${esc(shortNcc(nm))}</td><td>${x.doc ? esc(x.doc.f.hieu_luc_den || '') : ''}</td><td class="num">${x.gt != null ? money(x.gt) : ''}</td><td class="num ${over ? 'rcx' : ''}">${money(x.sumHd)}</td><td class="num">${x.lines.length}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">Bảng kê chưa ghi số hợp đồng, chưa có file hợp đồng</td></tr>'}
-        </tbody></table></div><aside class="rcd">${conDetail()}</aside></div>`;
+        </tbody></table></div><div class="rcsplit" title="Kéo để đổi bề rộng · bấm đúp: mặc định"></div><aside class="rcd">${conDetail()}</aside></div>`;
     const pvPane = () => {
       const r = cur.r, l = r ? r.line : null, d = cur.d || (r && r.doc), sk = r ? stKey(r) : 'ngoai';
       const head = r ? `<span class="pill rcp-${sk}">${STL[sk]}</span><b>#${r.i + 1} · HĐ ${esc(l.so_hd || '?')}</b><span class="pvdiff">${r.diffs.map((x) => `<span class="rcbadge err">${esc(HSC.DIFF_L[x.f])}: ${esc(x.bk)} ≠ ${esc(x.ct)}</span>`).join(' ') || (r.st === 'thieu' ? '<span class="rcbadge">chưa có hóa đơn</span>' : '<span class="rcbadge">khớp</span>')}</span>` : `<span class="pill" style="background:#f1edf7;color:#6B4FA3">Ngoài bảng kê</span><b>HĐ ${esc(cur.d.f.so)}</b>`;
@@ -9133,11 +9172,16 @@ function openRecon(hsId, c, init = {}) {
           <label><input type="checkbox" data-o="noKy" ${opt.noKy ? 'checked' : ''}> Không so ký hiệu hóa đơn</label>
           <label><input type="checkbox" data-o="noNcc" ${opt.noNcc ? 'checked' : ''}> Không so tên NCC (số HĐ đã khớp)</label>
           <label><input type="checkbox" data-o="noHdmb" ${opt.noHdmb ? 'checked' : ''}> Không so số hợp đồng ghi trên hóa đơn</label></div>
-        <div class="hist">✓ Luôn bật: số hóa đơn bỏ qua số 0 đầu và chữ “Số / HĐ” (<b>00808 = 808</b>, HĐ-0830 = 830), ký hiệu dính số (1C26TAA-0000123), chữ hoa / thường, dấu (HĐMB = HDMB). Khác thật sự như <b>808 ≠ 2008</b> vẫn báo lệch.</div>
+        <div class="rcog rcog2"><b>Ghép linh hoạt</b> <span class="hist">— bật sẵn, bỏ tick để so chặt hơn. Khác thật sự như <b>808 ≠ 2008</b> luôn báo lệch.</span>
+          <label><input type="checkbox" data-o="keepZero" data-oinv="1" ${!opt.keepZero ? 'checked' : ''}> Bỏ qua số 0 đầu số hóa đơn (<b>00808 = 808</b>)</label>
+          <label><input type="checkbox" data-o="noSplit" data-oinv="1" ${!opt.noSplit ? 'checked' : ''}> Tách ký hiệu dính số (1C26TAA-0000123 = 123)</label>
+          <label><input type="checkbox" data-o="strictText" data-oinv="1" ${!opt.strictText ? 'checked' : ''}> Số hợp đồng không phân biệt hoa / thường, dấu (HĐMB = HDMB)</label>
+          <label><input type="checkbox" data-o="noAmt" data-oinv="1" ${!opt.noAmt ? 'checked' : ''}> Khác số nhưng cùng NCC + ngày + tiền → tự ghép, báo lệch số</label>
+          <label><input type="checkbox" data-o="noConAuto" data-oinv="1" ${!opt.noConAuto ? 'checked' : ''}> File hợp đồng khác số nhưng cùng số/năm + bên bán → tự ghép</label></div>
         <div class="rcoe"><b>Coi như giống nhau</b> <span class="hist">— dùng khi so số hợp đồng và tên NCC, vd “HĐNT” = “HĐMB”, “CTY” = “Công ty”</span>
           <div class="rcop">${opt.eq.map(([a, b], i) => `<span class="pill p-mute">${esc(a)} = ${esc(b)} <button class="lnk" data-oeqdel="${i}" aria-label="Xóa">✕</button></span>`).join('') || '<span class="hist">Chưa có</span>'}</div>
           <div class="bar"><input class="inp" id="rcEqA" placeholder="vd HĐNT" style="width:140px"> = <input class="inp" id="rcEqB" placeholder="vd HĐMB" style="width:140px"><button class="btn sm" id="rcEqAdd">＋ Thêm</button></div></div>
-        <div class="hist">Áp dụng cho mọi hồ sơ của ${esc(c.name)}. Tool luôn tự bỏ qua: chữ hoa / thường, dấu (HĐMB = HDMB), khoảng trắng, “Số:”, số 0 đầu số hóa đơn, ký hiệu dính số. Cho riêng một dòng qua: bấm “✓ Chấp nhận” ở dòng đó.</div></div>` : ''}
+        <div class="hist">Áp dụng cho mọi hồ sơ của ${esc(c.name)}. Các mục “Ghép linh hoạt” ở trên bật / tắt được. Cho riêng một dòng qua: bấm “✓ Chấp nhận” ở dòng đó.</div></div>` : ''}
       ${st.tab === 'hd' ? hdView()
       : st.tab === 'cb' ? (() => {
         const CBK = RC_CAT.filter((g) => /^(gn|hdon|file)$/.test(g.k)), cs2 = cs.filter((x) => CBK.some((g) => g.re.test(x.key)));
@@ -9161,7 +9205,7 @@ function openRecon(hsId, c, init = {}) {
   };
   const saveOpt = async (fn) => { const c0 = cust(c.id), o = rcOptOf(c0); fn(o); S.store.labelNext('Đổi tùy chọn đối chiếu'); await S.store.putCustomer({ ...c0, rcOpt: o, ...meta() }); draw(); };
   m.addEventListener('change', (e) => { const t = e.target; if (t.dataset && t.dataset.dens != null) { lsSet('bk_rcdens', t.value); return draw(); } if (!t.dataset || !t.dataset.o) return; const k2 = t.dataset.o;
-    if (t.type === 'checkbox') return saveOpt((o) => { o[k2] = t.checked; });
+    if (t.type === 'checkbox') return saveOpt((o) => { o[k2] = t.dataset.oinv ? !t.checked : t.checked; });
     const v = DOCX.num(t.value); if (v == null || v < 0) return toast('Nhập số ≥ 0', 'err'); saveOpt((o) => { o[k2] = v; }); });
   const move = (dir) => { const i = (st.ids || []).indexOf(st.sel), n = st.ids[Math.max(0, Math.min(st.ids.length - 1, i + dir))]; if (n == null) return; st.sel = n; draw(); const tr = m.querySelector(`[data-rsel="${CSS.escape(n)}"]`); if (tr) tr.scrollIntoView({ block: 'nearest' }); };
   /** Dòng có vấn đề tiếp theo (lệch / thiếu chưa chấp nhận), vòng lại từ đầu. */
@@ -9201,6 +9245,9 @@ function openRecon(hsId, c, init = {}) {
     const ua = e.target.closest('[data-runack]'); if (ua) return hsPatch(hsId, (x) => { delete x.ack[ua.dataset.runack]; }, 'Hiện lại cảnh báo').then(draw);
     const ac = e.target.closest('[data-racc]'); if (ac) return ack([ac.dataset.racc]);
     const sv = e.target.closest('[data-e]'); if (sv && !sv.querySelector('input')) return editCell(sv);
+    const cp = e.target.closest('[data-cpin]'); if (cp) { const [did, ...rest] = cp.dataset.cpin.split('|'), v = rest.join('|');
+      return hsPatch(hsId, (x) => { const p = { ...(x.rcConPin || {}) }; if (v) p[did] = v; else delete p[did]; x.rcConPin = p; }, v === '-' ? 'Bỏ qua file hợp đồng' : v ? `Ghép file hợp đồng với số ${v}` : 'Bỏ ghép file hợp đồng')
+        .then(() => { const c2 = rcRun(hsGet(hsId)).contracts.find((y) => y.doc && y.doc.id === did); if (c2) st.csel = c2.key; toast(v === '-' ? 'Đã bỏ qua file này' : v ? `Đã ghép — ${c2 && c2.lines.length ? c2.lines.length + ' dòng bảng kê dùng hợp đồng này' : ''}` : 'Đã bỏ ghép', 'ok', 6000); draw(); }); }
     const cl = e.target.closest('[data-csel]'); if (cl) { if (st.csel !== cl.dataset.csel) { st.csel = cl.dataset.csel; draw(); } return; }
     const gl = e.target.closest('[data-rgo]'); if (gl) { st.tab = 'hd'; st.f = ''; st.sel = gl.dataset.rgo; draw(); const tr = m.querySelector(`[data-rsel="${CSS.escape(gl.dataset.rgo)}"]`); if (tr) tr.scrollIntoView({ block: 'center' }); return; }
     const sl = e.target.closest('[data-rsel]'); if (sl) { if (st.sel === sl.dataset.rsel) return; st.sel = sl.dataset.rsel; return draw(); }
@@ -9403,7 +9450,7 @@ function renderHoso(el, c) {
     <section class="kbar kb2">
       <div class="kb-st">
         <div><span>Số tiền giải ngân</span><b>${vnd(total)}</b><small>${hs.lines.length ? `tổng ${hs.lines.length} dòng bảng kê` : 'chưa có bảng kê'}</small></div>
-        ${(() => { const hmx = hmLedger(c, gnIso), hv = hmVer(c, gnIso); return `<div><span>Khả dụng hạn mức</span><b class="${dnt != null && hmx && hmx - dnt < total ? 'err' : 'ok'}">${dnt != null && hmx ? shortMoney(hmx - dnt) : '—'}</b><small>${dnt != null && hmx ? `còn ${shortMoney(hmx - dnt - total)} sau lần này${hv ? ` · HM ${trieu(hv.hm_tong)}${hv.so_hdtd ? ' · ' + esc(hv.so_hdtd) : ''}` : ''}` : 'cần file Excel'}</small></div>`; })()}
+        ${(() => { const hmx = hmLedger(c, gnIso), hv = hmVer(c, gnIso); return `<div><span>Khả dụng hạn mức</span><b class="${dnt != null && hmx && hmx - dnt < total ? 'err' : 'ok'}">${dnt != null && hmx ? money(hmx - dnt) + ' đ' : '—'}</b><small>${dnt != null && hmx ? `còn ${money(hmx - dnt - total)} đ sau lần này${hv ? ` · HM ${money(hv.hm_tong)} đ${hv.so_hdtd ? ' · ' + esc(hv.so_hdtd) : ''}` : ''}` : 'cần file Excel'}</small></div>`; })()}
         <div><span>Dư nợ sau GN</span><b>${dnt != null ? vnd(dnt + total) : '—'}</b><small>${L ? `file Excel ${new Date(L.at).toLocaleDateString('vi-VN')} + KUNN trong tool` : dnt != null ? 'theo KUNN trong tool' : 'cần file Excel'}</small></div>
         <div><span>TestKey</span><b>${tk || '—'}</b><small>${tk ? 'theo mã TTKD, ngày, số tiền' : tkErr ? `<span class="err">${esc(tkErr)}</span>` : keyTable() ? 'thiếu mã TTKD (tab Thông tin) / ngày / số tiền' : '<button class="lnk" data-tkload="1">🔑 Nạp bảng key TestKey</button>'}</small></div>
       </div>
@@ -9442,7 +9489,7 @@ function renderHoso(el, c) {
         <div class="hist">Tra cứu hóa đơn với cơ quan thuế bạn tự làm — thả file kết quả tra cứu vào hồ sơ để lưu cùng.</div>
       </section>
       <section class="hscol">
-        <header><h3>Làm ra từ hồ sơ này</h3></header>
+        <header class="bar" style="justify-content:space-between"><h3>Làm ra từ hồ sơ này</h3><button class="lnk oxall" title="Gập / mở tất cả thẻ">Gập hết</button></header>
         <div class="obox" id="oxKunn"><div class="oh"><b>KUNN &amp; PDGN</b><span class="${hs.so_kunn ? 'o' : 'w'}">${hs.so_kunn ? 'Có số KUNN' : 'Chờ số KUNN'}</span></div>
           <label class="f">Số KUNN admin cấp<input class="inp" id="hsKunn" value="${esc(hs.so_kunn || '')}" placeholder="${esc(p.prefix_kunn ? p.prefix_kunn + '(…)' + (p.hau_to_kunn || '') : 'vd 1082154(3).26')}"></label>
           ${(() => { const sg = suggestKunn(c, hs); if (!sg) return ''; const dup = !!kHold, inXl = !dup && kunnInXl(c, hs.so_kunn);
@@ -9469,6 +9516,11 @@ function renderHoso(el, c) {
     </div>`;
   bindCompanyHead(el, c);
   bindDrop($('#dzAdd', el), (files) => addFiles(hs.id, files));
+  { const bx = $$('.obox', el), keyOf = (b) => 'bk_ox_' + (($('.oh b', b) || {}).textContent || '').trim();
+    const sync = () => { const ax = $('.oxall', el); if (ax) ax.textContent = bx.every((b) => b.classList.contains('col')) ? 'Mở hết' : 'Gập hết'; };
+    bx.forEach((b) => { const oh = $('.oh', b); if (!oh) return; oh.insertAdjacentHTML('beforeend', '<button class="oxt" title="Gập / mở" aria-label="Gập / mở">▾</button>'); if (lsGet(keyOf(b)) === '1') b.classList.add('col');
+      oh.onclick = (e) => { if (e.target.closest('a,input,select') ) return; b.classList.toggle('col'); lsSet(keyOf(b), b.classList.contains('col') ? '1' : '0'); sync(); }; });
+    const ax = $('.oxall', el); if (ax) ax.onclick = () => { const all = !bx.every((b) => b.classList.contains('col')); bx.forEach((b) => { b.classList.toggle('col', all); lsSet(keyOf(b), all ? '1' : '0'); }); sync(); }; sync(); }
   $$('details[data-dg]', el).forEach((d) => { d.ontoggle = () => lsSet('bk_dg_' + d.dataset.dg, d.open ? '1' : '0'); });
   const FOCUS = { nhan: '#dzAdd', kiem_tra: '.hscol.mid', so_kunn: '#hsKunn', soan: '#oxKunn', giai_ngan: '#hsNgay' };
   if (V.msFocus && FOCUS[V.msFocus] && V.msRed !== V.msFocus + hs.id) { V.msRed = V.msFocus + hs.id; const f = $(FOCUS[V.msFocus], el); if (f) { f.classList.add('focus-red'); setTimeout(() => f.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30); setTimeout(() => f.classList.remove('focus-red'), 5000); if (/INPUT/.test(f.tagName)) f.focus(); } }

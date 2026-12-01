@@ -216,6 +216,10 @@ không đăng nhập, không máy chủ, không cần mạng (trừ khi dùng AI
   lần, ưu tiên XML), một dòng ghi nhiều hóa đơn (“0000125, 0000126”), một hóa đơn tách nhiều dòng giải ngân.
 - Tab **Hợp đồng**: gom theo số hợp đồng (“HĐMB 15/2026” = “15/2026/HĐMB-TM”; “01/2026” của hai NCC khác nhau là hai hợp đồng),
   giá trị hợp đồng so với tổng hóa đơn, thiếu file hợp đồng, bên bán khác NCC, hợp đồng không dòng nào dùng.
+  Số trên file và bảng kê ghi khác nhau: cùng “số/năm” + cùng bên bán thì tự ghép; không thì khung chi tiết gợi ý
+  **Ghép** (cùng bên bán xếp trước), **Bỏ ghép**, **Bỏ qua — không dùng cho KUNN này**.
+- Hóa đơn AI đọc: số kèm ký hiệu (“1C26TAA-00001234”) tự tách; khác số nhưng cùng NCC + ngày + tiền (duy nhất) thì tự ghép
+  và báo lệch số để sửa bảng kê bằng ⇐.
 - Đọc thẳng không cần AI: **XML hóa đơn điện tử** (chuẩn TCT) và **Excel xuất từ công cụ einvoice** (danh sách hóa đơn — lấy tổng
   tiền đã gồm VAT; danh sách hợp đồng). PDF / ảnh: AI đọc 3 file cùng lúc, nút **🤖 Đọc tất cả**.
 
