@@ -318,7 +318,7 @@ a.logo{color:#fff;text-decoration:none}
 .pvhsplit{cursor:row-resize;height:8px;border-radius:4px;position:relative;flex:none}.pvhsplit::after{content:'';position:absolute;top:3px;left:50%;width:36px;height:2px;margin-left:-18px;border-radius:2px;background:var(--line)}
 th{position:relative}.cr{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:3}.cr:hover,.colresizing .cr{background:linear-gradient(to right,transparent 2px,var(--blue) 2px,var(--blue) 4px,transparent 4px)}body.colresizing{cursor:col-resize;user-select:none}
 .tw::-webkit-scrollbar,.pvbody::-webkit-scrollbar,.pvt::-webkit-scrollbar{height:11px;width:11px}.tw::-webkit-scrollbar-thumb,.pvbody::-webkit-scrollbar-thumb,.pvt::-webkit-scrollbar-thumb{background:#b9c3c9;border-radius:8px;border:2px solid transparent;background-clip:padding-box}.tw::-webkit-scrollbar-track,.pvt::-webkit-scrollbar-track{background:rgba(0,0,0,.04);border-radius:8px}
-.rcwsb{margin-top:6px}.afx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}.afg{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.afh{display:flex;align-items:center;gap:6px}.afl{max-height:220px;margin-top:6px}.afl td{padding:3px 6px;font-size:12.5px}.afl s{color:var(--err)}.fixb{margin-left:6px;width:22px;height:20px;font-size:12px;color:var(--blue)}
+.rcwsb{margin-top:6px}.dgc>summary{list-style:none;cursor:pointer;user-select:none}.dgc>summary::-webkit-details-marker{display:none}.dgc>summary h4{display:flex;align-items:center;gap:6px;margin:0}.dgc>summary h4::before{content:'▸';font-size:11px;color:var(--ink3);transition:transform .15s}.dgc[open]>summary h4::before{transform:rotate(90deg)}.dgc[open]>summary{margin-bottom:6px}.dgn{font-size:11px;padding:0 6px;border-radius:8px;background:var(--line2);color:var(--ink2)}.dgbad{font-size:11px;color:var(--err)}.afx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}.afg{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.afh{display:flex;align-items:center;gap:6px}.afl{max-height:220px;margin-top:6px}.afl td{padding:3px 6px;font-size:12.5px}.afl s{color:var(--err)}.fixb{margin-left:6px;width:22px;height:20px;font-size:12px;color:var(--blue)}
 .rcbadge.ok{background:#e7f3ec;color:#1F7A4D}.rcbadge.warn{background:#fbf1dc;color:#8a5a0c}.rct td.tcc{white-space:nowrap}.rcf.rc-tc{--rcc:#005BAA}
 .rcdens{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2);margin-left:auto}.rcdens .inp{width:auto;padding:2px 6px;font-size:12px}.rchelp{margin-left:8px}
 .dens-gon .rct td,.dens-gon .rct th{padding-top:3px;padding-bottom:3px;line-height:16px}.dens-rong .rct td,.dens-rong .rct th{padding-top:10px;padding-bottom:10px}.pvright{border:1px solid var(--line);border-radius:14px;background:var(--pop,#fff);padding:8px 10px}.pvpdfb{background:#eef0f2;border-radius:10px;padding:6px}
@@ -1370,12 +1370,28 @@ const BK = (() => {
   }
 
   /** Đọc JSON từ chữ AI trả về (có thể bọc ```json). */
+  /** Đọc JSON AI trả: bỏ ```json, lấy đúng khối {…}; AI trả 2 khối liền nhau / thừa chữ sau JSON thì tách từng khối
+   *  (đếm ngoặc, bỏ qua chuỗi) và gộp các mảng cùng tên (vd docs, items) — không báo lỗi “non-whitespace after JSON”. */
   function parseAIJson(text) {
     if (!text) throw new Error('AI không trả lời');
     let s = String(text).trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
     const a = s.indexOf('{'), b = s.lastIndexOf('}');
     if (a < 0 || b < a) throw new Error('AI trả lời không đúng dạng JSON');
-    return JSON.parse(s.slice(a, b + 1));
+    try { return JSON.parse(s.slice(a, b + 1)); } catch (e0) {
+      const blocks = []; let depth = 0, st = -1, inStr = false, esc = false;
+      for (let i = a; i < s.length; i++) {
+        const ch = s[i];
+        if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') inStr = true;
+        else if (ch === '{') { if (!depth) st = i; depth++; }
+        else if (ch === '}' && depth) { depth--; if (!depth) { try { blocks.push(JSON.parse(s.slice(st, i + 1))); } catch (e1) { /* khối hỏng — bỏ */ } } }
+      }
+      if (!blocks.length) throw new Error('AI trả lời JSON bị lỗi — bấm đọc lại');
+      if (blocks.length === 1) return blocks[0];
+      const out = { ...blocks[0] };
+      for (const bl of blocks.slice(1)) for (const [k, v] of Object.entries(bl)) { if (Array.isArray(v) && Array.isArray(out[k])) out[k] = out[k].concat(v); else if (!(k in out)) out[k] = v; }
+      return out;
+    }
   }
 
   /** Kết quả AI (cột dạng chữ cái) → map {field: colIndex}. */
@@ -9380,7 +9396,8 @@ function renderHoso(el, c) {
       <section class="hscol">
         <header><h3>Chứng từ KH gửi · ${hs.files.length} file</h3></header>
         ${dropZone('dzAdd', '+ Thả thêm file vào đây')}
-        ${HSC.GROUP_ORDER.filter((g) => docsBy[g]).map((g) => `<div class="dgrp"><h4>${esc(g)}</h4>${docsBy[g].map(docLine).join('')}</div>`).join('')}
+        ${HSC.GROUP_ORDER.filter((g) => docsBy[g]).map((g) => { const xs = docsBy[g], nBad = xs.filter((d) => cs.some((x) => x.sev >= 2 && x.refs.includes(d.id))).length, st0 = lsGet('bk_dg_' + g), open = st0 ? st0 === '1' : xs.length <= 6;
+          return `<details class="dgrp dgc" data-dg="${esc(g)}" ${open ? 'open' : ''}><summary><h4>${esc(g)} <span class="dgn">${xs.length}</span>${nBad ? ` <span class="dgbad" title="${nBad} chứng từ có lỗi / cần xem">⚠ ${nBad}</span>` : ''}</h4></summary>${xs.map(docLine).join('')}</details>`; }).join('')}
         ${unread.length ? `<div class="dgrp unr"><h4>Chưa đọc · ${unread.length} file${V.aiProg && V.aiProg.hsId === hs.id ? ` <span class="hist">⏳ AI đang đọc ${V.aiProg.done}/${V.aiProg.n}</span>` : unread.filter((f) => !isExcel(f)).length > 1 ? ` <button class="btn sm pri" id="hsReadAll">🤖 Đọc tất cả (${unread.filter((f) => !isExcel(f)).length})</button>` : ''}</h4>${unread.map((f) => `<div class="dline"><i></i><span>${esc(f.name)}<small>${BUSY.has(f.id) ? '⏳ AI đang đọc…' : `${Math.round(f.size / 1024)} KB`}</small></span><button class="eye" data-fprev="${f.id}" title="Xem nhanh">👁</button>${BUSY.has(f.id) ? '' : `<button class="btn sm" data-aread="${f.id}">🤖 AI đọc</button>`}</div>`).join('')}</div>` : ''}
         ${hs.files.length ? `<details class="dgrp"><summary>Tất cả file (${hs.files.length})</summary>${hs.files.map((f) => `<div class="fline"><span>${esc(f.name)}</span><button class="lnk" data-fprev="${f.id}">👁 Xem</button><button class="lnk" data-fdl="${f.id}">⬇ Tải</button>${!isExcel(f) ? `<button class="lnk" data-aread="${f.id}">AI đọc lại</button>` : ''}<button class="lnk" data-fdel="${f.id}">Xóa</button></div>`).join('')}</details>` : ''}
       </section>
@@ -9421,6 +9438,7 @@ function renderHoso(el, c) {
     </div>`;
   bindCompanyHead(el, c);
   bindDrop($('#dzAdd', el), (files) => addFiles(hs.id, files));
+  $$('details[data-dg]', el).forEach((d) => { d.ontoggle = () => lsSet('bk_dg_' + d.dataset.dg, d.open ? '1' : '0'); });
   const FOCUS = { nhan: '#dzAdd', kiem_tra: '.hscol.mid', so_kunn: '#hsKunn', soan: '#oxKunn', giai_ngan: '#hsNgay' };
   if (V.msFocus && FOCUS[V.msFocus] && V.msRed !== V.msFocus + hs.id) { V.msRed = V.msFocus + hs.id; const f = $(FOCUS[V.msFocus], el); if (f) { f.classList.add('focus-red'); setTimeout(() => f.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30); setTimeout(() => f.classList.remove('focus-red'), 5000); if (/INPUT/.test(f.tagName)) f.focus(); } }
   const patch = (fn, label) => hsPatch(hs.id, fn, label).catch((e) => toast(errMsg(e), 'err'));
