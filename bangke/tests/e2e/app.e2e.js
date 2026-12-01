@@ -1176,7 +1176,8 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await page.locator('.hsrow').first().click();
   // soạn KUNN & PDGN → lưu: hồ sơ lấy lãi suất / số ngày vay theo văn bản
   // hồ sơ công ty lỡ lưu tên KH = tên gọn đặt trong tool → khi soạn phải lấy tên đầy đủ
-  await page.evaluate(async () => { const B = window.BKAPP, c = B.cust(B.S.cid); await B.S.store.putCustomer({ ...c, hs: { ...(c.hs || {}), ten_kh: c.name } }); });
+  await page.evaluate(async () => { const B = window.BKAPP, c = B.cust(B.S.cid); await B.S.store.putCustomer({ ...c, hs: { ...(c.hs || {}), ten_kh: c.name } });
+    const h = B.S.store.hosoOf(B.S.cid)[0]; if (!(await B.S.store.getMeta('draft:hs:' + h.id))) await B.S.store.setMeta('draft:hs:' + h.id, { v: { ten_kh: c.name.toUpperCase() } }); });
   await page.click('#hsSoan');
   await page.locator('[data-v="lai_suat"]').waitFor({ state: 'attached' });
   await page.evaluate(() => document.querySelectorAll('details.hg').forEach((d) => { d.open = true; }));
