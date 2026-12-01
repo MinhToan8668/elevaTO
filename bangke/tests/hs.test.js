@@ -485,3 +485,122 @@ test('ghi chú thu nợ — vòng 2: “trước hạn” không phải “tr”
   // trả hết khi file có cột Đã thu → Đã thu = cả số tiền
   const g = K('tất toán 1/3/26', { da_thu: 1e9, con_lai: 2e9 }); assert.equal(g.con_lai, 0); assert.equal(g.da_thu_note, 3e9);
 });
+
+// ── đối chiếu bảng kê ↔ hóa đơn / hợp đồng (số liệu giả) ──
+const XML = (so, { kh = 'C26TAA', mst = '0309990011', ten = 'Công ty TNHH Thép Mẫu', ngay = '2026-11-05', tien = 110000000, hd = '' } = {}) => `<?xml version="1.0" encoding="UTF-8"?><HDon><DLHDon><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>${kh}</KHHDon><SHDon>${so}</SHDon><NLap>${ngay}</NLap><DVTTe>VND</DVTTe></TTChung>
+<NDHDon><NBan><Ten>${ten}</Ten><MST>${mst}</MST><STKNHang>1900000001</STKNHang><TNHang>Ngân hàng Mẫu</TNHang></NBan><NMua><Ten>CTCP An Bình</Ten><MST>0303640880</MST></NMua>
+<DSHHDVu><HHDVu><THHDVu>Thép cuộn${hd ? ' theo hợp đồng số ' + hd : ''}</THHDVu><ThTien>100000000</ThTien></HHDVu></DSHHDVu><TToan><TgTThue>10000000</TgTThue><TgTTTBSo>${tien}</TgTTTBSo></TToan></NDHDon></DLHDon></HDon>`;
+
+test('đọc thẳng hóa đơn điện tử XML (chuẩn TCT) và Excel danh sách hóa đơn / hợp đồng xuất từ công cụ einvoice', () => {
+  const [d] = HSC.parseInvoiceXml(XML('0000123', { hd: '15/2026/HĐMB-TM' }));
+  assert.equal(d.loai, 'hoa_don'); assert.equal(d.src, 'xml');
+  assert.deepEqual([d.f.so, d.f.ky_hieu, d.f.ngay, d.f.mst_ban, d.f.mst_mua, d.f.tien, d.f.so_hdmb, d.f.tk_nhan], ['0000123', '1C26TAA', '05/11/2026', '0309990011', '0303640880', '110000000', '15/2026/HĐMB-TM', '1900000001']);
+  assert.equal(HSC.parseInvoiceXml('<root>không phải hóa đơn</root>').length, 0);
+  assert.equal(HSC.parseInvoiceXml(`<DSHDon>${XML('1')}${XML('2')}</DSHDon>`.replace(/<\?xml[^>]*\?>/g, '')).length, 2, 'một file nhiều hóa đơn');
+  const inv = HSC.gridDocs([['STT', 'Nguon file', 'Ky hieu mau so', 'Ky hieu HD', 'So HD', 'Ngay lap', 'MST Nguoi ban', 'Ten Nguoi ban', 'MST Nguoi mua', 'Ten Nguoi mua', 'Tong tien TT (da gom VAT)'],
+    [1, 'a.xml', '1', 'C26TAA', '123', '05/11/2026', '0309990011', 'Thép Mẫu', '0303640880', 'An Bình', 110000000]]);
+  assert.equal(inv.kind, 'hoa_don'); assert.deepEqual([inv.docs[0].f.so, inv.docs[0].f.ky_hieu, inv.docs[0].f.tien], ['123', '1C26TAA', '110000000']);
+  const con = HSC.gridDocs([['STT', 'So HDMB', 'Ngay HD', 'Hieu luc den', 'Ben ban', 'MST ben ban', 'Ben mua', 'Gia tri HD'], [1, 'Số: 15 / 2026 /HĐMB-TM', '01/10/2026', '31/12/2026', 'Thép Mẫu', '0309990011', 'An Bình', 500000000]]);
+  assert.equal(con.kind, 'hdmb'); assert.equal(HSC.contractKey(con.docs[0].f.so), HSC.contractKey('15/2026/HĐMB-TM'));
+  assert.equal(HSC.gridDocs([['STT', 'NCC', 'Số HĐ', 'Ngày HĐ', 'Số tiền HĐ', 'Số tiền vay'], [1, 'A', '1', '01/11/2026', 10, 10]]), null, 'bảng kê giải ngân không phải danh sách hóa đơn');
+});
+
+test('đối chiếu 1–1: cùng số HĐ khác NCC không ghép nhầm, lệch từng ô, chứng từ ngoài bảng kê, file trùng, theo hợp đồng', () => {
+  const lines = [
+    { ...L('l1', 'Thép Mẫu', 'HD-00123', '2026-11-05', 110000000, 110000000, 'HĐMB 15/2026/HĐMB-TM'), mst_ncc: '0309990011', ky_hieu: 'C26TAA' },
+    { ...L('l2', 'Cơ khí Thử', '123', '2026-11-06', 50000000, 50000000), mst_ncc: '0309990022' },
+    { ...L('l3', 'Thép Mẫu', '124', '2026-11-07', 220000000, 220000000, '15/2026/HĐMB-TM'), mst_ncc: '0309990011' },
+    { ...L('l4', 'Thép Mẫu', '999', '2026-11-08', 1000, 1000), mst_ncc: '0309990011' },
+  ];
+  const x = (so, o) => ({ ...HSC.parseInvoiceXml(XML(so, o))[0] });
+  const docs = [
+    { id: 'a', fileId: 'fa', ...x('0000123') },
+    { id: 'b', fileId: 'fb', ...x('123', { mst: '0309990022', ten: 'Cơ khí Thử', ngay: '2026-11-06', tien: 50000000, kh: 'C26TBB' }) },
+    { id: 'c', fileId: 'fc', ...x('124', { ngay: '2026-11-09', tien: 200000000 }) },
+    D('c2', 'hoa_don', { so: '124', ky_hieu: '1C26TAA', ngay: '09/11/2026', mst_ban: '0309990011', ben_ban: 'Thép Mẫu', tien: '200000000' }),
+    { id: 'e', fileId: 'fe', ...x('777', { ngay: '2026-11-10', tien: 30000000 }) },
+    D('h', 'hdmb', { so: 'Số 15/2026/HĐMB-TM', ngay: '01/10/2026', ben_ban: 'Thép Mẫu', tien: '300000000' }),
+  ];
+  const rc = HSC.reconcile({ lines, docs });
+  const by = (id) => rc.rows.find((r) => r.line.id === id);
+  assert.equal(by('l1').doc.id, 'a'); assert.equal(by('l1').st, 'ok', '“HD-00123” = “0000123”, ký hiệu C26TAA = 1C26TAA');
+  assert.equal(by('l2').doc.id, 'b', 'cùng số 123 nhưng MST khác → ghép đúng hóa đơn của NCC đó');
+  assert.equal(by('l3').doc.id, 'c', 'XML ưu tiên hơn bản PDF trùng');
+  assert.deepEqual(by('l3').diffs.map((d) => d.f), ['ngay', 'tien']);
+  assert.equal(by('l4').st, 'thieu');
+  assert.deepEqual(rc.extra.map((d) => d.id), ['e']);
+  assert.deepEqual(rc.dups.map((d) => d.doc.id), ['c2']);
+  const con = rc.contracts.find((c) => c.doc && c.doc.id === 'h');
+  assert.equal(con.lines.length, 2); assert.equal(con.sumHd, 330000000); assert.equal(con.st, 'lech'); assert.match(con.issues.join(), /330,000,000 > giá trị HĐ 300,000,000/);
+  const cs = HSC.checks({ lines, docs, ngay_gn: '2026-11-26' }, { kh: KH });
+  const msg = cs.map((c) => `${c.key}|${c.sev}|${c.title}|${c.detail}`).join('\n');
+  assert.match(msg, /ln_l3\|3\|Bảng kê ghi khác Hóa đơn GTGT 124\|ngày: bảng kê 07\/11\/2026, chứng từ 09\/11\/2026; tiền: bảng kê 220,000,000, chứng từ 200,000,000/);
+  assert.match(msg, /ct_thua\|2\|1 hóa đơn có file nhưng không có trong bảng kê\|777/);
+  assert.match(msg, /ct_dup\|1\|/);
+  assert.match(msg, /ln_ok\|0\|2\/4 dòng bảng kê khớp/);
+  assert.match(msg, /hdmb_vuot_h\|3\|Tổng hóa đơn theo HĐMB/);
+});
+
+test('đối chiếu — các ca dễ sai: file einvoice (tổng gồm VAT, sheet tóm tắt), ký hiệu dính số HĐ, nhiều HĐ một dòng, dòng tách tiếp, hợp đồng nhiều cách ghi, “Portland” không phải PO', () => {
+  // file xuất từ einvoice: lấy “Tong tien TT (da gom VAT)”, không lấy tiền trước thuế
+  const H = ['STT', 'Nguon file', 'Loai', 'Loai hoa don', 'Ky hieu mau so', 'Ky hieu HD', 'So HD', 'Ngay lap', 'MST Nguoi ban', 'Ten Nguoi ban', 'MST Nguoi mua', 'Ten Nguoi mua', 'Tong tien truoc thue', 'Thue GTGT', 'Chiet khau', 'Tong tien TT (da gom VAT)'];
+  const g = HSC.gridDocs([H, [1, 'a.xml', 'XML', 'HĐ GTGT', '1', 'C26TAA', '00000830', '05/11/2026', '0309990011', 'Thép Mẫu', '0303640880', 'An Bình', 100000000, 10000000, 0, 110000000]]);
+  assert.equal(g.docs[0].f.tien, '110000000'); assert.ok(g.strong);
+  // bảng kê KH không có cột tiền vay vẫn là bảng kê (không “strong”)
+  assert.ok(!(HSC.gridDocs([['STT', 'Nhà cung cấp', 'Số HĐ', 'Ngày HĐ', 'Tổng tiền thanh toán'], [1, 'Thép A', '0000123', '05/11/2026', 110000000]]) || {}).strong);
+  // tiêu đề có chữ “giải ngân” không làm mất danh sách
+  assert.equal(HSC.gridDocs([['BẢNG TỔNG HỢP HÓA ĐƠN ĐẦU VÀO KÈM HỒ SƠ GIẢI NGÂN'], ['STT', 'Số hóa đơn', 'Ngày lập', 'MST người bán', 'Tên người bán', 'Tổng tiền thanh toán'], [1, '12', '01/11/2026', '0309990011', 'A', 5]]).docs.length, 1);
+  // XML: “Portland / Polypropylene” không phải số PO; số hợp đồng ở TTKhac (KDLieu); ngoại tệ giữ số lẻ; mã &#x…; thiếu tổng → tiền trước thuế + thuế
+  const x = (inner, tt = '<TgTTTBSo>110000000</TgTTTBSo>', cur = 'VND') => HSC.parseInvoiceXml(`<HDon><DLHDon><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>C26TAA</KHHDon><SHDon>9</SHDon><NLap>2026-11-05</NLap><DVTTe>${cur}</DVTTe>${inner}</TTChung><NDHDon><NBan><Ten>C&#xF4;ng ty Th&#xE9;p M&#x1EAB;u</Ten><MST>0309990011</MST></NBan><DSHHDVu><HHDVu><THHDVu>Xi măng Portland PCB40, hạt nhựa Polypropylene</THHDVu><ThTien>100000000</ThTien></HHDVu></DSHHDVu><TToan>${tt}</TToan></NDHDon></DLHDon></HDon>`)[0];
+  assert.equal(x('').f.so_hdmb, ''); assert.equal(x('').f.ben_ban, 'Công ty Thép Mẫu');
+  assert.equal(x('<TTKhac><TTin><TTruong>Số hợp đồng</TTruong><KDLieu>string</KDLieu><DLieu>15/2026/HĐMB-TM</DLieu></TTin></TTKhac>').f.so_hdmb, '15/2026/HĐMB-TM');
+  assert.equal(x('', '<TgTTTBSo>12345.67</TgTTTBSo>', 'USD').f.tien, '12345.67');
+  const e = x('', '<TgTCThue>100000000</TgTCThue><TgTThue>10000000</TgTThue>'); assert.equal(e.f.tien, '110000000'); assert.ok(e.est);
+  // ghép
+  const D2 = (id, f) => ({ id, fileId: 'f' + id, loai: 'hoa_don', f, conf: 0.9 });
+  const run = (lines, docs) => HSC.reconcile({ lines, docs });
+  const r1 = run([{ ...L('l1', 'Công ty A', '1C26TAA-0000123', '2026-11-05', 100, 100) }], [D2('a', { so: '00000123', ky_hieu: '1C26TAA', ben_ban: 'Công ty A', tien: '100', ngay: '05/11/2026' })]);
+  assert.equal(r1.rows[0].st, 'ok', 'số HĐ kèm ký hiệu'); assert.equal(r1.extra.length, 0);
+  const r2 = run([L('l1', 'Công ty C', '0000125, 0000126', '2026-11-05', 300, 300)], [D2('a', { so: '125', ben_ban: 'Công ty C', tien: '100' }), D2('b', { so: '126', ben_ban: 'Công ty C', tien: '200' })]);
+  assert.equal(r2.rows[0].st, 'ok'); assert.deepEqual(r2.rows[0].docs.map((d) => d.id), ['a', 'b']); assert.equal(r2.extra.length, 0);
+  const r3 = run([L('l1', 'Công ty A', '830', '2026-11-05', 300, 100), L('l2', 'Công ty A', '830', '', 300, 200)], [D2('a', { so: '830', ben_ban: 'Công ty A', tien: '300', ngay: '05/11/2026' })]);
+  assert.deepEqual(r3.rows.map((r) => [r.st, r.trung, r.cont]), [['ok', false, false], ['ok', false, true]], 'dòng tách tiếp dùng chung hóa đơn');
+  const r4 = run([L('l1', 'Thép An Phú', '0000005', '', 100, 100), L('l2', 'Xi măng Bình Minh', '0000005', '', 200, 200)], [D2('a', { so: '5', ben_ban: 'CÔNG TY TNHH THÉP AN PHÚ', tien: '100' }), D2('b', { so: '5', ben_ban: 'CÔNG TY CỔ PHẦN XI MĂNG BÌNH MINH', tien: '200' })]);
+  assert.deepEqual(r4.rows.map((r) => r.doc && r.doc.id), ['a', 'b']); assert.equal(r4.dups.length, 0, 'cùng số khác NCC không phải file trùng');
+  const r5 = run([{ ...L('l1', 'Công ty A', '123', '', 100, 100), mst_ncc: '0101234567' }], [{ ...D2('x', { so: '123', mst_ban: '0101234567', ben_ban: 'Công ty A', ky_hieu: '1C26TAA', tien: '100' }), src: 'xml' }, D2('p', { so: '00000123', ben_ban: 'Công ty A', ky_hieu: '1C26TAA', tien: '100' })]);
+  assert.deepEqual([r5.extra.length, r5.dups.length], [0, 1], 'PDF thiếu MST là bản trùng của XML');
+  const r6 = run([{ ...L('l1', 'Công ty A', '12026', '', 100, 100, '01/2026/HĐMB'), mst_ncc: '0101234567' }], [{ id: 'h', fileId: 'fh', loai: 'hdmb', f: { so: '01/2026/HĐMB', mst_ban: '0101234567', ben_ban: 'Công ty A', tien: '500' } }]);
+  assert.equal(r6.rows[0].st, 'thieu', 'hợp đồng không thay được hóa đơn qua khớp chữ số');
+  assert.ok(HSC.sameContract('HĐMB 15/2026', '15/2026/HĐMB-TM')); assert.ok(HSC.sameContract('15/2026/HĐMB-TM ngày 01/03/2026', 'Số: 15 / 2026 /HĐMB-TM'));
+  const r7 = run([L('l1', 'Thép Mẫu', '9', '', 100, 100, 'HĐMB 15/2026')], [D2('a', { so: '9', ben_ban: 'Thép Mẫu', tien: '100', so_hdmb: '15/2026/HĐMB-TM' }), { id: 'h', fileId: 'fh', loai: 'hdmb', f: { so: 'Số 15/2026/HĐMB-TM', ben_ban: 'Thép Mẫu', tien: '500' } }]);
+  assert.equal(r7.rows[0].st, 'ok'); assert.equal(r7.contracts.length, 1); assert.equal(r7.contracts[0].st, 'ok');
+});
+
+test('đối chiếu — vòng 2: hợp đồng khác NCC cùng “01/2026”, dòng tách không cộng 2 lần vào hợp đồng, ký hiệu khác là HĐ khác, trùng thật khi một dòng thiếu MST, tên NCC lồng nhau, “và”, nhanh với 600 dòng', () => {
+  const D2 = (id, f, o = {}) => ({ id, fileId: 'f' + id, loai: 'hoa_don', f, conf: 0.9, ...o });
+  const H = (id, f) => ({ id, fileId: 'f' + id, loai: 'hdmb', f, conf: 0.9 });
+  const run = (lines, docs) => HSC.reconcile({ lines, docs });
+  const a = run([{ ...L('l1', 'Thép A', '11', '', 300, 300, '01/2026/HĐMB-TA'), mst_ncc: '0101111111' }, { ...L('l2', 'Xi măng B', '22', '', 400, 400, '01/2026/HĐKT-XMB'), mst_ncc: '0102222222' }],
+    [D2('a', { so: '11', ben_ban: 'Thép A', mst_ban: '0101111111', tien: '300' }), D2('b', { so: '22', ben_ban: 'Xi măng B', mst_ban: '0102222222', tien: '400' }), H('h1', { so: '01/2026/HĐMB-TA', ben_ban: 'Thép A', tien: '500' }), H('h2', { so: '01/2026/HĐKT-XMB', ben_ban: 'Xi măng B', tien: '500' })]);
+  assert.deepEqual(a.contracts.map((c) => [c.doc.id, c.lines.length, c.st]).sort(), [['h1', 1, 'ok'], ['h2', 1, 'ok']]);
+  assert.ok(!HSC.sameContract('01/2026/HĐMB-TA', '01/2026/HĐKT-XYZ'));
+  const b = run([L('l1', 'Công ty A', '830', '2026-11-05', 300, 100, '15/2026/HĐMB'), L('l2', 'Công ty A', '830', '', 300, 200, '15/2026/HĐMB')], [D2('a', { so: '830', ben_ban: 'Công ty A', tien: '300' }), H('h', { so: '15/2026/HĐMB', ben_ban: 'Công ty A', tien: '400' })]);
+  assert.equal(b.contracts[0].sumHd, 300); assert.equal(b.contracts[0].st, 'ok');
+  const c = run([{ ...L('l1', 'Công ty A', '830', '', 300, 300), ky_hieu: '1C26TAA' }, { ...L('l2', 'Công ty A', '830', '', 500, 500), ky_hieu: '1C26TBB' }], [D2('a', { so: '830', ky_hieu: '1C26TAA', ben_ban: 'Công ty A', tien: '300' }), D2('b', { so: '830', ky_hieu: '1C26TBB', ben_ban: 'Công ty A', tien: '500' })]);
+  assert.deepEqual(c.rows.map((r) => [r.doc && r.doc.id, r.trung]), [['a', false], ['b', false]]);
+  const d = run([{ ...L('l1', 'Công ty A', '830', '2026-11-05', 300, 300), mst_ncc: '0101234567' }, L('l2', 'Công ty A', '830', '2026-11-05', 300, 300)], [D2('a', { so: '830', mst_ban: '0101234567', ben_ban: 'Công ty A', tien: '300' })]);
+  assert.deepEqual(d.rows.map((r) => r.trung), [true, true], 'cùng hóa đơn giải ngân 2 lần');
+  const e = run([L('l1', 'Công ty A', '830', '', 300, null), L('l2', 'Công ty A', '830', '', 300, null)], [D2('a', { so: '830', ben_ban: 'Công ty A', tien: '300' })]);
+  assert.deepEqual(e.rows.map((r) => r.trung), [true, true], 'không có tiền giải ngân → không coi là dòng tách');
+  const f = run([{ ...L('l1', 'Công ty TNHH Minh An', '5', '', 100, 100), mst_ncc: '0301111111' }, L('l2', 'Công ty CP Minh An Phát', '5', '', 200, 200)],
+    [D2('x', { so: '5', ky_hieu: '1C26TAA', ben_ban: 'Công ty TNHH Minh An', mst_ban: '0301111111', tien: '100' }, { src: 'xml' }), D2('p', { so: '0000005', ky_hieu: '1C26TAA', ben_ban: 'CÔNG TY CỔ PHẦN MINH AN PHÁT', tien: '200' })]);
+  assert.deepEqual([f.rows.map((r) => r.doc && r.doc.id), f.dups.length], [['x', 'p'], 0]);
+  const g = run([L('l1', 'Công ty C', '0000125 và 0000126', '', 300, 300)], [D2('a', { so: '125', ben_ban: 'Công ty C', tien: '100' }), D2('b', { so: '126', ben_ban: 'Công ty C', tien: '200' })]);
+  assert.equal(g.rows[0].st, 'ok');
+  for (const so of ['1C26TAA, 0000123', '0000123; 1C26TAA', '0000123, 05/11/2026']) assert.equal(run([L('l1', 'Công ty A', so, '', 100, 100)], [D2('a', { so: '0000123', ky_hieu: '1C26TAA', ben_ban: 'Công ty A', tien: '100' })]).rows[0].st, 'ok', so);
+  // 600 dòng × 700 chứng từ
+  const ls = [], ds = [];
+  for (let i = 0; i < 700; i++) { const sup = `Công ty Mẫu ${i % 40}`; if (i < 600) ls.push({ ...L('l' + i, sup, String(1000 + i), '2026-11-05', 1e6 + i, 1e6 + i), mst_ncc: String(309990000 + (i % 40)).padStart(10, '0') }); ds.push(D2('d' + i, { so: String(1000 + i).padStart(7, '0'), ngay: '05/11/2026', ben_ban: sup, mst_ban: String(309990000 + (i % 40)).padStart(10, '0'), tien: String(1e6 + i) })); }
+  const t0 = Date.now(), big = run(ls, ds), ms = Date.now() - t0;
+  assert.deepEqual([big.counts.ok, big.counts.extra, big.counts.dup], [600, 100, 0]); assert.ok(ms < 1500, `${ms} ms`);
+});

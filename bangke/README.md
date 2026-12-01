@@ -206,6 +206,19 @@ không đăng nhập, không máy chủ, không cần mạng (trừ khi dùng AI
 - Ghi chú khó hiểu: tab Thông tin → “🤖 AI đọc ghi chú thu nợ” — AI bóc loại, ngày thu, số tiền, gia hạn; kết quả lưu theo KUNN,
   ghi chú đổi thì đọc lại. Bảng xem trước khi chọn sheet có cột Ngày thu và “Ghi chú → tool hiểu”, cuộn ngang được.
 
+## Đối chiếu bảng kê ↔ hóa đơn, hợp đồng
+
+- Trong hồ sơ giải ngân bấm **🔎 Đối chiếu bảng kê ↔ hóa đơn, hợp đồng**: mỗi dòng bảng kê ghép với đúng một chứng từ theo số
+  hóa đơn (bỏ số 0 đầu, chữ “Số / HĐ”, ký hiệu dính số như “1C26TAA-0000123”), ưu tiên cùng MST, ký hiệu, ngày, tiền — cùng
+  số của NCC khác không ghép nhầm. Dòng trên là bảng kê, dòng dưới là chứng từ, ô đỏ là lệch. Lọc Lệch / Thiếu chứng từ / Khớp /
+  Trùng dòng, tìm nhanh, **⬇ Xuất Excel đối chiếu**.
+- Bắt thêm: hóa đơn có file nhưng **không có trong bảng kê** (nút ＋ Thêm vào bảng kê), hóa đơn có cả PDF lẫn XML (tính một
+  lần, ưu tiên XML), một dòng ghi nhiều hóa đơn (“0000125, 0000126”), một hóa đơn tách nhiều dòng giải ngân.
+- Tab **Hợp đồng**: gom theo số hợp đồng (“HĐMB 15/2026” = “15/2026/HĐMB-TM”; “01/2026” của hai NCC khác nhau là hai hợp đồng),
+  giá trị hợp đồng so với tổng hóa đơn, thiếu file hợp đồng, bên bán khác NCC, hợp đồng không dòng nào dùng.
+- Đọc thẳng không cần AI: **XML hóa đơn điện tử** (chuẩn TCT) và **Excel xuất từ công cụ einvoice** (danh sách hóa đơn — lấy tổng
+  tiền đã gồm VAT; danh sách hợp đồng). PDF / ảnh: AI đọc 3 file cùng lúc, nút **🤖 Đọc tất cả**.
+
 ## Thu nợ & lịch sử quá hạn
 - KUNN quá đáo hạn mà KH đã trả: ở khung chi tiết KUNN (tab Theo dõi KUNN) bấm **✓ Đã trả đúng hạn** (quên đánh dấu — không
   tính quá hạn) hoặc chọn ngày trả thực tế rồi **✓ KH đã trả hết ngày này**. Nhiều KUNN cùng lúc: nút **✓ Đánh dấu đã thu nợ**
