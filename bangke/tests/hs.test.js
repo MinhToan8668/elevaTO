@@ -575,3 +575,32 @@ test('đối chiếu — các ca dễ sai: file einvoice (tổng gồm VAT, shee
   const r7 = run([L('l1', 'Thép Mẫu', '9', '', 100, 100, 'HĐMB 15/2026')], [D2('a', { so: '9', ben_ban: 'Thép Mẫu', tien: '100', so_hdmb: '15/2026/HĐMB-TM' }), { id: 'h', fileId: 'fh', loai: 'hdmb', f: { so: 'Số 15/2026/HĐMB-TM', ben_ban: 'Thép Mẫu', tien: '500' } }]);
   assert.equal(r7.rows[0].st, 'ok'); assert.equal(r7.contracts.length, 1); assert.equal(r7.contracts[0].st, 'ok');
 });
+
+test('đối chiếu — vòng 2: hợp đồng khác NCC cùng “01/2026”, dòng tách không cộng 2 lần vào hợp đồng, ký hiệu khác là HĐ khác, trùng thật khi một dòng thiếu MST, tên NCC lồng nhau, “và”, nhanh với 600 dòng', () => {
+  const D2 = (id, f, o = {}) => ({ id, fileId: 'f' + id, loai: 'hoa_don', f, conf: 0.9, ...o });
+  const H = (id, f) => ({ id, fileId: 'f' + id, loai: 'hdmb', f, conf: 0.9 });
+  const run = (lines, docs) => HSC.reconcile({ lines, docs });
+  const a = run([{ ...L('l1', 'Thép A', '11', '', 300, 300, '01/2026/HĐMB-TA'), mst_ncc: '0101111111' }, { ...L('l2', 'Xi măng B', '22', '', 400, 400, '01/2026/HĐKT-XMB'), mst_ncc: '0102222222' }],
+    [D2('a', { so: '11', ben_ban: 'Thép A', mst_ban: '0101111111', tien: '300' }), D2('b', { so: '22', ben_ban: 'Xi măng B', mst_ban: '0102222222', tien: '400' }), H('h1', { so: '01/2026/HĐMB-TA', ben_ban: 'Thép A', tien: '500' }), H('h2', { so: '01/2026/HĐKT-XMB', ben_ban: 'Xi măng B', tien: '500' })]);
+  assert.deepEqual(a.contracts.map((c) => [c.doc.id, c.lines.length, c.st]).sort(), [['h1', 1, 'ok'], ['h2', 1, 'ok']]);
+  assert.ok(!HSC.sameContract('01/2026/HĐMB-TA', '01/2026/HĐKT-XYZ'));
+  const b = run([L('l1', 'Công ty A', '830', '2026-11-05', 300, 100, '15/2026/HĐMB'), L('l2', 'Công ty A', '830', '', 300, 200, '15/2026/HĐMB')], [D2('a', { so: '830', ben_ban: 'Công ty A', tien: '300' }), H('h', { so: '15/2026/HĐMB', ben_ban: 'Công ty A', tien: '400' })]);
+  assert.equal(b.contracts[0].sumHd, 300); assert.equal(b.contracts[0].st, 'ok');
+  const c = run([{ ...L('l1', 'Công ty A', '830', '', 300, 300), ky_hieu: '1C26TAA' }, { ...L('l2', 'Công ty A', '830', '', 500, 500), ky_hieu: '1C26TBB' }], [D2('a', { so: '830', ky_hieu: '1C26TAA', ben_ban: 'Công ty A', tien: '300' }), D2('b', { so: '830', ky_hieu: '1C26TBB', ben_ban: 'Công ty A', tien: '500' })]);
+  assert.deepEqual(c.rows.map((r) => [r.doc && r.doc.id, r.trung]), [['a', false], ['b', false]]);
+  const d = run([{ ...L('l1', 'Công ty A', '830', '2026-11-05', 300, 300), mst_ncc: '0101234567' }, L('l2', 'Công ty A', '830', '2026-11-05', 300, 300)], [D2('a', { so: '830', mst_ban: '0101234567', ben_ban: 'Công ty A', tien: '300' })]);
+  assert.deepEqual(d.rows.map((r) => r.trung), [true, true], 'cùng hóa đơn giải ngân 2 lần');
+  const e = run([L('l1', 'Công ty A', '830', '', 300, null), L('l2', 'Công ty A', '830', '', 300, null)], [D2('a', { so: '830', ben_ban: 'Công ty A', tien: '300' })]);
+  assert.deepEqual(e.rows.map((r) => r.trung), [true, true], 'không có tiền giải ngân → không coi là dòng tách');
+  const f = run([{ ...L('l1', 'Công ty TNHH Minh An', '5', '', 100, 100), mst_ncc: '0301111111' }, L('l2', 'Công ty CP Minh An Phát', '5', '', 200, 200)],
+    [D2('x', { so: '5', ky_hieu: '1C26TAA', ben_ban: 'Công ty TNHH Minh An', mst_ban: '0301111111', tien: '100' }, { src: 'xml' }), D2('p', { so: '0000005', ky_hieu: '1C26TAA', ben_ban: 'CÔNG TY CỔ PHẦN MINH AN PHÁT', tien: '200' })]);
+  assert.deepEqual([f.rows.map((r) => r.doc && r.doc.id), f.dups.length], [['x', 'p'], 0]);
+  const g = run([L('l1', 'Công ty C', '0000125 và 0000126', '', 300, 300)], [D2('a', { so: '125', ben_ban: 'Công ty C', tien: '100' }), D2('b', { so: '126', ben_ban: 'Công ty C', tien: '200' })]);
+  assert.equal(g.rows[0].st, 'ok');
+  for (const so of ['1C26TAA, 0000123', '0000123; 1C26TAA', '0000123, 05/11/2026']) assert.equal(run([L('l1', 'Công ty A', so, '', 100, 100)], [D2('a', { so: '0000123', ky_hieu: '1C26TAA', ben_ban: 'Công ty A', tien: '100' })]).rows[0].st, 'ok', so);
+  // 600 dòng × 700 chứng từ
+  const ls = [], ds = [];
+  for (let i = 0; i < 700; i++) { const sup = `Công ty Mẫu ${i % 40}`; if (i < 600) ls.push({ ...L('l' + i, sup, String(1000 + i), '2026-11-05', 1e6 + i, 1e6 + i), mst_ncc: String(309990000 + (i % 40)).padStart(10, '0') }); ds.push(D2('d' + i, { so: String(1000 + i).padStart(7, '0'), ngay: '05/11/2026', ben_ban: sup, mst_ban: String(309990000 + (i % 40)).padStart(10, '0'), tien: String(1e6 + i) })); }
+  const t0 = Date.now(), big = run(ls, ds), ms = Date.now() - t0;
+  assert.deepEqual([big.counts.ok, big.counts.extra, big.counts.dup], [600, 100, 0]); assert.ok(ms < 1500, `${ms} ms`);
+});

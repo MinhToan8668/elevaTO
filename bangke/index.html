@@ -2602,17 +2602,25 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
   }
   /** Lõi số hợp đồng “số/năm” (15/2026) — “HĐMB 15/2026” và “15/2026/HĐMB-TM” là một. */
   const conCore = (k) => { const m = /^(\d{1,6})[\/.-](20\d{2})(?![\d])/.exec(k || ''); return m ? `${+m[1]}/${m[2]}` : ''; };
-  const sameContract = (a, b) => { const x = contractKey(a), y = contractKey(b); if (!x || !y) return false; if (x === y) return true; const cx = conCore(x), cy = conCore(y); return !!cx && cx === cy; };
+  const bareCon = (k) => /^\d{1,6}[\/.-]20\d{2}$/.test(k || '');
+  const conLike = (x, y) => { if (!x || !y) return false; if (x === y) return true; const cx = conCore(x), cy = conCore(y); return !!cx && cx === cy && (bareCon(x) || bareCon(y) || x.startsWith(y) || y.startsWith(x)); };
+  const sameContract = (a, b) => conLike(contractKey(a), contractKey(b));
   /** Số hóa đơn trên bảng kê có kèm ký hiệu: “1C26TAA-0000123”, “0000123/1C26TAA”, “AB/26E-0000123” → {no, ky}. */
   function splitSo(v) {
-    const t = String(v == null ? '' : v).trim(); if (!t) return { no: '', ky: '' };
+    const t0 = String(v == null ? '' : v).trim(); if (!t0) return { no: '', ky: '' };
+    const t = /[,;]/.test(t0) ? t0.replace(/[,;]?\s*(ngày|ngay)?\s*\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\s*/gi, ' ').replace(/[,;]/g, ' ').replace(/\s+/g, ' ').trim() : t0;
+    if (!/[A-Z]/i.test(t) || /^\d+$/.test(t)) return { no: t, ky: '' };
     const KY = /(\b\d?[CK]\d{2}[A-Z]{2,3}\b|\b[A-Z]{2}\/\d{2}[A-Z]\b)/i;
     const m = KY.exec(t); if (!m) return { no: t, ky: '' };
     const rest = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/[()\s\/-]+/g, ' ').trim();
     return /^\d{1,8}$/.test(rest.replace(/^(so|số|hđ|hd)\s*/i, '')) ? { no: rest.replace(/^(so|số|hđ|hd)\s*/i, ''), ky: m[0] } : { no: t, ky: '' };
   }
   /** Dòng bảng kê ghi nhiều hóa đơn: “0000125, 0000126”, “125 & 126”. */
-  const manySo = (v) => { const xs = String(v == null ? '' : v).split(/\s*(?:[,;&+]|\bvà\b|\bva\b)\s*/i).map((x) => x.trim()).filter(Boolean); return xs.length > 1 && xs.every((x) => /\d/.test(x)) ? xs : null; };
+  const manySo = (v) => {
+    const xs = String(v == null ? '' : v).replace(/\([^)]*\)/g, ' ').split(/\s*[,;&+]\s*|\s+(?:và|va)\s+/i).map((x) => x.trim()).filter(Boolean);
+    const inv = xs.filter((x) => !/^\d?[CK]\d{2}[A-Z]{2,3}$/i.test(x) && !/^(ngay\s*)?\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/i.test(fold(x)) && !/^(pl|phu luc|hd|hdmb|mau)\b/i.test(fold(x)) && /^\D{0,6}\d{1,10}$/.test(splitSo(x).no));
+    return inv.length > 1 ? inv : null;
+  };
   const INV_T = ['hoa_don', 'invoice', 'tien_dien', 'to_khai', 'de_nghi_tt', 'nsnn'], CON_T = ['po', 'hdmb'];
   /** Hóa đơn điện tử XML (chuẩn TCT: HDon / TTChung / NBan / NMua / TToan) → chứng từ, không cần AI. Một file có thể nhiều HDon. */
   function parseInvoiceXml(xml) {
@@ -2673,7 +2681,12 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     return null;
   }
   /** Đối chiếu 1–1: mỗi dòng bảng kê ghép với đúng một chứng từ (số HĐ, ưu tiên cùng MST / ký hiệu / ngày / tiền); chứng từ thừa, trùng; theo từng hợp đồng. */
+  const RC_MEMO = new WeakMap();
   function reconcile(hs, opt = {}) {
+    if (hs && typeof hs === 'object' && RC_MEMO.has(hs) && RC_MEMO.get(hs).l === hs.lines && RC_MEMO.get(hs).d === hs.docs) return RC_MEMO.get(hs).r;
+    const r = reconcile0(hs, opt); if (hs && typeof hs === 'object') RC_MEMO.set(hs, { l: hs.lines, d: hs.docs, r }); return r;
+  }
+  function reconcile0(hs, opt = {}) {
     const lines = hs.lines || [], docs = (hs.docs || []).filter((d) => !d.del && d.f);
     const tolOf = (cur) => (!cur || /^vn/i.test(cur) ? 1 : 0.01);
     const cand = docs.filter((d) => [...INV_T, ...CON_T].includes(d.loai) && d.f.so);
@@ -2684,7 +2697,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       if (!INV_T.includes(d.loai)) continue;
       const k = `${d.loai === 'to_khai' || d.loai === 'nsnn' ? d.loai : 'inv'}|${invKey(d.f.so)}`, xs = seen.get(k) || [];
       const m = xs.find((x) => kyCompat(x.f.ky_hieu, d.f.ky_hieu) && (x.f.mst_ban && d.f.mst_ban ? mstF(x.f.mst_ban) === mstF(d.f.mst_ban)
-        : (x.f.ben_ban && d.f.ben_ban && sameName(x.f.ben_ban, d.f.ben_ban)) || (num(x.f.tien) != null && num(x.f.tien) === num(d.f.tien) && (!x.f.ben_ban || !d.f.ben_ban || sameName(x.f.ben_ban, d.f.ben_ban)))));
+        : (num(x.f.tien) == null || num(d.f.tien) == null || Math.abs(num(x.f.tien) - num(d.f.tien)) <= 1) && ((x.f.ben_ban && d.f.ben_ban && BK.supKey(x.f.ben_ban) === BK.supKey(d.f.ben_ban)) || (num(x.f.tien) != null && num(x.f.tien) === num(d.f.tien) && (!x.f.ben_ban || !d.f.ben_ban)))));
       if (m) dupOf.set(d.id, m); else seen.set(k, [...xs, d]);
     }
     const pool = cand.filter((d) => !dupOf.has(d.id));
@@ -2702,8 +2715,9 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       const dt = num(d.f.tien); if (!x.multi && dt != null && l.tien_hd != null) s += Math.abs(dt - l.tien_hd) <= tolOf(l.loai_tien) ? 2 : -1;
       return s;
     };
-    const pairs = [];
-    parts.forEach((x, pi) => pool.forEach((d) => { const sc = score(x, d); if (sc != null) pairs.push({ pi, d, sc }); }));
+    const pairs = [], byK = new Map(), byD = new Map(), put = (m, k, d) => { if (k) (m.get(k) || m.set(k, []).get(k)).push(d); };
+    for (const d of pool) { put(byK, invKey(d.f.so), d); const v = digits(d.f.so).replace(/^0+/, ''); if (v.length >= 3) put(byD, v, d); }
+    parts.forEach((x, pi) => { const u = digits(x.no).replace(/^0+/, ''); for (const d of new Set([...(byK.get(invKey(x.no)) || []), ...(u.length >= 3 ? byD.get(u) || [] : [])])) { const sc = score(x, d); if (sc != null) pairs.push({ pi, d, sc }); } });
     pairs.sort((a, b) => b.sc - a.sc);
     const usedP = new Map(), usedD = new Set(), near = new Map();
     for (const q of pairs) {
@@ -2712,12 +2726,15 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       usedP.set(q.pi, q.d); usedD.add(q.d.id);
     }
     // dòng trùng hóa đơn trong bảng kê; dòng tách tiếp (cùng hóa đơn, cộng tiền giải ngân không vượt tiền hóa đơn) → dùng chung chứng từ
-    const lk = new Map(); lines.forEach((l, i) => { if (manySo(l.so_hd)) return; const k = invKey(splitSo(l.so_hd).no) && `${invKey(splitSo(l.so_hd).no)}|${l.mst_ncc ? mst10(l.mst_ncc) : BK.supKey(l.ncc)}`; if (k) (lk.get(k) || lk.set(k, []).get(k)).push(i); });
+    const sameSup = (a, b) => (a.mst_ncc && b.mst_ncc ? mst10(a.mst_ncc) === mst10(b.mst_ncc) : BK.supKey(a.ncc) === BK.supKey(b.ncc) || (!!a.ncc && !!b.ncc && sameName(a.ncc, b.ncc) && (!a.mst_ncc || !b.mst_ncc)));
+    const groups = [];
+    lines.forEach((l, i) => { if (manySo(l.so_hd)) return; const sp = splitSo(l.so_hd), k = invKey(sp.no); if (!k) return; const ky = l.ky_hieu || sp.ky;
+      const g = groups.find((x) => x.k === k && sameSup(lines[x.is[0]], l) && x.is.every((j) => kyCompat(lines[j].ky_hieu || splitSo(lines[j].so_hd).ky, ky))); if (g) g.is.push(i); else groups.push({ k, is: [i] }); });
     const dupLine = new Set(), contOf = new Map();
-    for (const is of lk.values()) {
+    for (const { is } of groups) {
       if (is.length < 2) continue;
       const hd = Math.max(...is.map((i) => lines[i].tien_hd || 0)), gnSum = BK.sum(is.map((i) => lines[i].tien_gn || 0));
-      if (hd && gnSum <= hd + tolOf(lines[is[0]].loai_tien)) { const head = is.find((i) => parts.some((x, pi) => x.i === i && usedP.has(pi))) ?? is[0]; is.forEach((i) => { if (i !== head) contOf.set(i, head); }); }
+      if (hd && is.every((i) => lines[i].tien_gn != null) && gnSum <= hd + tolOf(lines[is[0]].loai_tien)) { const head = is.find((i) => parts.some((x, pi) => x.i === i && usedP.has(pi))) ?? is[0]; is.forEach((i) => { if (i !== head) contOf.set(i, head); }); }
       else is.forEach((i) => dupLine.add(i));
     }
     const docsOf = (i) => parts.map((x, pi) => (x.i === i ? usedP.get(pi) : null)).filter(Boolean);
@@ -2747,12 +2764,12 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     const extra = pool.filter((d) => ['hoa_don', 'invoice', 'tien_dien'].includes(d.loai) && !usedD.has(d.id));
     // theo hợp đồng
     const cons = new Map();
-    const conOf = (k) => { if (!cons.has(k)) { const ck = conCore(k); const hit = ck && [...cons.keys()].find((x) => conCore(x) === ck); if (hit) return cons.get(hit); } return cons.get(k) || cons.set(k, { key: k, so: '', doc: null, lines: [], invs: [] }).get(k); };
+    const conOf = (k, isDoc) => { if (!cons.has(k)) { const hit = [...cons.keys()].find((x) => conLike(x, k) && !(isDoc && cons.get(x).doc)); if (hit) return cons.get(hit); } return cons.get(k) || cons.set(k, { key: k, so: '', doc: null, lines: [], invs: [] }).get(k); };
     for (const l of lines) { const k = contractKey(l.so_hdmb); if (k) { const c = conOf(k); c.so = c.so || l.so_hdmb; c.lines.push(l); } }
-    for (const d of docs.filter((x) => x.loai === 'hdmb' || x.loai === 'po')) { const k = contractKey(d.f.so); if (!k) continue; const c = conOf(k); if (!c.doc) { c.doc = d; c.so = d.f.so; } }
+    for (const d of docs.filter((x) => x.loai === 'hdmb' || x.loai === 'po')) { const k = contractKey(d.f.so); if (!k) continue; const c = conOf(k, true); if (!c.doc) { c.doc = d; c.so = d.f.so; } }
     for (const d of pool.filter((x) => INV_T.includes(x.loai) && x.f.so_hdmb)) { const c = [...cons.values()].find((y) => sameContract(y.key, d.f.so_hdmb)); if (c) c.invs.push(d); }
     const contracts = [...cons.values()].map((c) => {
-      const seenI = new Set(), sumHd = BK.sum(c.lines.filter((l) => { const k = BK.strongKey(l) || l.id; if (seenI.has(k)) return false; seenI.add(k); return true; }).map((l) => l.tien_hd ?? l.tien_gn ?? 0));
+      const seenI = new Set(), sumHd = BK.sum(c.lines.filter((l) => { const i = lines.indexOf(l); if (contOf.has(i)) return false; const sp = splitSo(l.so_hd), k = invKey(sp.no) ? `${invKey(sp.no)}|${kyKey(l.ky_hieu || sp.ky)}|${l.mst_ncc ? mst10(l.mst_ncc) : BK.supKey(l.ncc)}` : l.id; if (seenI.has(k)) return false; seenI.add(k); return true; }).map((l) => l.tien_hd ?? l.tien_gn ?? 0));
       const sumGn = BK.sum(c.lines.map((l) => l.tien_gn || 0)), gt = c.doc ? num(c.doc.f.tien) : null, issues = [];
       if (!c.doc && c.lines.length) issues.push('chưa có file hợp đồng');
       if (c.doc && !c.lines.length) issues.push('không dòng bảng kê nào dùng hợp đồng này');
