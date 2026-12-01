@@ -2093,7 +2093,7 @@ const DOCX = (() => {
     const KS = ['hm', 'sd', 'tn', 'kd'];
     for (const r of t.rows.slice(hi + 1)) {
       const lab = fold(r.cells.slice(0, 2).map(ctext).join(' '));
-      const g = /^tong/.test(lab) ? 'tong' : /cho vay/.test(lab) ? 'vay' : /l\/c|\blc\b/.test(lab) ? 'lc' : '';
+      const g = /^tong/.test(lab) ? 'tong' : /cho vay/.test(lab) ? 'vay' : /bao lanh/.test(lab) ? 'bl' : /l\/c|\blc\b/.test(lab) ? 'lc' : '';
       if (!g || r.cells.length < 5) continue;
       const last = r.cells.slice(-4);
       last.forEach((c, i) => { const v = ctext(c); if (v && !/^[\d.,\s-]+$/.test(v)) return; const k = `${KS[i]}_${g}`; values[k] = v; setCellText(c, `{{${k}}}`); });
@@ -2340,10 +2340,10 @@ const DOCX = (() => {
     F('du_no_truoc', 'Dư nợ trước lần GN này (đồng)', 'gn', 'k', 'money'), F('tong_du_no', 'Tổng dư nợ sau GN', 'gn', 'k', 'money', true), F('tong_du_no_chu', 'Tổng dư nợ bằng chữ', 'gn', 'k', '', true),
     F('ngay_dao_han', 'Ngày đáo hạn', 'gn', 'k', 'date', true), F('ngay_tra_lai_dau', 'Ngày trả lãi đầu tiên', 'gn', 'k', 'date', true),
     F('ngay_cic', 'Ngày tra CIC', 'gn', 'k', 'date'), F('ty_gia', 'Tỷ giá quy đổi', 'gn', 'k'),
-    F('han_hm', 'Ngày hết hạn duy trì hạn mức', 'hm', 'c', 'date'), F('hm_tong', 'Hạn mức (triệu)', 'hm', 'c', 'money'), F('hm_vay', 'Hạn mức cho vay (triệu)', 'hm', 'c', 'money', true), F('hm_lc', 'Hạn mức L/C (triệu)', 'hm', 'c', 'money', true),
-    F('sd_vay', 'Số dư cho vay (triệu)', 'hm', 'k', 'money'), F('sd_lc', 'Số dư L/C (triệu)', 'hm', 'k', 'money'), F('sd_tong', 'Tổng số dư (triệu)', 'hm', 'k', 'money', true),
-    F('tn_vay', 'Thu nợ cho vay (triệu)', 'hm', 'k', 'money'), F('tn_lc', 'Thu nợ L/C (triệu)', 'hm', 'k', 'money'), F('tn_tong', 'Tổng thu nợ (triệu)', 'hm', 'k', 'money', true),
-    F('kd_vay', 'Khả dụng — dòng cho vay', 'hm', 'k', 'money', true), F('kd_lc', 'Khả dụng — dòng L/C', 'hm', 'k', 'money', true), F('kd_tong', 'Số dư khả dụng (triệu)', 'hm', 'k', 'money', true),
+    F('han_hm', 'Ngày hết hạn duy trì hạn mức', 'hm', 'c', 'date'), F('hm_tong', 'Hạn mức (triệu)', 'hm', 'c', 'money'), F('hm_vay', 'Hạn mức cho vay (triệu)', 'hm', 'c', 'money', true), F('hm_lc', 'Hạn mức L/C (triệu)', 'hm', 'c', 'money', true), F('hm_bl', 'Hạn mức bảo lãnh (triệu)', 'hm', 'c', 'money', true),
+    F('sd_vay', 'Số dư cho vay (triệu)', 'hm', 'k', 'money'), F('sd_lc', 'Số dư L/C (triệu)', 'hm', 'k', 'money'), F('sd_bl', 'Số dư bảo lãnh (triệu)', 'hm', 'k', 'money'), F('sd_tong', 'Tổng số dư (triệu)', 'hm', 'k', 'money', true),
+    F('tn_vay', 'Thu nợ cho vay (triệu)', 'hm', 'k', 'money'), F('tn_lc', 'Thu nợ L/C (triệu)', 'hm', 'k', 'money'), F('tn_bl', 'Thu nợ bảo lãnh (triệu)', 'hm', 'k', 'money'), F('tn_tong', 'Tổng thu nợ (triệu)', 'hm', 'k', 'money', true),
+    F('kd_vay', 'Khả dụng — dòng cho vay', 'hm', 'k', 'money', true), F('kd_lc', 'Khả dụng — dòng L/C', 'hm', 'k', 'money', true), F('kd_bl', 'Khả dụng — dòng bảo lãnh', 'hm', 'k', 'money', true), F('kd_tong', 'Số dư khả dụng (triệu)', 'hm', 'k', 'money', true),
     F('tong_hd', 'Tổng tiền HĐ/chứng từ', 'gn', 'k', 'money', true), F('tong_tt', 'Tổng tiền thanh toán', 'gn', 'k', 'money', true),
     F('dien_giai_ct', 'Diễn giải chứng từ giải ngân (PDGN)', 'gn', 'k', '', true),
   ];
@@ -2386,7 +2386,18 @@ const DOCX = (() => {
     const by = new Map();
     for (const x of ct) { const k = (x.ben || '').trim(); if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
     const doc = (x) => { const so = String(x.so || '').trim(); const ng = x.ngay ? ` ngày ${x.ngay}` : ''; if (!so) return ''; return /^po\b|^\d{8,}$/i.test(so) ? `đơn đặt hàng ${/^po/i.test(so) ? so : 'PO ' + so}${ng}` : `hóa đơn số ${so}${ng}`; };
-    const parts = [...by.entries()].map(([ben, xs]) => { const hd = [...new Set(xs.map((x) => (x.hd || '').trim()).filter(Boolean))]; const ds = xs.map(doc).filter(Boolean); return `NCC ${ben || '…'}${hd.length ? `, hợp đồng ${hd.join(', ')}` : ''}${ds.length ? `, ${ds.join(', ')}` : ''}`; });
+    const many = (xs) => {   // > 3 hóa đơn: “22 hóa đơn số 785–806 (ngày 20/11/2026 – 25/11/2026)”
+      const ys = xs.filter((x) => String(x.so || '').trim() && !/^po\b|^\d{8,}$/i.test(String(x.so).trim()));
+      if (ys.length <= 3 || ys.length !== xs.filter((x) => String(x.so || '').trim()).length) return null;
+      const nums = ys.map((x) => String(x.so).trim()), allNum = nums.every((x) => /^\d+$/.test(x));
+      let txt;
+      if (allNum) { const ns = [...new Set(nums.map(Number))].sort((a, b) => a - b), rs = []; for (const n of ns) { const r = rs[rs.length - 1]; if (r && n === r[1] + 1) r[1] = n; else rs.push([n, n]); }
+        txt = rs.length <= 6 ? rs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ') : `${ns[0]} … ${ns[ns.length - 1]}`; }
+      else txt = nums.length <= 6 ? nums.join(', ') : `${nums[0]} … ${nums[nums.length - 1]}`;
+      const ds = ys.map((x) => isoOf(x.ngay)).filter(Boolean).sort(), d1 = ds[0], d2 = ds[ds.length - 1];
+      return `${ys.length} hóa đơn số ${txt}${d1 ? ` (ngày ${dmy(d1)}${d2 !== d1 ? ` – ${dmy(d2)}` : ''})` : ''}`;
+    };
+    const parts = [...by.entries()].map(([ben, xs]) => { const hd = [...new Set(xs.map((x) => (x.hd || '').trim()).filter(Boolean))]; const m = many(xs), ds = m ? [m] : xs.map(doc).filter(Boolean); return `NCC ${ben || '…'}${hd.length ? `, hợp đồng ${hd.join(', ')}` : ''}${ds.length ? `, ${ds.join(', ')}` : ''}`; });
     return `Giải ngân thanh toán cho ${parts.join('; ')} → phù hợp với quy định của VIB và pháp luật.`;
   }
   function calc(v, lists, ov = new Set(), opt = {}) {
@@ -2413,15 +2424,19 @@ const DOCX = (() => {
     set('ngay_tra_lai_dau', gn && tl ? dmy(nextPayDay(gn, tl)) : '');
     set('ten_kh_ngan', shortName(v.ten_kh));
     const hm = num(v.hm_tong);
-    set('hm_vay', hm != null ? fmtN(hm) : ''); set('hm_lc', hm != null ? fmtN(hm) : '');
-    const sv = num(v.sd_vay), sl = num(v.sd_lc), tv = num(v.tn_vay), tlc = num(v.tn_lc);
-    const sd = sv == null && sl == null ? null : (sv || 0) + (sl || 0), tn = tv == null && tlc == null ? null : (tv || 0) + (tlc || 0);
+    set('hm_vay', hm != null ? fmtN(hm) : ''); set('hm_lc', hm != null ? fmtN(hm) : ''); set('hm_bl', hm != null ? fmtN(hm) : '');
+    // thu nợ / thanh toán L/C, số dư bảo lãnh chưa nhập → 0 (như PDGN thường ghi); nhập rồi thì giữ
+    for (const k of ['tn_vay', 'tn_lc', 'tn_bl', 'sd_bl']) if (v[k] == null || String(v[k]).trim() === '') set(k, '0');
+    const z = (k) => num(out[k] != null && (v[k] == null || String(v[k]).trim() === '') ? out[k] : v[k]);
+    const sv = num(v.sd_vay), sl = num(v.sd_lc), sb = z('sd_bl'), tv = z('tn_vay'), tlc = z('tn_lc'), tb = z('tn_bl');
+    const sd = sv == null && sl == null ? null : (sv || 0) + (sl || 0) + (sb || 0), tn = (tv || 0) + (tlc || 0) + (tb || 0);
     set('sd_tong', fmtN(sd)); set('tn_tong', tn == null && sd != null ? '0' : fmtN(tn));
     const kd = hm != null && sd != null ? hm - sd + (tn || 0) : null;
     set('kd_tong', fmtN(kd));
     // có hạn mức con (cho vay / L/C nhập riêng) → khả dụng từng dòng theo hạn mức của dòng đó, không vượt khả dụng tổng
     const hv2 = ov.has('hm_vay') ? num(g('hm_vay')) : null, hl2 = ov.has('hm_lc') ? num(g('hm_lc')) : null;
     set('kd_vay', fmtN(hv2 != null && kd != null ? Math.min(kd, hv2 - (sv || 0) + (tv || 0)) : kd)); set('kd_lc', fmtN(hl2 != null && kd != null ? Math.min(kd, hl2 - (sl || 0) + (tlc || 0)) : kd));
+    const hb2 = ov.has('hm_bl') ? num(g('hm_bl')) : null; set('kd_bl', fmtN(hb2 != null && kd != null ? Math.min(kd, hb2 - (sb || 0) + (tb || 0)) : kd));
     return out;
   }
   /** Kiểm tra logic hồ sơ trước khi xuất. sev 3 = lỗi, 2 = cần xem. */
@@ -2462,9 +2477,9 @@ const DOCX = (() => {
     const ls = num(v.lai_suat), ftp = num(v.ftp);
     if (ls != null && ftp != null && ls < ftp) add(2, `Lãi suất ${v.lai_suat}% thấp hơn FTP ${v.ftp}% — cần phê duyệt UBG`, 'lai_suat');
     const DEP = { tong_du_no: ['du_no_truoc'], tong_du_no_chu: ['du_no_truoc'], ngay_dao_han: ['ngay_gn', 'so_ngay_vay'], ngay_tra_lai_dau: ['ngay_gn', 'ngay_tra_lai'], ngay_kunn: ['ngay_gn'],
-      so_tien: ['so_tien'], so_tien_chu: ['so_tien'], hm_vay: ['hm_tong'], hm_lc: ['hm_tong'], sd_tong: ['sd_vay'], tn_tong: ['sd_vay'], kd_tong: ['hm_tong', 'sd_vay'], kd_vay: ['hm_tong', 'sd_vay'], kd_lc: ['hm_tong', 'sd_vay'], ten_kh_ngan: ['ten_kh'], tong_hd: [], tong_tt: [] };
+      so_tien: ['so_tien'], so_tien_chu: ['so_tien'], hm_vay: ['hm_tong'], hm_lc: ['hm_tong'], hm_bl: ['hm_tong'], kd_bl: ['hm_tong', 'sd_vay'], sd_tong: ['sd_vay'], tn_tong: ['sd_vay'], kd_tong: ['hm_tong', 'sd_vay'], kd_vay: ['hm_tong', 'sd_vay'], kd_lc: ['hm_tong', 'sd_vay'], ten_kh_ngan: ['ten_kh'], tong_hd: [], tong_tt: [] };
     const blank = (k) => v[k] == null || String(v[k]).trim() === '';
-    const empty = [...new Set(used.filter((k) => !/\.\d+\./.test(k) && !/^tn_(vay|lc)$/.test(k) && blank(k)).flatMap((k) => (DEP[k] ? DEP[k].filter(blank) : [k])))];
+    const empty = [...new Set(used.filter((k) => !/\.\d+\./.test(k) && !/^(tn_(vay|lc|bl)|sd_bl)$/.test(k) && blank(k)).flatMap((k) => (DEP[k] ? DEP[k].filter(blank) : [k])))];
     if (empty.length) add(2, `Chưa điền: ${empty.map((k) => (HS[k] ? HS[k].l : k)).join(', ')}`, empty[0]);
     return out.sort((a, b) => b.sev - a.sev);
   }
@@ -6157,6 +6172,7 @@ async function openHoSo(cid, kid, hsId) {
   else if (!HE.lists.bs.length && hsx && hsx.bs_none) HE.lists.bs = [{ ten: 'Không có', ban: '', han: '' }];
   if (ctNote) toast(ctNote, 'warn', 8000);
   if (nameNote) toast(nameNote, 'warn', 10000);
+  if (!HE.v.so_kunn && hsx) { const sg = suggestKunn(c, hsx); if (sg && sg.pre) { HE.v.so_kunn = `${sg.pre}(${sg.n})${sg.suf}`; toast(`Chưa có số KUNN — điền tạm số tiếp theo ${HE.v.so_kunn}; admin cấp số khác thì sửa ở ô Số KUNN`, 'warn', 9000); } }
   { const sn = (c.hs || {}).ten_kh_ngan; if (sn && !(saved.ov || []).includes('ten_kh_ngan') && !HE.ov.has('ten_kh_ngan')) { HE.v.ten_kh_ngan = sn; HE.ov.add('ten_kh_ngan'); } }   // tên viết gọn theo mẫu Word của KH
   for (const f of ['hm_vay', 'hm_lc']) if (auto[f] && v[f] === auto[f]) HE.ov.add(f);   // hạn mức con → không để công thức chung ghi đè
   hsRecalc();

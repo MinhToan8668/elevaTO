@@ -278,3 +278,24 @@ test('bảng “Tên chủ tài khoản | Số tài khoản | Mở tại Ngân h
   assert.match(txt, /604080009294[\s\S]*7111/);
   assert.doesNotMatch(txt, /111222333/, 'không còn số cũ của mẫu');
 });
+
+test('PDGN — bảng hạn mức có dòng Bảo lãnh: học thành trường, thu nợ / số dư BL trống ghi 0, khả dụng = hạn mức − tổng số dư (vay + L/C + BL)', () => {
+  const body = [P('PHÊ DUYỆT KIÊM ĐỀ NGHỊ THỰC HIỆN GIẢI NGÂN'),
+    TBL(TR('Hình thức cấp tín dụng', '', 'Hạn mức được cấp', 'Số dư hiện hữu', 'Thanh toán LC /Thu nợ', 'Hạn mức khả dụng (trđ)'),
+      TR('Cấp tín dụng theo Hạn mức', 'Cho vay', '300,000', '227,960', '0', '40,138'), TR('', 'Bảo lãnh', '300,000', '0', '0', '40,138'),
+      TR('', 'L/C (*)', '300,000', '31,901', '0', '40,138'), TR('Tổng cộng', '', '300,000', '259,862', '0', '40,138'))];
+  const r = DOCX.learn(DOCX.parse(docXml(body)));
+  assert.deepEqual([r.values.hm_bl, r.values.sd_bl, r.values.kd_bl], ['300,000', '0', '40,138']);
+  const c = DOCX.calc({ hm_tong: '300,000', sd_vay: '227,960', sd_lc: '31,901' }, { ct: [], tth: [] });
+  assert.deepEqual([c.tn_vay, c.tn_lc, c.tn_bl, c.sd_bl, c.hm_bl, c.sd_tong, c.kd_tong, c.kd_vay, c.kd_bl, c.kd_lc], ['0', '0', '0', '0', '300,000', '259,861', '40,139', '40,139', '40,139', '40,139']);
+  assert.equal(DOCX.calc({ hm_tong: '300,000', sd_vay: '1', tn_vay: '5' }, { ct: [], tth: [] }).tn_vay, undefined, 'đã nhập thu nợ → giữ');
+});
+
+test('PDGN — diễn giải chứng từ: NCC nhiều hóa đơn gộp dải số + khoảng ngày', () => {
+  const ct = [...Array(22)].map((_, i) => ({ ben: 'CÔNG TY TNHH CƠ KHÍ MẪU', hd: 'HĐMB 01/2024', so: String(785 + i), ngay: i < 10 ? '20/11/2026' : '25/11/2026', gn: '1' }))
+    .concat([{ ben: 'CÔNG TY B', so: '12', ngay: '01/11/2026', gn: '1' }]);
+  const t = DOCX.calc({}, { ct, tth: [] }).dien_giai_ct;
+  assert.match(t, /NCC CÔNG TY TNHH CƠ KHÍ MẪU, hợp đồng HĐMB 01\/2024, 22 hóa đơn số 785–806 \(ngày 20\/11\/2026 – 25\/11\/2026\)/);
+  assert.match(t, /NCC CÔNG TY B, hóa đơn số 12 ngày 01\/11\/2026/);
+  assert.ok(t.length < 260, t);
+});
