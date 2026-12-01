@@ -299,3 +299,22 @@ test('PDGN — diễn giải chứng từ: NCC nhiều hóa đơn gộp dải s�
   assert.match(t, /NCC CÔNG TY B, hóa đơn số 12 ngày 01\/11\/2026/);
   assert.ok(t.length < 260, t);
 });
+
+test('PDGN — mẫu đã học từ trước còn dòng Bảo lãnh chữ số cũ → mở là đổi thành trường, ô đã là {{…}} giữ nguyên', () => {
+  const body = [TBL(TR('Hình thức cấp tín dụng', '', 'Hạn mức được cấp', 'Số dư hiện hữu', 'Thanh toán LC /Thu nợ', 'Hạn mức khả dụng (trđ)'),
+    TR('Cấp tín dụng theo Hạn mức', 'Cho vay', '{{hm_vay}}', '{{sd_vay}}', '{{tn_vay}}', '{{kd_vay}}'), TR('', 'Bảo lãnh', '300,000', '0', '0', '40,138'),
+    TR('', 'L/C (*)', '{{hm_lc}}', '{{sd_lc}}', '{{tn_lc}}', '{{kd_lc}}'))];
+  const doc = DOCX.parse(docXml(body));
+  assert.equal(DOCX.learnCltfAll(doc), 4);
+  const f = DOCX.fieldsIn(doc);
+  for (const k of ['hm_bl', 'sd_bl', 'tn_bl', 'kd_bl', 'hm_vay', 'kd_lc']) assert.ok(f.includes(k), k);
+  assert.equal(DOCX.learnCltfAll(doc), 0, 'chạy lại không đổi gì');
+});
+
+test('PDGN — diễn giải: số trùng đếm một lần, giữ số 0 đầu, không rút gọn kiểu “đầu … cuối”', () => {
+  const mk = (so) => ({ ben: 'CÔNG TY A', so, ngay: '20/11/2026', gn: '1' });
+  const t = DOCX.calc({}, { ct: ['0785', '0786', '0786', '0787', '0900', '0901'].map(mk), tth: [] }).dien_giai_ct;
+  assert.match(t, /5 hóa đơn số 0785–0787, 0900–0901 \(ngày 20\/11\/2026\)/);
+  const t2 = DOCX.calc({}, { ct: ['1', '5', '9', '13', '17', '21', '25', '29'].map(mk), tth: [] }).dien_giai_ct;
+  assert.match(t2, /8 hóa đơn số 1, 5, 9, 13, 17, 21, 25, 29/);
+});
