@@ -770,6 +770,14 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     await row.click();
     await md.locator('.rcd', { hasText: 'Chênh lệch làm tròn' }).locator('[data-runack]').click();
     await row.filter({ hasText: 'Lệch' }).waitFor();
+    // xem chứng từ đúng chỗ: tab Bảng kê mở đúng dòng của file Excel, tô vàng
+    await md.locator('[data-rpv]').first().click();
+    await md.locator('[data-pvt="bk"]').click();
+    await md.locator('.rcpvb tr.pvrow', { hasText: '830' }).waitFor();
+    await md.locator('[data-pvt="hd"]').click();
+    await md.locator('.rcpvb', { hasText: 'scan.pdf' }).waitFor();
+    await md.locator('.rcpv [data-rpv]').click();
+    await md.locator('.rct tr[data-rsel]', { hasText: '830' }).waitFor();
     await page.keyboard.press('ArrowDown');
     await md.locator('.rct tr.cur', { hasText: 'PA0001' }).waitFor();
     await md.locator('#rcOpt').click();
