@@ -604,3 +604,18 @@ test('đối chiếu — vòng 2: hợp đồng khác NCC cùng “01/2026”, d
   const t0 = Date.now(), big = run(ls, ds), ms = Date.now() - t0;
   assert.deepEqual([big.counts.ok, big.counts.extra, big.counts.dup], [600, 100, 0]); assert.ok(ms < 1500, `${ms} ms`);
 });
+
+test('đối chiếu — tùy chọn so khớp: cặp chữ coi như giống nhau, lệch tiền / ngày cho phép, bỏ so ký hiệu / tên NCC / số HĐ trên hóa đơn', () => {
+  const D2 = (id, f) => ({ id, fileId: 'f' + id, loai: 'hoa_don', f, conf: 0.9 });
+  const lines = [L('l1', 'CTY Thép Mẫu', '9', '2026-11-05', 1000500, 1000500, '01/2024/HĐNT/TOMC')];
+  const docs = [D2('a', { so: '9', ngay: '07/11/2026', ben_ban: 'Công ty Kim Khí Mẫu', tien: '1000000', so_hdmb: '01/2024/HDMB/TOMC' })];
+  const f = (o, ls = lines, ds = docs) => HSC.reconcile({ lines: ls, docs: ds }, o).rows[0].diffs.map((d) => d.f).sort().join(',');
+  assert.equal(f({}), 'ncc,ngay,so_hdmb,tien');
+  assert.equal(f({ tolTien: 1000, tolNgay: 3, noNcc: true, eq: [['HĐNT', 'HĐMB']] }), '');
+  const lk = [{ ...L('l1', 'Thép Mẫu', '9', '', 100, 100), ky_hieu: 'C26TAA' }], dk = [D2('a', { so: '9', ky_hieu: '1C26TBB', ben_ban: 'Thép Mẫu', tien: '100' })];
+  assert.equal(f({}, lk, dk), 'ky_hieu'); assert.equal(f({ noKy: true }, lk, dk), '');
+  assert.ok(HSC.sameContract('01/2024/HĐMB/TOMC', '01/2024/HDMB/TOMC'), 'HĐMB = HDMB luôn giống nhau');
+  const cs = HSC.checks({ lines, docs, ngay_gn: '2026-11-26' }, { kh: KH, rcOpt: { tolTien: 1000, tolNgay: 3, noKy: true, noNcc: true, noHdmb: true } });
+  assert.ok(!cs.some((x) => x.key === 'ln_l1'));
+  assert.ok(HSC.checks({ lines, docs, ngay_gn: '2026-11-26' }, { kh: KH }).some((x) => x.key === 'ln_l1'));
+});
