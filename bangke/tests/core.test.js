@@ -290,3 +290,10 @@ test('soát toàn diện: đơn vị triệu áp cho cả dòng ghi "VND"; loạ
   assert.equal(groups[0].so_tien, 1.25e9);
   assert.deepEqual(groups[0].lines.map((l) => [l.tien_gn, l.loai_tien]), [[1.25e9, ''], [1e7, '']]);
 });
+
+test('đọc JSON AI trả: hai khối liền nhau / thừa chữ sau JSON không còn lỗi “non-whitespace after JSON”', () => {
+  assert.deepEqual(BK.parseAIJson('```json\n{"docs":[{"so":"1"}]}\n```'), { docs: [{ so: '1' }] });
+  assert.deepEqual(BK.parseAIJson('{"docs":[{"so":"1"}]}\n{"docs":[{"so":"2","x":"a}b"}]}'), { docs: [{ so: '1' }, { so: '2', x: 'a}b' }] });
+  assert.deepEqual(BK.parseAIJson('{"docs":[{"so":"1"}]} Ghi chú: đã đọc xong}'), { docs: [{ so: '1' }] });
+  assert.throws(() => BK.parseAIJson('không có json'), /không đúng dạng JSON/);
+});
