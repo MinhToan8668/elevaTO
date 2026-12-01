@@ -776,7 +776,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     await md.locator('[data-rpv]').first().click();
     await md.locator('#pvBk tr.pvrow', { hasText: '830' }).waitFor();
     await md.locator('#pvR .pdfpg canvas').waitFor();
-    assert.ok(await md.locator('#pvR .pdfhl').count() >= 2, 'khoanh số HĐ & tổng tiền trên trang PDF');
+    await md.locator('#pvR .pdfhl').nth(1).waitFor();   // khoanh số HĐ & tổng tiền trên trang PDF
     assert.match(await md.locator('#pvR').innerText(), /scan\.pdf · trang 1/);
     await md.locator('.rcpv [data-rpv]').click();
     await md.locator('.rct tr[data-rsel]', { hasText: '830' }).waitFor();

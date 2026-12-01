@@ -79,13 +79,14 @@ export const PDGN_BODY = [
   TBL(TR(`<w:tc>${LCB(true, 'Đồng ý')}</w:tc>`, `<w:tc>${LCB(false, 'Không đồng ý')}</w:tc>`)),
 ].join('');
 
-/** PDF tối giản nhiều trang (chữ ASCII, Helvetica) — giả lập file hóa đơn PDF KH gửi. pages: mảng các trang, mỗi trang là mảng dòng chữ. */
+/** PDF tối giản nhiều trang (chữ ASCII, Helvetica) — giả lập file hóa đơn PDF KH gửi. pages: mảng các trang, mỗi trang là mảng dòng chữ, hoặc { items: [[x, y, chữ]] }. */
 export function simplePdf(pages) {
   const objs = [], add = (s) => { objs.push(s); return objs.length; };
   const cat = add(''), pgs = add(''), font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
   const kids = pages.map((lines) => {
     const esc = (t) => String(t).replace(/[\\()]/g, (c) => '\\' + c);
-    const body = `BT /F1 12 Tf 50 780 Td 16 TL ${lines.map((t) => `(${esc(t)}) Tj T*`).join(' ')} ET`;
+    const body = Array.isArray(lines) ? `BT /F1 12 Tf 50 780 Td 16 TL ${lines.map((t) => `(${esc(t)}) Tj T*`).join(' ')} ET`
+      : `BT /F1 9 Tf ${lines.items.map(([x, y, t]) => `1 0 0 1 ${x} ${y} Tm (${esc(t)}) Tj`).join(' ')} ET`;   // { items: [[x, y, chữ]] } — chữ đặt theo tọa độ
     const cs = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
     return add(`<< /Type /Page /Parent ${pgs} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${cs} 0 R >>`);
   });

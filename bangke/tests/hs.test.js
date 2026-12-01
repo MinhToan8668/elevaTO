@@ -619,3 +619,36 @@ test('đối chiếu — tùy chọn so khớp: cặp chữ coi như giống nha
   assert.ok(!cs.some((x) => x.key === 'ln_l1'));
   assert.ok(HSC.checks({ lines, docs, ngay_gn: '2026-11-26' }, { kh: KH }).some((x) => x.key === 'ln_l1'));
 });
+
+test('tra cứu cơ quan thuế: đọc bảng kết quả tra cứu từ chữ PDF, Excel “Báo cáo tóm tắt lịch sử tra cứu”, đối chiếu với bảng kê', () => {
+  // chữ PDF theo vị trí (y lớn = trên): hàng tiêu đề + 3 hóa đơn, ô “Người bán” nhiều dòng có MST
+  const it = (x, y, str) => ({ x, y, str });
+  const page = [it(50, 760, 'BẢNG KÊ HÓA ĐƠN ĐIỆN TỬ'), it(50, 745, 'Kết quả trích xuất và tra cứu trên Cổng hoadondientu.gdt.gov.vn'), it(50, 700, 'STT'), it(90, 700, 'Số HĐ/ Ký hiệu'), it(170, 700, 'Ngày lập'), it(240, 700, 'Người bán'), it(360, 700, 'Người mua'), it(480, 700, 'Tổng tiền (VND)'), it(560, 700, 'Kết quả tra cứu'),
+    it(55, 680, '1'), it(90, 680, '1950'), it(90, 670, 'C26TAI'), it(170, 680, '18/11/2026'), it(240, 680, 'CÔNG TY TNHH MẪU A'), it(240, 670, 'MST: 0309990011'), it(360, 680, 'CTCP AN BÌNH THỬ'), it(480, 680, '24,425,593'), it(560, 680, 'HĐ gốc'),
+    it(55, 640, '2'), it(90, 640, '1962'), it(90, 630, 'C26TAI'), it(170, 640, '25/11/2026'), it(240, 640, 'CÔNG TY TNHH MẪU A'), it(240, 630, 'MST: 0309990011'), it(480, 640, '59,429,614'), it(560, 640, 'HĐ bị thay thế'),
+    it(55, 600, '3'), it(90, 600, '2007'), it(170, 600, '18/11/2026'), it(240, 600, 'CÔNG TY TNHH MẪU B'), it(240, 590, 'MST: 0309990022'), it(480, 600, '19,242,112'), it(560, 600, 'HĐ gốc')];
+  const tc = HSC.lookupFromItems([page]);
+  // PDF gộp chữ sát nhau: tiêu đề “Tổng tiền (VND) Kết quả tra cứu” và ô “24,425,593 HĐ gốc” thành một mảnh (có bề rộng w)
+  const merged = page.filter((x) => !(x.y === 700 && x.x >= 480) && !(x.y === 680 && x.x >= 480)).concat([{ x: 480, y: 700, w: 150, str: 'Tổng tiền (VND) Kết quả tra cứu' }, { x: 480, y: 680, w: 120, str: '24,425,593 HĐ gốc' }]);
+  assert.deepEqual(HSC.lookupFromItems([merged]).map((d) => [d.f.so, d.f.tien, d.f.ket_qua])[0], ['1950', '24425593', 'HĐ gốc']);
+  assert.deepEqual(tc.map((d) => [d.f.so, d.f.ky_hieu, d.f.ngay, d.f.mst_ban, d.f.tien, d.f.ket_qua]), [['1950', 'C26TAI', '18/11/2026', '0309990011', '24425593', 'HĐ gốc'], ['1962', 'C26TAI', '25/11/2026', '0309990011', '59429614', 'HĐ bị thay thế'], ['2007', '', '18/11/2026', '0309990022', '19242112', 'HĐ gốc']]);
+  assert.equal(tc[0].f.ben_ban, 'CÔNG TY TNHH MẪU A');
+  assert.equal(HSC.tcOk('HĐ gốc'), true); assert.equal(HSC.tcOk('Hóa đơn bị điều chỉnh'), false); assert.equal(HSC.tcOk('Không tồn tại'), false);
+  // Excel báo cáo tóm tắt: tiêu đề ở hàng 4, “Người bán (MST)” gộp tên + MST
+  const g = HSC.gridDocs([['BÁO CÁO TÓM TẮT LỊCH SỬ TRA CỨU HÓA ĐƠN'], ['Tổng: 3 HĐ'], [], ['STT', 'Số HĐ', 'Ngày lập', 'Người bán (MST)', 'Người mua (MST)', 'Tổng tiền TT', 'Kết quả tra cứu'],
+    [1, 1950, '18/11/2026', 'CÔNG TY TNHH MẪU A (0309990011)', 'CTCP AN BÌNH THỬ (0303640880)', 24425593, 'HĐ gốc']]);
+  assert.ok(g.strong); assert.deepEqual([g.docs[0].f.so, g.docs[0].f.ben_ban, g.docs[0].f.mst_ban, g.docs[0].f.ket_qua, g.docs[0].f.tien], ['1950', 'CÔNG TY TNHH MẪU A', '0309990011', 'HĐ gốc', '24425593']);
+  // đối chiếu: tra cứu thay thế → lỗi; tra cứu khác tiền → lỗi; chưa tra → cần xem
+  const lines = [{ ...L('l1', 'Mẫu A', '1950', '2026-11-18', 24425593, 24425593), mst_ncc: '0309990011' }, { ...L('l2', 'Mẫu A', '1962', '2026-11-25', 59429614, 59429614), mst_ncc: '0309990011' },
+    { ...L('l3', 'Mẫu B', '2007', '2026-11-18', 19000000, 19000000) }, { ...L('l4', 'Mẫu B', '2008', '2026-11-19', 5000000, 5000000) }];
+  const docs = [...tc.map((d, i) => ({ ...d, id: 't' + i, fileId: 'ft' })), ...lines.map((l, i) => ({ id: 'h' + i, fileId: 'fh', loai: 'hoa_don', f: { so: l.so_hd, ngay: l.ngay_hd.split('-').reverse().join('/'), ben_ban: l.ncc, tien: String(l.tien_hd) } }))];
+  const rc = HSC.reconcile({ lines, docs });
+  assert.deepEqual(rc.rows.map((r) => r.tc.st), ['ok', 'bad', 'lech', 'none']);
+  assert.deepEqual([rc.counts.tcOk, rc.counts.tcBad, rc.counts.tcNone], [1, 2, 1]);
+  assert.equal(rc.extra.length, 0, 'bản tra cứu không bị tính là hóa đơn ngoài bảng kê');
+  const msg = HSC.checks({ lines, docs, ngay_gn: '2026-11-26' }, { kh: KH }).map((c) => `${c.key}|${c.sev}|${c.title}|${c.detail}`).join('\n');
+  assert.match(msg, /tc_l2\|3\|HĐ 1962: kết quả tra cứu “HĐ bị thay thế”/);
+  assert.match(msg, /tc_l3\|3\|HĐ 2007: bảng kê khác kết quả tra cứu\|tiền: bảng kê 19,000,000, tra cứu 19,242,112/);
+  assert.match(msg, /tc_l4\|2\|Chưa có kết quả tra cứu/);
+  assert.match(msg, /tc_ok\|0\|1\/4 hóa đơn tra cứu là hóa đơn gốc hợp lệ/);
+});
