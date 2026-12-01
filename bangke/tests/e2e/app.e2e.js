@@ -788,6 +788,18 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
       await fcu.setFiles(fh);
       await md.locator('.rcd [data-upcon]').waitFor({ state: 'detached' });
       await page.locator('.toast div', { hasText: 'Đã thêm hợp đồng HĐMB 77/2026' }).waitFor(); }
+    // dòng thiếu chứng từ → tải hóa đơn ngay cho dòng → đọc XML, khớp (đổi số 830 → 831 để tạo dòng thiếu, xong trả lại)
+    { await row.click(); await md.locator('.rcd [data-e$="|so_hd"]').click(); await md.locator('.rcin').fill('831'); await md.locator('.rcin').press('Enter');
+      const r831 = md.locator('.rct tr[data-rsel]', { hasText: '831' });
+      await r831.filter({ hasText: 'Thiếu chứng từ' }).waitFor(); await r831.click();
+      assert.match(await md.locator('.rcd').innerText(), /Chép danh sách thiếu \(1\)/);
+      const fx2 = join(rdir, 'HD_bo_sung.xml');
+      await writeFile(fx2, '<?xml version="1.0" encoding="UTF-8"?><HDon><DLHDon><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>C26TAA</KHHDon><SHDon>831</SHDon><NLap>2026-11-04</NLap></TTChung><NDHDon><NBan><Ten>Công ty TNHH Hóa Dầu Mẫu</Ten></NBan><TToan><TgTTTBSo>1116900000</TgTTTBSo></TToan></NDHDon></DLHDon></HDon>');
+      const [fci] = await Promise.all([page.waitForEvent('filechooser'), md.locator('.rcd [data-upinv]').click()]);
+      await fci.setFiles(fx2); await page.locator('.toast div', { hasText: 'Đã có hóa đơn cho dòng HĐ 831' }).waitFor();
+      await r831.filter({ hasText: /Khớp|Lệch/ }).waitFor();   // đã có hóa đơn (lệch tiền do bước trước cố ý)
+      await r831.click(); await md.locator('.rcd [data-e$="|so_hd"]').click(); await md.locator('.rcin').fill('830'); await md.locator('.rcin').press('Enter');
+      await row.waitFor(); await row.click(); }
     // sửa bảng kê theo chứng từ bằng một nút (⇐) ở khung chi tiết
     await row.click();
     await md.locator('.rcd [data-fix$="|tien_hd|tien"]').click();
@@ -817,7 +829,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await rm.locator('[data-rf="ngoai"]').click();
   await rm.locator('.rct', { hasText: '0000777' }).waitFor();
   await rm.locator('[data-rf=""]').click();
-  { const t = await rm.innerText(); assert.match(t, /Khớp[\s\S]{0,6}2\/2[\s\S]*Ngoài bảng kê[\s\S]{0,6}1/, t.slice(0, 400)); }
+  { const t = await rm.innerText(); assert.match(t, /Khớp[\s\S]{0,6}2\/2[\s\S]*Ngoài bảng kê[\s\S]{0,6}2/, t.slice(0, 400)); }
   await rm.locator('[data-rt="con"]').click();
   await rm.locator('.rct tr[data-csel]', { hasText: '01/2026/HĐMB' }).click();
   await rm.locator('.rcd', { hasText: 'không dòng bảng kê nào dùng hợp đồng này' }).waitFor();
@@ -832,7 +844,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await rm.locator('[data-close]').first().click();
   void nAi0;
   // ô “hóa đơn ngoài bảng kê” có nút riêng (không mở nhầm form thêm dòng); bỏ 2 file vừa thả → về như cũ
-  for (const nm of ['HD_0000777.xml', 'contracts_export.xlsx', 'hop_dong_77.xlsx']) {
+  for (const nm of ['HD_0000777.xml', 'contracts_export.xlsx', 'hop_dong_77.xlsx', 'HD_bo_sung.xml']) {
     await page.locator('details.dgrp', { hasText: 'Tất cả file' }).evaluate((e) => { e.open = true; });
     await page.locator('.fline', { hasText: nm }).locator('[data-fdel]').click();
     await page.locator('.fline', { hasText: nm }).waitFor({ state: 'detached' });

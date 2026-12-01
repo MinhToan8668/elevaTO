@@ -9029,7 +9029,7 @@ function openRecon(hsId, c, init = {}) {
         ${rc.hasTc ? `<tr class="${r.tc && r.tc.st === 'ok' ? 'zv' : r.tc && r.tc.st !== 'unk' ? 'zx' : ''}"><th>Tra cứu CQT</th><td colspan="2">${!r.tc || r.tc.st === 'none' ? '<span class="wtxt">chưa có kết quả tra cứu</span>' : `<b>${esc(r.tc.kq || '?')}</b>${r.tc.diffs.length ? ` · ${esc(r.tc.diffs.map((x) => `${HSC.DIFF_L[x.f]} tra cứu ${x.ct}`).join('; '))}` : ''} <span class="m">(${esc(((hs.files || []).find((f) => f.id === r.tc.doc.fileId) || {}).name || '')})</span>`}</td><td class="zi">${r.tc && r.tc.st === 'ok' ? '✓' : r.tc && (r.tc.st === 'bad' || r.tc.st === 'lech') ? '✕' : ''}</td></tr>` : ''}
         <tr><th>Giải ngân</th><td>${ed('l', l.id, 'tien_gn', l.tien_gn, l.tien_gn != null ? money(l.tien_gn) : null)}</td><td colspan="2" class="m">${d && d.f.tien && l.tien_gn != null && l.tien_gn < +d.f.tien - 1 ? 'giải ngân một phần hóa đơn' : ''}</td></tr></tbody></table>
         ${ws.length ? `<div class="rcws">${ws.map((x) => `<div>⚠ ${esc(x)}</div>`).join('')}${l.so_hdmb && !(rc.contracts.find((x) => x.lines.includes(l)) || {}).doc ? `<div class="rcwsb"><button class="btn sm pri" data-upcon="${esc(l.so_hdmb)}" title="Chọn file hợp đồng (PDF / ảnh / Word / Excel danh sách hợp đồng) — AI đọc, đối chiếu lại, AI soát hóa đơn với hợp đồng">📎 Tải hợp đồng ${esc(shortHd(l.so_hdmb))}</button></div>` : ''}</div>` : l.so_hdmb && !(rc.contracts.find((x) => x.lines.includes(l)) || {}).doc ? `<div class="rcws"><div>⚠ Chưa có file hợp đồng ${esc(l.so_hdmb)}</div><div class="rcwsb"><button class="btn sm pri" data-upcon="${esc(l.so_hdmb)}">📎 Tải hợp đồng ${esc(shortHd(l.so_hdmb))}</button></div></div>` : ''}
-        ${!d ? `<div class="rcsug"><b>${cx.length ? 'Gợi ý hóa đơn ngoài bảng kê có thể là dòng này' : 'Không thấy hóa đơn nào gần giống trong file đã thả'}</b>${cx.map((x) => `<div class="rcsg"><span>HĐ ${esc(x.d.f.so)} · ${esc(x.d.f.ben_ban || '')}${x.d.f.tien ? ' · ' + money(+x.d.f.tien) : ''}<small>${x.why.join(' · ')}</small></span><button class="btn sm" data-rpin="${esc(l.id)}|${esc(x.d.id)}">Ghép</button></div>`).join('')}<div class="hist">${esc(RC_ST.thieu.todo)}</div></div>` : ''}
+        ${!d ? `<div class="rcsug"><b>${cx.length ? 'Gợi ý hóa đơn ngoài bảng kê có thể là dòng này' : 'Không thấy hóa đơn nào gần giống trong file đã thả'}</b>${cx.map((x) => `<div class="rcsg"><span>HĐ ${esc(x.d.f.so)} · ${esc(x.d.f.ben_ban || '')}${x.d.f.tien ? ' · ' + money(+x.d.f.tien) : ''}<small>${x.why.join(' · ')}</small></span><button class="btn sm" data-rpin="${esc(l.id)}|${esc(x.d.id)}">Ghép</button></div>`).join('')}<div class="hist">${esc(RC_ST.thieu.todo)}</div><div class="bar"><button class="btn sm pri" data-upinv="${esc(l.id)}" title="Chọn file hóa đơn của dòng này (PDF / ảnh / XML / Excel) — đọc xong tự ghép với dòng">📎 Tải hóa đơn cho dòng này</button><button class="btn sm" data-copymiss="1" title="Chép danh sách hóa đơn còn thiếu để gửi KH (email / Zalo)">📋 Chép danh sách thiếu (${k.thieu})</button></div></div>` : ''}
         <div class="rcact">${sk === 'acc' ? `<div class="hist">Đã chấp nhận: <b>${esc(ak)}</b></div><button class="btn sm" data-runack="${esc(akey(r))}">↺ Bỏ chấp nhận</button>` : r.st !== 'ok' ? `<input class="inp" id="rcWhy" placeholder="Lý do cho qua…" title="vd: HĐNT là HĐMB, chênh do làm tròn"><button class="btn sm" data-raccw="${esc(akey(r))}" title="Cho dòng này qua (phím A sau khi ghi lý do)">✓ Chấp nhận</button>` : '<span class="o">✓ Khớp — không cần làm gì</span>'}
           ${(() => { const mine = HSC.fixPlan(rc, ack).filter((x) => x.lid === l.id && !/^bs_/.test(x.f)), all = HSC.fixPlan(rc, ack).filter((x) => !/^bs_/.test(x.f)).length;
             return `${mine.length ? `<button class="btn sm pri" data-fixrow="${esc(l.id)}" title="${esc(mine.map((x) => `${HSC.DIFF_L[x.f] || x.f}: ${x.from || 'trống'} → ${x.to}`).join('\n'))}">🔧 Sửa dòng này theo chứng từ (${mine.length})</button>` : ''}${all ? `<button class="btn sm" data-afopen="1" title="Xem và sửa nhiều dòng một lần">🔧 Sửa hàng loạt… (${all})</button>` : ''}`; })()}
@@ -9114,6 +9114,7 @@ function openRecon(hsId, c, init = {}) {
       } catch (e) { const R = $('#pvR', m); if (R && live()) R.innerHTML = `<div class="empty">Không mở được: ${esc(errMsg(e))}</div>`; }
     };
     const hdView = () => `${sure.length ? `<div class="rcsure">💡 <b>${sure.length}</b> dòng thiếu chứng từ có đúng một hóa đơn ngoài bảng kê <b>cùng tiền, cùng NCC, cùng ngày</b> (chỉ khác số hóa đơn — bảng kê có thể ghi số khác số hóa đơn). <button class="btn sm pri" data-rsure="1">Ghép cả ${sure.length}</button> <span class="hist">ghép xong vẫn hiện lệch “số hóa đơn” để xem lại; bỏ ghép từng dòng được</span></div>` : ''}<div class="bar rcfbar">${chip('', 'Tất cả', rc.rows.length)}${chipC('ok', 'Khớp', `${k.ok}/${rc.rows.length}`, 'ok')}${chipC('lech', 'Lệch', k.lech, 'lech')}${chipC('thieu', 'Thiếu chứng từ', k.thieu, 'thieu')}${chipC('ngoai', 'Ngoài bảng kê', k.extra, 'ngoai')}${rc.hasTc ? `<button class="chip rcf rc-tc ${st.f === 'tc' ? 'on' : ''}" data-rf="tc" title="Hóa đơn chưa tra cứu, hoặc kết quả tra cứu không phải hóa đơn gốc / khác bảng kê"><i></i>Tra cứu CQT <b>${k.tcNone + k.tcBad}</b></button>` : ''}${k.trung ? chip('trung', 'Trùng dòng', k.trung) : ''}${rc.rows.some((r) => other(r.line.id).length) ? chip('cb', '⚠ Cảnh báo khác', rc.rows.filter((r) => other(r.line.id).length).length) : ''}
+        ${k.thieu ? `<button class="btn sm" data-upinv="*" title="Chọn nhiều file hóa đơn KH bổ sung — đọc xong tự ghép với các dòng còn thiếu">📎 Tải hóa đơn còn thiếu · ${k.thieu}</button>` : ''}
         ${(() => { const n = HSC.fixPlan(rc, ack).filter((x) => !/^bs_/.test(x.f)).length; return n ? `<button class="btn sm pri" data-afopen="1" title="Đề xuất sửa bảng kê theo hóa đơn đã ghép (số HĐ, ngày, MST, ký hiệu…) — xem trước, chọn, áp dụng">🔧 Sửa tự động · ${n} lỗi</button>` : ''; })()}
         <label class="rcdens" title="Độ cao dòng">Dòng <select class="inp" data-dens>${Object.entries(RC_DENS).map(([k, l]) => `<option value="${k}" ${lsGet('bk_rcdens', 'vua') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <details class="rchelp"><summary>ⓘ Màu &amp; cách xử lý</summary><div class="rclegend">${['ok', 'lech', 'thieu', 'acc', 'ngoai'].map((x) => `<span class="rc-${x}"><i></i><b>${RC_ST[x].l}</b> — ${RC_ST[x].todo}</span>`).join('')}<span><i class="rcxi"></i><b>Ô đỏ</b> — trường lệch: bên trái giá trị bảng kê, “→” giá trị chứng từ (tiền: số chênh). Chọn dòng để so từng trường bên phải; <b>🔍 Xem chứng từ</b> (phím P) mở đúng dòng / trang của bảng kê, hóa đơn, hợp đồng.</span></div></details></div>
@@ -9212,6 +9213,8 @@ function openRecon(hsId, c, init = {}) {
     const aw = e.target.closest('[data-raccw]'); if (aw) { const why = ($('#rcWhy', m).value || '').trim(); if (!why) { toast('Ghi lý do cho qua', 'err'); return $('#rcWhy', m).focus(); } return hsPatch(hsId, (x) => { x.ack = { ...(x.ack || {}), [aw.dataset.raccw]: why }; }, 'Chấp nhận dòng đối chiếu').then(() => nextProb(1)); }
     if (e.target.closest('[data-afopen]')) return openAutoFix(hsId, c, draw);
     const upc = e.target.closest('[data-upcon]'); if (upc) return uploadContract(hsId, c, upc.dataset.upcon, draw);
+    const upi = e.target.closest('[data-upinv]'); if (upi) return uploadInvoices(hsId, c, upi.dataset.upinv, draw);
+    if (e.target.closest('[data-copymiss]')) return copyMissing(hsGet(hsId), c);
     if (e.target.closest('[data-aimd]')) return hsAiMd(hsId, c).then(draw).catch((er) => toast(errMsg(er), 'err', 8000));
     const frw = e.target.closest('[data-fixrow]'); if (frw) { const h0 = hsGet(hsId), lid = frw.dataset.fixrow, xs = HSC.fixPlan(rcRun(h0), h0.ack || {}).filter((x) => x.lid === lid && !/^bs_/.test(x.f)); if (!xs.length) return;
       if (!confirm(`Sửa dòng bảng kê theo chứng từ:\n${xs.map((x) => `• ${HSC.DIFF_L[x.f] || x.f}: ${x.from || 'trống'} → ${x.to}`).join('\n')}\n\n(Không đổi tiền giải ngân; bấm ↶ để hoàn tác)`)) return;
@@ -9238,6 +9241,34 @@ const RC_ST = {
   ngoai: { l: 'Ngoài bảng kê', fill: 'F1EDF7', font: '6B4FA3', todo: 'Thêm vào bảng kê nếu KH giải ngân cho hóa đơn này, không thì bỏ qua' },
 };
 /** Tải file hợp đồng cho đúng số hợp đồng đang thiếu → AI đọc → đối chiếu chạy lại → AI soát hóa đơn với hợp đồng & mục đích vay. */
+/** KH bổ sung hóa đơn: tải file → đọc (XML / Excel đọc thẳng, PDF / ảnh AI đọc) → đối chiếu lại. Tải cho một dòng: file mới chỉ có
+ *  đúng một hóa đơn chưa ghép mà dòng vẫn thiếu → ghép tay luôn (chỗ khác số / tiền vẫn hiện lệch để xem). */
+function uploadInvoices(hsId, c, lineId, after) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.pdf,.png,.jpg,.jpeg,.xml,.xlsx,.xls,.xlsm';
+  inp.onchange = async () => {
+    const files = [...inp.files]; if (!files.length) return;
+    const h0 = hsGet(hsId), before = new Set((h0.files || []).map((f) => f.id)), miss0 = rcRun(h0).counts.thieu;
+    try {
+      await addFiles(hsId, files);
+      let hs = hsGet(hsId); const newIds = new Set((hs.files || []).map((f) => f.id).filter((id) => !before.has(id)));
+      if (lineId && lineId !== '*') {
+        const rc = rcRun(hs), r = rc.rows.find((x) => x.line.id === lineId), cand = rc.extra.filter((d) => newIds.has(d.fileId));
+        if (r && r.st === 'thieu' && cand.length === 1) { await hsPatch(hsId, (x) => { x.rcPin = { ...(x.rcPin || {}), [lineId]: cand[0].id }; }, `Ghép hóa đơn bổ sung ${cand[0].f.so} với dòng HĐ ${r.line.so_hd}`); hs = hsGet(hsId); }
+        const r2 = rcRun(hs).rows.find((x) => x.line.id === lineId);
+        toast(r2 && r2.doc ? `Đã có hóa đơn cho dòng HĐ ${r2.line.so_hd}${r2.st === 'lech' ? ' — còn lệch, xem từng trường' : ' — khớp'}` : 'Đã thêm file nhưng chưa ghép được với dòng này — xem gợi ý hoặc mở file kiểm tra (AI đọc có thể chưa xong)', r2 && r2.doc ? 'ok' : 'err', 9000);
+      } else { const miss1 = rcRun(hs).counts.thieu; toast(`Đã thêm ${files.length} file — còn thiếu chứng từ ${miss1} dòng (trước ${miss0})`, miss1 < miss0 ? 'ok' : '', 9000); }
+    } catch (e) { toast(errMsg(e), 'err', 8000); }
+    if (after) after();
+  };
+  inp.click();
+}
+/** Danh sách hóa đơn còn thiếu → chép để gửi KH. */
+async function copyMissing(hs, c) {
+  const rows = rcRun(hs).rows.filter((r) => r.st === 'thieu' && !(hs.ack || {})['ct_' + r.line.id]);
+  const txt = `Đề nghị Quý Công ty bổ sung ${rows.length} hóa đơn còn thiếu trong bảng kê${hs.so_kunn ? ' KUNN ' + hs.so_kunn : ''}:\n` + rows.map((r, i) => `${i + 1}. HĐ số ${r.line.so_hd || '?'}${r.line.ngay_hd ? ' ngày ' + dd(BK.toISO(r.line.ngay_hd) || r.line.ngay_hd) : ''} — ${r.line.ncc || ''}${r.line.tien_hd != null ? ' — ' + money(r.line.tien_hd) + ' đ' : ''}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast(`Đã chép danh sách ${rows.length} hóa đơn còn thiếu — dán vào email / Zalo gửi KH`, 'ok', 7000); }
+  catch (e) { const m = modal(`<div class="mh"><h2>📋 Hóa đơn còn thiếu</h2><button class="x" data-close aria-label="Đóng">&times;</button></div><div class="mb"><textarea class="inp" style="width:100%;height:50vh">${esc(txt)}</textarea><div class="hist">Bôi đen tất cả (Ctrl+A) rồi chép (Ctrl+C).</div></div>`); $('textarea', m).select(); }
+}
 function uploadContract(hsId, c, so, after) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx,.xls,.xlsm';
   inp.onchange = async () => {
