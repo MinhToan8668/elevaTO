@@ -669,3 +669,29 @@ test('sửa tự động bảng kê theo chứng từ: số HĐ ghi nhầm (ghé
   assert.equal(HSC.reconcile({ lines: fixed, docs }, { pins: { l1: 'a' } }).rows[0].st, 'ok');
   assert.equal(HSC.fixPlan(HSC.reconcile({ lines, docs }, { pins: { l1: 'a' } }), { ln_l1: 'đã xem' }).filter((x) => x.lid === 'l1').length, 0, 'dòng đã chấp nhận không đề xuất');
 });
+
+test('đối chiếu: AI đọc số kèm ký hiệu; khác số nhưng cùng NCC + ngày + tiền (duy nhất) → tự ghép, báo lệch số', () => {
+  const lines = [L('l1', 'Công ty Mẫu A', '1234', '05/11/2026', 11000000, 11000000), L('l2', 'Công ty Mẫu B', '777', '06/11/2026', 22000000, 22000000), L('l3', 'Công ty Mẫu C', '9', '07/11/2026', 5000000, 5000000), L('l4', 'Công ty Mẫu C', '10', '07/11/2026', 5000000, 5000000)];
+  const docs = [D('a', 'hoa_don', { so: '1C26TAA-00001234', ben_ban: 'Công ty Mẫu A', ngay: '2026-11-05', tien: 11000000 }),
+    D('b', 'hoa_don', { so: '00000778', ben_ban: 'CÔNG TY MẪU B', ngay: '06/11/2026', tien: 22000000 }),
+    D('c', 'hoa_don', { so: '91', ben_ban: 'Công ty Mẫu C', ngay: '2026-11-07', tien: 5000000 }), D('c2', 'hoa_don', { so: '92', ben_ban: 'Công ty Mẫu C', ngay: '2026-11-07', tien: 5000000 })];
+  const rc = HSC.reconcile({ lines, docs }), by = (id) => rc.rows.find((r) => r.line.id === id);
+  assert.equal(by('l1').doc.id, 'a'); assert.equal(by('l1').st, 'ok', '“1C26TAA-00001234” = 1234');
+  assert.equal(by('l2').doc.id, 'b'); assert.ok(by('l2').byAmt); assert.deepEqual(by('l2').diffs.map((d) => d.f), ['so']);
+  assert.equal(by('l3').st, 'thieu', 'hai hóa đơn cùng NCC / ngày / tiền → không tự đoán'); assert.equal(by('l4').st, 'thieu');
+  const fx = HSC.fixPlan(rc, {}).find((x) => x.lid === 'l2' && x.f === 'so'); assert.equal(fx.to, '778');
+});
+
+test('hợp đồng: số ghi khác giữa file và bảng kê — tự ghép (cùng số/năm + bên bán), ghép tay, bỏ qua', () => {
+  assert.ok(HSC.sameContract('003/2025/HĐMB/TAGAG-BUS', '003/2025/TAGAG - BUS'));
+  assert.ok(!HSC.sameContract('01/2022/TPC-BUS', '01/2022/NHUA-BUS'));
+  const lines = [L('l1', 'Công ty Kính Mẫu', '1', '05/11/2026', 1000, 1000, '003/2025/TG-BUSA'), L('l2', 'Công ty Lạnh Mẫu', '2', '05/11/2026', 2000, 2000, '01/2022/TPC-BUS'), L('l3', 'Công ty Nội Thất Mẫu', '3', '05/11/2026', 3000, 3000, '001/2023/IORS-BUS')];
+  const docs = [D('h1', 'hdmb', { so: '003/2025/KINH-THACO', ben_ban: 'Công ty Kính Mẫu' }), D('h2', 'hdmb', { so: '01/2022/NHUA-BUS', ben_ban: 'Công ty Nhựa Mẫu' }), D('h3', 'hdmb', { so: '17/2020/NHUA', ben_ban: 'Công ty Nhựa Mẫu' })];
+  const con = (rc, id) => rc.contracts.find((c) => c.doc && c.doc.id === id);
+  let rc = HSC.reconcile({ lines, docs });
+  assert.equal(con(rc, 'h1').lines.length, 1, 'cùng 3/2025 + cùng bên bán → tự ghép'); assert.ok(con(rc, 'h1').auto); assert.equal(con(rc, 'h1').docSo, '003/2025/KINH-THACO');
+  assert.equal(con(rc, 'h2').lines.length, 0, 'khác bên bán → không tự ghép'); assert.equal(con(rc, 'h2').st, 'lech');
+  rc = HSC.reconcile({ lines, docs }, { conPins: { h3: '001/2023/IORS-BUS', h2: '-' } });
+  assert.equal(con(rc, 'h3').lines.length, 1); assert.ok(con(rc, 'h3').pinned); assert.match(con(rc, 'h3').issues.join(), /bên bán/);
+  assert.ok(con(rc, 'h2').ignored); assert.equal(con(rc, 'h2').st, 'ok');
+});

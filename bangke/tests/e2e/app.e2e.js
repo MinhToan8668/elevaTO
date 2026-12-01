@@ -833,6 +833,9 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await rm.locator('[data-rt="con"]').click();
   await rm.locator('.rct tr[data-csel]', { hasText: '01/2026/HĐMB' }).click();
   await rm.locator('.rcd', { hasText: 'không dòng bảng kê nào dùng hợp đồng này' }).waitFor();
+  assert.ok((await rm.locator('.rcd').boundingBox()).width > 300, 'khung chi tiết hợp đồng không bị ép hẹp');
+  await rm.locator('.rcd [data-cpin$="|-"]').click(); await rm.locator('.rcd', { hasText: 'Đã bỏ qua' }).waitFor();
+  await rm.locator('.rcd [data-cpin$="|"]').click(); await rm.locator('.rcd', { hasText: 'không dòng bảng kê nào dùng hợp đồng này' }).waitFor();
   const [dlr] = await Promise.all([page.waitForEvent('download'), rm.locator('#rcX').click()]);
   assert.match(dlr.suggestedFilename(), /^DOI_CHIEU_.*\.xlsx$/);
   { const wbx = XLSX.read(await readFile(await dlr.path()), { cellStyles: true });
