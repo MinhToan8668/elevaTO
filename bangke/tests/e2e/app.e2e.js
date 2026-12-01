@@ -780,6 +780,14 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     assert.match(await md.locator('#pvR').innerText(), /scan\.pdf · trang 1/);
     await md.locator('.rcpv [data-rpv]').click();
     await md.locator('.rct tr[data-rsel]', { hasText: '830' }).waitFor();
+    // dòng thiếu hợp đồng → nút tải hợp đồng ngay ở cảnh báo → đọc file, đối chiếu lại, AI soát
+    { await row.click();
+      const fh = join(rdir, 'hop_dong_77.xlsx');
+      await writeFile(fh, toXlsx({ 'Hop dong': [['STT', 'So HDMB', 'Ngay HD', 'Hieu luc den', 'Ben ban', 'MST ben ban', 'Ben mua', 'Gia tri HD'], [1, '77/2026', '01/10/2026', '31/12/2026', 'Công ty TNHH Hóa Dầu Mẫu', '0309990077', 'CTCP An Bình Thử', 5000000000]] }));
+      const [fcu] = await Promise.all([page.waitForEvent('filechooser'), md.locator('.rcd [data-upcon]').click()]);
+      await fcu.setFiles(fh);
+      await md.locator('.rcd [data-upcon]').waitFor({ state: 'detached' });
+      await page.locator('.toast div', { hasText: 'Đã thêm hợp đồng HĐMB 77/2026' }).waitFor(); }
     // sửa bảng kê theo chứng từ bằng một nút (⇐) ở khung chi tiết
     await row.click();
     await md.locator('.rcd [data-fix$="|tien_hd|tien"]').click();
@@ -824,7 +832,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await rm.locator('[data-close]').first().click();
   void nAi0;
   // ô “hóa đơn ngoài bảng kê” có nút riêng (không mở nhầm form thêm dòng); bỏ 2 file vừa thả → về như cũ
-  for (const nm of ['HD_0000777.xml', 'contracts_export.xlsx']) {
+  for (const nm of ['HD_0000777.xml', 'contracts_export.xlsx', 'hop_dong_77.xlsx']) {
     await page.locator('details.dgrp', { hasText: 'Tất cả file' }).evaluate((e) => { e.open = true; });
     await page.locator('.fline', { hasText: nm }).locator('[data-fdel]').click();
     await page.locator('.fline', { hasText: nm }).waitFor({ state: 'detached' });
