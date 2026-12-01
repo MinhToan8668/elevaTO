@@ -766,7 +766,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     await md.locator('.rcd', { hasText: 'HĐ 830' }).locator('[data-e$="|tien_hd"]').click();
     await md.locator('.rcin').fill('1,116,900,500'); await md.locator('.rcin').press('Enter');
     await row.filter({ hasText: 'Lệch' }).waitFor();
-    assert.equal(await md.locator('.rcd .rccmp tr.zx th').innerText(), 'Tiền HĐ', 'khung chi tiết chỉ đúng trường lệch');
+    assert.match(await md.locator('.rcd .rccmp tr.zx th').innerText(), /^Tiền HĐ\s*⇐?$/, 'khung chi tiết chỉ đúng trường lệch, có nút ⇐ sửa theo chứng từ');
     await md.locator('#rcWhy').fill('Chênh lệch làm tròn'); await md.locator('[data-raccw]').click();
     await row.filter({ hasText: 'Chấp nhận' }).waitFor();
     await row.click();
@@ -780,6 +780,17 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     assert.match(await md.locator('#pvR').innerText(), /scan\.pdf · trang 1/);
     await md.locator('.rcpv [data-rpv]').click();
     await md.locator('.rct tr[data-rsel]', { hasText: '830' }).waitFor();
+    // sửa bảng kê theo chứng từ bằng một nút (⇐) ở khung chi tiết
+    await row.click();
+    await md.locator('.rcd [data-fix$="|tien_hd|tien"]').click();
+    await row.filter({ hasText: 'Khớp' }).waitFor();
+    await md.locator('.rcd [data-e$="|tien_hd"]').click(); await md.locator('.rcin').fill('1,116,900,500'); await md.locator('.rcin').press('Enter');
+    await row.filter({ hasText: 'Lệch' }).waitFor();
+    await md.locator('.rcd [data-fixrow]').click();   // sửa cả dòng theo chứng từ (hộp xác nhận tự đồng ý)
+    await row.filter({ hasText: 'Khớp' }).waitFor();
+    await row.click(); await md.locator('.rcd [data-e$="|tien_hd"]').click(); await md.locator('.rcin').fill('1,116,900,500'); await md.locator('.rcin').press('Enter');
+    await row.filter({ hasText: 'Lệch' }).waitFor();
+    await md.locator('.rcd [data-afopen]').click(); await page.locator('#afOk').waitFor(); await page.locator('.modal', { hasText: 'Sửa tự động bảng kê' }).locator('[data-close]').first().click();
     await page.keyboard.press('ArrowDown');
     await md.locator('.rct tr.cur', { hasText: 'PA0001' }).waitFor();
     await md.locator('#rcOpt').click();
