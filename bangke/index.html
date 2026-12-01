@@ -2134,11 +2134,12 @@ const DOCX = (() => {
     // đoạn văn
     const used = {}; let np = 0;
     walk(doc.blocks, (p) => {
-      np++;
       const tx = ptext(p);
-      if (!tx.trim() || tx.includes('{{')) return;
+      if (!tx.trim()) return;
+      np++;
+      if (tx.includes('{{')) return;
       for (const s of SENT) {
-        if (s.head && np > 6) continue;
+        if (s.head && np > 12) continue;
         const m = new RegExp(s.re.source, 'd' + (s.re.flags || '')).exec(tx);
         if (!m) continue;
         let keys = s.keys;
@@ -5826,7 +5827,7 @@ const TPL = {
       let r = await S.store.getMeta(this.key(kind, id));
       if (S.sync && S.sync.state === 'on') {               // máy khác vừa cập nhật mẫu → lấy bản mới
         const b = await S.sync.readBin(this.file(kind, id)).catch(() => null);
-        if (b && (!r || b.at > r.at)) { r = { buf: b.buf, at: b.at, by: 'thư mục chung', name: this.file(kind, id) }; await S.store.setMeta(this.key(kind, id), r); }
+        if (b && (!r || b.at > r.at)) { r = { ...(r && r.values ? { values: r.values } : {}), buf: b.buf, at: b.at, by: 'thư mục chung', name: this.file(kind, id) }; await S.store.setMeta(this.key(kind, id), r); }
       }
       if (r) return { ...r, own: !!id };
     }
@@ -5840,6 +5841,8 @@ const TPL = {
   },
 };
 
+/** Thông tin KH đọc được từ bản mẫu đã điền (lưu kèm mẫu để lần sau lấy lại tên đầy đủ…). */
+const tplVals = (v) => Object.fromEntries(Object.entries(v || {}).filter(([k, x]) => !k.startsWith('_') && DOCX.HS[k] && DOCX.HS[k].s === 'c' && x != null && x !== ''));
 /** File Word người dùng chọn → mẫu: đã có {{…}} thì dùng luôn, chưa có thì tự nhận các trường từ bản đã điền. */
 async function makeTemplate(buf, kindHint) {
   const JSZip = await jszip();
@@ -6084,11 +6087,28 @@ function hsRecalc() {
 }
 const listSig = () => JSON.stringify([HE.lists.ct.map((x) => x._g), HE.lists.tth.length, (HE.lists.bs || []).length]);
 
+/** Tên KH đang có chỉ là tên gọn đặt trong tool (vd “BUS”) hoặc trống → chưa phải tên đầy đủ. */
+const nameWeak = (c, x) => { if (!x) return true; const f = (t) => BK.fold(String(t || '')).replace(/\s+/g, ' ').trim().toLowerCase(), a = f(x), b = f(c.name);
+  if (a === b) return true; if (/^(cong ty|tong cong ty|chi nhanh|doanh nghiep|hop tac xa|ctcp|cty)\b/.test(a) && a.length > b.length) return false; return BK.supKey(x) === BK.supKey(c.name || ''); };
+/** Tên KH đầy đủ: tên đọc từ mẫu KUNN / PDGN đã điền của KH, không có thì tên bên mua trên hóa đơn / hợp đồng (cùng MST hoặc chứa tên gọn), lấy tên gặp nhiều nhất. */
+async function fullNameGuess(c, hsx) {
+  for (const kind of Object.keys(HS_KINDS)) { const t = await TPL.get(kind, c.id).catch(() => null); const x = t && t.own && t.values && t.values.ten_kh; if (x && !nameWeak(c, x)) return String(x).trim(); }
+  const cnt = new Map(), mst = String(c.mst || '').replace(/\D/g, '').slice(0, 10);
+  const hss = [hsx, ...[...S.store.h.values()].filter((h) => live(h) && h.customerId === c.id && h !== hsx)].filter(Boolean);
+  for (const h of hss) for (const d of h.docs || []) {
+    const f = d.f || {}, ten = String(f.ben_mua || '').trim(); if (d.del || !ten || ten.length < 8) continue;
+    const nm = BK.fold(c.name || '').toLowerCase().trim(), tf = BK.fold(ten).toLowerCase();
+    const ok = mst ? !!f.mst_mua && String(f.mst_mua).replace(/\D/g, '').slice(0, 10) === mst : nm.length >= 3 && new RegExp('(^|[^a-z0-9])' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)').test(tf);
+    if (ok && !nameWeak(c, ten)) { const k = ten.toUpperCase().replace(/\s+/g, ' '); cnt.set(k, (cnt.get(k) || 0) + 1); }
+  }
+  return [...cnt.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).map((x) => x[0])[0] || '';
+}
 async function openHoSo(cid, kid, hsId) {
   const c = cust(cid); if (!c) return;
   const k = kid && live(S.store.k.get(kid)) ? S.store.k.get(kid) : null;
   if (!hsId && k && k.hsId && live(S.store.h.get(k.hsId))) hsId = k.hsId;
-  const draft = !k || !k.doc ? await S.store.getMeta(hsId ? 'draft:hs:' + hsId : 'draft:' + cid) : null;
+  const dkey = hsId ? 'draft:hs:' + hsId : !k ? 'draft:' + cid : null;
+  const draft = (!k || !k.doc) && dkey ? await S.store.getMeta(dkey) : null;
   const saved = (k && k.doc) || draft || {};
   if (k && !k.doc && draft && saved.lists) { saved.lists = saved.lists.bs && saved.lists.bs.length ? { bs: saved.lists.bs } : null; if (!saved.lists) delete saved.lists; }   // đã có bảng kê thật → bỏ bảng chứng từ gõ tay
   let ctNote = '';
@@ -6099,7 +6119,7 @@ async function openHoSo(cid, kid, hsId) {
   }
   const v = { loai_tien: 'VND' };
   for (const f of DOCX.HS_FIELDS) if (f.s === 'c' && c.hs && c.hs[f.k] != null && c.hs[f.k] !== '') v[f.k] = c.hs[f.k];
-  if (!v.ten_kh && c.name) v.ten_kh = c.name.toUpperCase();
+
   if (k) { if (k.so_kunn && !/chưa số/i.test(k.so_kunn)) v.so_kunn = k.so_kunn; if (k.ngay_gn) v.ngay_gn = dd(k.ngay_gn); }
   else v.ngay_gn = dd(BK.todayISO());
   if (/chưa số/i.test(v.so_kunn || '')) v.so_kunn = '';
@@ -6127,10 +6147,17 @@ async function openHoSo(cid, kid, hsId) {
   // giá trị tự lấy (hạn mức theo ngày GN, lãi suất gói) đã đổi kể từ lần lưu → dùng giá trị mới, trừ khi bạn đã sửa tay
   for (const [f, x] of Object.entries(auto)) if (!saved.v || saved.v[f] == null || saved.v[f] === '' || (saved.auto && (saved.v[f] === saved.auto[f] || !(f in saved.auto)))) v[f] = x;
   if (hsx) { if (hsx.so_kunn) v.so_kunn = hsx.so_kunn; if (hsx.ngay_gn) v.ngay_gn = dd(BK.toISO(hsx.ngay_gn)); if (hsx.so_ngay_vay) v.so_ngay_vay = hsx.so_ngay_vay; if (hsx.ls) v.lai_suat = String(hsx.ls); }
-  HE = { auto, cid, kid, hsId: hsId || null, c: structuredClone(c), k, v, ov: new Set(saved.ov || []), lists: saved.lists ? { bs: [], ...structuredClone(saved.lists) } : { ct: DOCX.linesToCt(k ? k.lines : []), tth: [], bs: [] }, listsEdited: !!saved.lists, saved, kinds: {}, cur: lsGet('bangke_hs_tab') || 'kunn', dirty: false, ai: null };
+  // KUNN mở thẳng (không gắn hồ sơ): số / ngày của KUNN thắng bản nháp đã lưu
+  if (k && !hsx) { if (k.so_kunn && !/chưa số/i.test(k.so_kunn)) v.so_kunn = k.so_kunn; if (k.ngay_gn) v.ngay_gn = dd(k.ngay_gn); }
+  // tên KH đầy đủ: tên gọn đặt trong tool (“BUS”) — kể cả còn trong bản nháp đã lưu — thay bằng tên trong mẫu Word / tên bên mua trên hóa đơn
+  const weak = new Set(); let nameNote = '';
+  if (nameWeak(c, v.ten_kh)) { const g = await fullNameGuess(c, hsx); if (g) v.ten_kh = g; else { if (!v.ten_kh && c.name) v.ten_kh = c.name.toUpperCase(); weak.add('ten_kh'); nameNote = `Chưa có tên KH đầy đủ (đang tạm “${v.ten_kh}”) — sửa ở ô Tên khách hàng, hoặc chọn lại file KUNN mẫu đã điền để tool đọc tên đầy đủ`; } }
+  HE = { weak, auto, cid, kid, hsId: hsId || null, c: structuredClone(c), k, v, ov: new Set(saved.ov || []), lists: saved.lists ? { bs: [], ...structuredClone(saved.lists) } : { ct: DOCX.linesToCt(k ? k.lines : []), tth: [], bs: [] }, listsEdited: !!saved.lists, saved, kinds: {}, cur: lsGet('bangke_hs_tab') || 'kunn', dirty: false, ai: null };
   if (!HE.lists.bs.length && hsx && (hsx.bo_sung || []).length) HE.lists.bs = hsx.bo_sung.map((b) => ({ ten: b.ten, ban: b.ban || 'Sao', han: parseInt(b.ngay, 10) > 0 ? `${b.ngay} ngày kể từ ngày giải ngân` : b.han || '' }));
   else if (!HE.lists.bs.length && hsx && hsx.bs_none) HE.lists.bs = [{ ten: 'Không có', ban: '', han: '' }];
   if (ctNote) toast(ctNote, 'warn', 8000);
+  if (nameNote) toast(nameNote, 'warn', 10000);
+  { const sn = (c.hs || {}).ten_kh_ngan; if (sn && !(saved.ov || []).includes('ten_kh_ngan') && !HE.ov.has('ten_kh_ngan')) { HE.v.ten_kh_ngan = sn; HE.ov.add('ten_kh_ngan'); } }   // tên viết gọn theo mẫu Word của KH
   for (const f of ['hm_vay', 'hm_lc']) if (auto[f] && v[f] === auto[f]) HE.ov.add(f);   // hạn mức con → không để công thức chung ghi đè
   hsRecalc();
   const m = modal(`<div class="mh"><h2>📝 Soạn KUNN & PDGN — ${esc(c.name)}${k ? ' · KUNN ' + esc(k.so_kunn || '') : ' · hồ sơ mới'}</h2>
@@ -6999,13 +7026,14 @@ function hsPickTemplate(kind) {
       const r = await makeTemplate(await file.arrayBuffer(), kind);
       if (r.kind && r.kind !== kind && !confirm(`File này giống mẫu ${HS_KINDS[r.kind]} hơn là ${HS_KINDS[kind]}. Vẫn dùng làm mẫu ${HS_KINDS[kind]}?`)) return;
       const own = confirm(`Dùng làm mẫu ${HS_KINDS[kind]} RIÊNG cho ${HE.c.name}?\n\nOK = mẫu riêng KH này · Cancel = mẫu chung cho mọi KH chưa có mẫu riêng`);
-      await TPL.put(kind, own ? HE.cid : '', { buf: r.buf, at: Date.now(), by: userName(), name: file.name });
+      await TPL.put(kind, own ? HE.cid : '', { buf: r.buf, at: Date.now(), by: userName(), name: file.name, values: tplVals(r.values) });
       // thông tin KH đọc được từ bản đã điền → điền vào các ô đang trống
       let n = 0;
       for (const [k, val] of Object.entries(r.values || {})) {
         const f = DOCX.HS[k];
         if (!f || k.startsWith('_') || (f.calc && !/^(ten_kh_ngan)$/.test(k))) continue;
-        if (f.s === 'c' && (HE.v[k] == null || HE.v[k] === '') && val) { HE.v[k] = val; n++; }
+        if (k === 'ten_kh_ngan' && val) { HE.v[k] = val; HE.ov.add(k); n++; continue; }
+        if (f.s === 'c' && (HE.v[k] == null || HE.v[k] === '' || (HE.weak && HE.weak.has(k))) && val) { HE.v[k] = val; if (HE.weak) HE.weak.delete(k); n++; }
       }
       if (r.values && r.values._tth) for (const t of r.values._tth) { const k = BK.supKey(t.ben); if (k && (t.tk || t.nh)) { HE.c.hs = HE.c.hs || {}; HE.c.hs.tk = { ...(HE.c.hs.tk || {}), [k]: { tk: t.tk || '', nh: t.nh || '' } }; } }
       if (r.values && r.values.sd_vay && !HE.v.sd_vay) { /* số dư theo từng lần GN — không lấy từ bản cũ */ }
@@ -7103,6 +7131,7 @@ async function hsSave() {
   const hsx0 = HE.hsId ? hsGet(HE.hsId) : null, hasHist = (c0.hmHist || []).some((h) => !h.del);
   const keep = new Set([...(hsx0 && (hsx0.goi || hsx0.ls) ? ['lai_suat'] : []), ...(hasHist ? ['hm_tong', 'han_hm', 'so_hdtd', 'ngay_hdtd'] : [])]);
   for (const f of DOCX.HS_FIELDS) if (f.s === 'c' && !f.calc && HE.v[f.k] != null && !keep.has(f.k)) hs[f.k] = HE.v[f.k];
+  if (HE.ov.has('ten_kh_ngan') && HE.v.ten_kh_ngan) hs.ten_kh_ngan = HE.v.ten_kh_ngan; else delete hs.ten_kh_ngan;
   hs.tk = { ...(c0.hs && c0.hs.tk), ...((HE.c.hs || {}).tk || {}) };
   for (const t of HE.lists.tth) { const k = BK.supKey(t.ten); if (k && (t.tk || t.nh)) hs.tk[k] = { tk: t.tk, nh: t.nh }; }
   const body = {}, tplAt = {};
@@ -8427,9 +8456,9 @@ function pickTemplateFor(c, kind, done) {
     const file = inp.files[0]; if (!file) return;
     try {
       const r = await makeTemplate(await file.arrayBuffer(), kind);
-      await TPL.put(kind, c.id, { buf: r.buf, at: Date.now(), by: userName(), name: file.name });
+      await TPL.put(kind, c.id, { buf: r.buf, at: Date.now(), by: userName(), name: file.name, values: tplVals(r.values) });
       const c0 = cust(c.id), hs = { ...(c0.hs || {}) }; let n = 0;
-      for (const [k, v] of Object.entries(r.values || {})) { const f = DOCX.HS[k]; if (f && f.s === 'c' && !k.startsWith('_') && v && !hs[k]) { hs[k] = v; n++; } }
+      for (const [k, v] of Object.entries(r.values || {})) { const f = DOCX.HS[k]; if (f && f.s === 'c' && !k.startsWith('_') && v && (!hs[k] || (k === 'ten_kh' && nameWeak(c0, hs[k])))) { hs[k] = v; n++; } }
       if (r.values && r.values._tth) { hs.tk = { ...(hs.tk || {}) }; for (const t of r.values._tth) { const k = BK.supKey(t.ben); if (k && (t.tk || t.nh) && !hs.tk[k]) hs.tk[k] = { ten: t.ben, tk: t.tk || '', nh: t.nh || '' }; } }
       await S.store.putCustomer({ ...c0, hs, ...meta() });
       toast(`Đã lưu mẫu ${HS_KINDS[kind]} riêng cho ${c.name}: ${r.learned ? `tự nhận ${r.found.length} trường` : `${r.found.length} trường {{…}}`}${n ? ` · lấy thêm ${n} thông tin công ty` : ''}`, 'ok', 7000);
