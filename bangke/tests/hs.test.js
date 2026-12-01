@@ -695,3 +695,13 @@ test('hợp đồng: số ghi khác giữa file và bảng kê — tự ghép (c
   assert.equal(con(rc, 'h3').lines.length, 1); assert.ok(con(rc, 'h3').pinned); assert.match(con(rc, 'h3').issues.join(), /bên bán/);
   assert.ok(con(rc, 'h2').ignored); assert.equal(con(rc, 'h2').st, 'ok');
 });
+
+test('đối chiếu — ghép linh hoạt tắt được: giữ số 0 đầu, không tách ký hiệu, không tự ghép theo tiền / hợp đồng', () => {
+  const lines = [L('l1', 'Công ty Mẫu A', '1234', '05/11/2026', 11000000, 11000000), L('l2', 'Công ty Mẫu B', '808', '06/11/2026', 22000000, 22000000)];
+  const docs = [D('a', 'hoa_don', { so: '1C26TAA-00001234', ben_ban: 'Công ty Mẫu A', ngay: '2026-11-07', tien: 1 }), D('b', 'hoa_don', { so: '00808', ben_ban: 'Công ty Mẫu B', ngay: '2026-11-08', tien: 1 })];
+  const st = (o) => HSC.reconcile({ lines, docs }, o).rows.map((r) => r.st).join(',');
+  assert.equal(st({}), 'lech,lech');
+  assert.equal(st({ noSplit: true }), 'thieu,lech');
+  assert.equal(st({ keepZero: true }), 'thieu,thieu', '00001234 ≠ 1234, 00808 ≠ 808');
+  assert.ok(HSC.sameContract('01/2024/HĐMB', '01/2024/HDMB'));
+});

@@ -818,6 +818,8 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     await row.filter({ hasText: 'Khớp' }).waitFor();
     await md.locator('#rcEqA').fill('HĐNT'); await md.locator('#rcEqB').fill('HĐMB'); await md.locator('#rcEqAdd').click();
     await md.locator('.rcop', { hasText: 'HĐNT = HĐMB' }).waitFor();
+    { const cb = md.locator('[data-o="keepZero"]'); assert.ok(await cb.isChecked(), 'ghép linh hoạt bật sẵn'); await cb.uncheck(); await md.locator('[data-o="keepZero"]:not(:checked)').waitFor();
+      await md.locator('[data-o="keepZero"]').check(); await md.locator('[data-o="keepZero"]:checked').waitFor(); }
     if (SHOTS) await shot(page, '10-doi-chieu-sua');
     await row.click();
     await md.locator('.rcd', { hasText: 'HĐ 830' }).locator('[data-e$="|tien_hd"]').click();
@@ -946,6 +948,8 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await page.locator('.ck', { hasText: 'Chưa chọn chứng từ phải bổ sung bản gốc' }).locator('[data-fx="bssug"]').click();
   await page.locator('#oxBs .bsr2').first().waitFor();
   assert.match(await page.locator('#oxBs').innerText(), /chưa có số ngày/);
+  await page.locator('#oxBs .oh').click(); await page.locator('#oxBs.col').waitFor(); assert.ok(!(await page.locator('#oxBs .bsr2').first().isVisible()), 'thẻ gập lại');
+  await page.locator('#oxBs .oxt').click(); await page.locator('#oxBs:not(.col) .bsr2').first().waitFor();
   await page.fill('#oxBs [data-bsf="0|ngay"]', '15'); await page.press('#oxBs [data-bsf="0|ngay"]', 'Tab');
   await page.locator('#oxBs .bsr2', { hasText: 'hạn 11/12/2026' }).first().waitFor();
   if (SHOTS) { await page.evaluate(() => { document.getElementById('toast').innerHTML = ''; document.getElementById('oxBs').scrollIntoView({ block: 'center' }); }); await shot(page, '10c-bosung'); }

@@ -318,7 +318,7 @@ a.logo{color:#fff;text-decoration:none}
 .pvhsplit{cursor:row-resize;height:8px;border-radius:4px;position:relative;flex:none}.pvhsplit::after{content:'';position:absolute;top:3px;left:50%;width:36px;height:2px;margin-left:-18px;border-radius:2px;background:var(--line)}
 th{position:relative}.cr{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:3}.cr:hover,.colresizing .cr{background:linear-gradient(to right,transparent 2px,var(--blue) 2px,var(--blue) 4px,transparent 4px)}body.colresizing{cursor:col-resize;user-select:none}
 .tw::-webkit-scrollbar,.pvbody::-webkit-scrollbar,.pvt::-webkit-scrollbar{height:11px;width:11px}.tw::-webkit-scrollbar-thumb,.pvbody::-webkit-scrollbar-thumb,.pvt::-webkit-scrollbar-thumb{background:#b9c3c9;border-radius:8px;border:2px solid transparent;background-clip:padding-box}.tw::-webkit-scrollbar-track,.pvt::-webkit-scrollbar-track{background:rgba(0,0,0,.04);border-radius:8px}
-.rcwsb{margin-top:6px}.rcsg{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed var(--line2)}.rcsg .rcbadge{margin-left:4px}.dgc>summary{list-style:none;cursor:pointer;user-select:none}.dgc>summary::-webkit-details-marker{display:none}.dgc>summary h4{display:flex;align-items:center;gap:6px;margin:0}.dgc>summary h4::before{content:'▸';font-size:11px;color:var(--ink3);transition:transform .15s}.dgc[open]>summary h4::before{transform:rotate(90deg)}.dgc[open]>summary{margin-bottom:6px}.dgn{font-size:11px;padding:0 6px;border-radius:8px;background:var(--line2);color:var(--ink2)}.dgbad{font-size:11px;color:var(--err)}.afx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}.afg{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.afh{display:flex;align-items:center;gap:6px}.afl{max-height:220px;margin-top:6px}.afl td{padding:3px 6px;font-size:12.5px}.afl s{color:var(--err)}.fixb{margin-left:6px;width:22px;height:20px;font-size:12px;color:var(--blue)}
+.rcwsb{margin-top:6px}.rcog2{margin-top:6px}.rcog2>b{width:100%}.obox .oh{cursor:pointer;user-select:none}.obox .oh .oxt{margin-left:6px;border:0;background:none;color:var(--ink3);font-size:12px;cursor:pointer;transition:transform .15s}.obox.col .oh .oxt{transform:rotate(-90deg)}.obox.col>:not(.oh){display:none!important}.obox .oh>span{margin-left:auto}.hscol>header .oxall{font-size:12px}.rcsg{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed var(--line2)}.rcsg .rcbadge{margin-left:4px}.dgc>summary{list-style:none;cursor:pointer;user-select:none}.dgc>summary::-webkit-details-marker{display:none}.dgc>summary h4{display:flex;align-items:center;gap:6px;margin:0}.dgc>summary h4::before{content:'▸';font-size:11px;color:var(--ink3);transition:transform .15s}.dgc[open]>summary h4::before{transform:rotate(90deg)}.dgc[open]>summary{margin-bottom:6px}.dgn{font-size:11px;padding:0 6px;border-radius:8px;background:var(--line2);color:var(--ink2)}.dgbad{font-size:11px;color:var(--err)}.afx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}.afg{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.afh{display:flex;align-items:center;gap:6px}.afl{max-height:220px;margin-top:6px}.afl td{padding:3px 6px;font-size:12.5px}.afl s{color:var(--err)}.fixb{margin-left:6px;width:22px;height:20px;font-size:12px;color:var(--blue)}
 .rcbadge.ok{background:#e7f3ec;color:#1F7A4D}.rcbadge.warn{background:#fbf1dc;color:#8a5a0c}.rct td.tcc{white-space:nowrap}.rcf.rc-tc{--rcc:#005BAA}
 .rcdens{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2);margin-left:auto}.rcdens .inp{width:auto;padding:2px 6px;font-size:12px}.rchelp{margin-left:8px}
 .dens-gon .rct td,.dens-gon .rct th{padding-top:3px;padding-bottom:3px;line-height:16px}.dens-rong .rct td,.dens-rong .rct th{padding-top:10px;padding-bottom:10px}.pvright{border:1px solid var(--line);border-radius:14px;background:var(--pop,#fff);padding:8px 10px}.pvpdfb{background:#eef0f2;border-radius:10px;padding:6px}
@@ -2655,7 +2655,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
 
   // ── kiểm tra tự sinh theo bộ chứng từ ──
   /** Cặp chữ người dùng coi như giống nhau khi so (tùy chọn đối chiếu của công ty): [['hdnt','hdmb'], …] đã bỏ dấu, chữ thường. */
-  let EQ = [];
+  let EQ = [], RCO = {};
   const eqText = (t) => { let x = fold(String(t == null ? '' : t)).toLowerCase(); for (const [a, b] of EQ) if (a) x = x.split(a).join(b); return x; };
   const sameName = (a, b) => { const x = BK.supKey(eqText(a)), y = BK.supKey(eqText(b)); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
   const findDoc = (docs, types, so) => { const n = normNo(so), d = digits(so); const xs = docs.filter((x) => types.includes(x.loai) && x.f.so); return xs.find((x) => normNo(x.f.so) === n) || (d.length >= 6 ? xs.find((x) => digits(x.f.so) === d) || xs.find((x) => digits(x.f.so).includes(d)) : undefined); };
@@ -2664,13 +2664,14 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
 
   // ══ ĐỐI CHIẾU bảng kê ↔ hóa đơn / hợp đồng (1 dòng ↔ 1 chứng từ) ══
   /** Số hóa đơn so khớp: bỏ chữ “Số/HĐ”, ký tự phân cách, số 0 đầu của từng cụm số (“HD-00830” = “HD830”, “0000830” = “830”). */
-  const invKey = (v) => normNo(v).replace(/[^A-Z0-9]/g, '').replace(/(^|[A-Z])0+(?=\d)/g, '$1');
+  const invKey = (v) => RCO.keepZero ? fold(String(v == null ? '' : v)).toUpperCase().replace(/^((SO|HOA\s*DON|HD|INV(OICE)?|NO)[\s.:#-]*)+(?=[0-9A-Z])/, '').replace(/[^A-Z0-9]/g, '')
+    : normNo(v).replace(/[^A-Z0-9]/g, '').replace(/(^|[A-Z])0+(?=\d)/g, '$1');
   /** Ký hiệu hóa đơn: “1C24TAA” (mẫu số + ký hiệu) và “C24TAA” là một. */
   const kyKey = (v) => fold(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const kyCompat = (a, b) => { const x = kyKey(a), y = kyKey(b); return !x || !y || x === y || x.endsWith(y) || y.endsWith(x); };
   /** Số hợp đồng so khớp (theo công cụ trích xuất hợp đồng einvoice): bỏ “Số / HĐ / HĐMB”, gộp “ / ”, “./”, chữ thường, bỏ khoảng trắng. */
   function contractKey(v) {
-    return eqText(v).replace(/[​-‏﻿]/g, '')
+    return (RCO.strictText ? String(v == null ? '' : v).toLowerCase() : eqText(v)).replace(/[​-‏﻿]/g, '')
       .replace(/^\s*((so|hop dong( mua ban)?|hdmb|hd|don (dat )?hang|po|ddh|pl)\s*[:.#]?\s*)+/, '')
       .replace(/\s*,?\s*\b(ngay|ky ngay|ngay ky)\b.*$/, '')
       .replace(/\.+\s*\//g, '/').replace(/\/\s*\.+/g, '/').replace(/\s*([\/-])\s*/g, '$1').replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
@@ -2701,8 +2702,8 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     return inv.length > 1 ? inv : null;
   };
   /** Số / ký hiệu của chứng từ: AI hay trả số kèm ký hiệu (“1C25TAA-00001234”) → tách ra như số trên bảng kê. */
-  const dSo = (d) => { const sp = splitSo(d.f.so); return sp.ky ? sp.no : d.f.so; };
-  const dKy = (d) => d.f.ky_hieu || splitSo(d.f.so).ky;
+  const dSo = (d) => { if (RCO.noSplit) return d.f.so; const sp = splitSo(d.f.so); return sp.ky ? sp.no : d.f.so; };
+  const dKy = (d) => d.f.ky_hieu || (RCO.noSplit ? '' : splitSo(d.f.so).ky);
   const INV_T = ['hoa_don', 'invoice', 'tien_dien', 'to_khai', 'de_nghi_tt', 'nsnn'], CON_T = ['po', 'hdmb'];
   /** Hóa đơn điện tử XML (chuẩn TCT: HDon / TTChung / NBan / NMua / TToan) → chứng từ, không cần AI. Một file có thể nhiều HDon. */
   function parseInvoiceXml(xml) {
@@ -2831,8 +2832,8 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
   function reconcile(hs, opt = {}) {
     const ok = JSON.stringify(opt || {}), m = hs && typeof hs === 'object' ? RC_MEMO.get(hs) : null;
     if (m && m.l === hs.lines && m.d === hs.docs && m.o === ok) return m.r;
-    const eq0 = EQ; EQ = rcEq(opt);
-    try { const r = reconcile0(hs, opt); if (hs && typeof hs === 'object') RC_MEMO.set(hs, { l: hs.lines, d: hs.docs, o: ok, r }); return r; } finally { EQ = eq0; }
+    const eq0 = EQ, o0 = RCO; EQ = opt.strictText ? [] : rcEq(opt); RCO = opt || {};
+    try { const r = reconcile0(hs, opt); if (hs && typeof hs === 'object') RC_MEMO.set(hs, { l: hs.lines, d: hs.docs, o: ok, r }); return r; } finally { EQ = eq0; RCO = o0; }
   }
   function reconcile0(hs, opt = {}) {
     const lines = hs.lines || [], docs = (hs.docs || []).filter((d) => !d.del && d.f);
@@ -2851,10 +2852,10 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     }
     const pool = cand.filter((d) => !dupOf.has(d.id));
     // dòng ghi nhiều hóa đơn → mỗi số là một “phần” ghép riêng
-    const parts = []; lines.forEach((l, i) => { const ms = manySo(l.so_hd); (ms || [l.so_hd]).forEach((so, p) => { const sp = splitSo(so); parts.push({ i, p, l, no: sp.no, ky: l.ky_hieu || sp.ky, multi: !!ms }); }); });
+    const parts = []; lines.forEach((l, i) => { const ms = manySo(l.so_hd); (ms || [l.so_hd]).forEach((so, p) => { const sp = opt.noSplit ? { no: String(so == null ? '' : so).trim(), ky: '' } : splitSo(so); parts.push({ i, p, l, no: sp.no, ky: l.ky_hieu || sp.ky, multi: !!ms }); }); });
     const score = (x, d) => {
       const l = x.l, a = invKey(x.no), b = invKey(dSo(d)); if (!a || !b) return null;
-      let s; if (a === b) s = 10; else { if (CON_T.includes(d.loai)) return null; const u = digits(x.no).replace(/^0+/, ''), v = digits(dSo(d)).replace(/^0+/, ''); if (u.length >= 3 && u === v) s = 6; else return null; }
+      let s; if (a === b) s = 10; else { if (CON_T.includes(d.loai) || opt.keepZero) return null; const u = digits(x.no).replace(/^0+/, ''), v = digits(dSo(d)).replace(/^0+/, ''); if (u.length >= 3 && u === v) s = 6; else return null; }
       if (CON_T.includes(d.loai)) s -= 4;
       const m1 = l.mst_ncc ? mst10(l.mst_ncc) : '', m2 = d.f.mst_ban ? mst10(d.f.mst_ban) : '';
       if (m1 && m2) s += m1 === m2 ? 5 : -9;
@@ -2946,7 +2947,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       if (pv) { const k = contractKey(pv), c = cons.get(k) || [...cons.values()].find((y) => conLike(y.key, k)); if (c && !c.doc) { c.doc = d; c.pinned = true; if (!c.so) c.so = pv; continue; } }
       const k = contractKey(d.f.so); if (!k) continue; const c = conOf(k, true); if (!c.doc) { c.doc = d; c.so = d.f.so; } }
     // file hợp đồng chưa khớp dòng nào ↔ số hợp đồng trên bảng kê chưa có file: cùng “số/năm” + cùng bên bán, duy nhất hai chiều → ghép
-    { const sell = (c, l) => (l.mst_ncc && c.doc.f.mst_ban ? mst10(l.mst_ncc) === mst10(c.doc.f.mst_ban) : !l.ncc || !c.doc.f.ben_ban || sameName(l.ncc, c.doc.f.ben_ban));
+    if (!opt.noConAuto) { const sell = (c, l) => (l.mst_ncc && c.doc.f.mst_ban ? mst10(l.mst_ncc) === mst10(c.doc.f.mst_ban) : !l.ncc || !c.doc.f.ben_ban || sameName(l.ncc, c.doc.f.ben_ban));
       const dOnly = [...cons.values()].filter((c) => c.doc && !c.lines.length && !c.ignored), lOnly = [...cons.values()].filter((c) => !c.doc && c.lines.length);
       const cand = dOnly.map((D) => ({ D, ls: lOnly.filter((L) => conCore(D.key) && conCore(D.key) === conCore(L.key) && L.lines.every((l) => sell(D, l))) }));
       const nL = new Map(); for (const x of cand) for (const L of x.ls) nL.set(L, (nL.get(L) || 0) + 1);
@@ -9171,11 +9172,16 @@ function openRecon(hsId, c, init = {}) {
           <label><input type="checkbox" data-o="noKy" ${opt.noKy ? 'checked' : ''}> Không so ký hiệu hóa đơn</label>
           <label><input type="checkbox" data-o="noNcc" ${opt.noNcc ? 'checked' : ''}> Không so tên NCC (số HĐ đã khớp)</label>
           <label><input type="checkbox" data-o="noHdmb" ${opt.noHdmb ? 'checked' : ''}> Không so số hợp đồng ghi trên hóa đơn</label></div>
-        <div class="hist">✓ Luôn bật: số hóa đơn bỏ qua số 0 đầu và chữ “Số / HĐ” (<b>00808 = 808</b>, HĐ-0830 = 830), ký hiệu dính số (1C26TAA-0000123), chữ hoa / thường, dấu (HĐMB = HDMB). Khác thật sự như <b>808 ≠ 2008</b> vẫn báo lệch.</div>
+        <div class="rcog rcog2"><b>Ghép linh hoạt</b> <span class="hist">— bật sẵn, bỏ tick để so chặt hơn. Khác thật sự như <b>808 ≠ 2008</b> luôn báo lệch.</span>
+          <label><input type="checkbox" data-o="keepZero" data-oinv="1" ${!opt.keepZero ? 'checked' : ''}> Bỏ qua số 0 đầu số hóa đơn (<b>00808 = 808</b>)</label>
+          <label><input type="checkbox" data-o="noSplit" data-oinv="1" ${!opt.noSplit ? 'checked' : ''}> Tách ký hiệu dính số (1C26TAA-0000123 = 123)</label>
+          <label><input type="checkbox" data-o="strictText" data-oinv="1" ${!opt.strictText ? 'checked' : ''}> Số hợp đồng không phân biệt hoa / thường, dấu (HĐMB = HDMB)</label>
+          <label><input type="checkbox" data-o="noAmt" data-oinv="1" ${!opt.noAmt ? 'checked' : ''}> Khác số nhưng cùng NCC + ngày + tiền → tự ghép, báo lệch số</label>
+          <label><input type="checkbox" data-o="noConAuto" data-oinv="1" ${!opt.noConAuto ? 'checked' : ''}> File hợp đồng khác số nhưng cùng số/năm + bên bán → tự ghép</label></div>
         <div class="rcoe"><b>Coi như giống nhau</b> <span class="hist">— dùng khi so số hợp đồng và tên NCC, vd “HĐNT” = “HĐMB”, “CTY” = “Công ty”</span>
           <div class="rcop">${opt.eq.map(([a, b], i) => `<span class="pill p-mute">${esc(a)} = ${esc(b)} <button class="lnk" data-oeqdel="${i}" aria-label="Xóa">✕</button></span>`).join('') || '<span class="hist">Chưa có</span>'}</div>
           <div class="bar"><input class="inp" id="rcEqA" placeholder="vd HĐNT" style="width:140px"> = <input class="inp" id="rcEqB" placeholder="vd HĐMB" style="width:140px"><button class="btn sm" id="rcEqAdd">＋ Thêm</button></div></div>
-        <div class="hist">Áp dụng cho mọi hồ sơ của ${esc(c.name)}. Tool luôn tự bỏ qua: chữ hoa / thường, dấu (HĐMB = HDMB), khoảng trắng, “Số:”, số 0 đầu số hóa đơn, ký hiệu dính số. Cho riêng một dòng qua: bấm “✓ Chấp nhận” ở dòng đó.</div></div>` : ''}
+        <div class="hist">Áp dụng cho mọi hồ sơ của ${esc(c.name)}. Các mục “Ghép linh hoạt” ở trên bật / tắt được. Cho riêng một dòng qua: bấm “✓ Chấp nhận” ở dòng đó.</div></div>` : ''}
       ${st.tab === 'hd' ? hdView()
       : st.tab === 'cb' ? (() => {
         const CBK = RC_CAT.filter((g) => /^(gn|hdon|file)$/.test(g.k)), cs2 = cs.filter((x) => CBK.some((g) => g.re.test(x.key)));
@@ -9199,7 +9205,7 @@ function openRecon(hsId, c, init = {}) {
   };
   const saveOpt = async (fn) => { const c0 = cust(c.id), o = rcOptOf(c0); fn(o); S.store.labelNext('Đổi tùy chọn đối chiếu'); await S.store.putCustomer({ ...c0, rcOpt: o, ...meta() }); draw(); };
   m.addEventListener('change', (e) => { const t = e.target; if (t.dataset && t.dataset.dens != null) { lsSet('bk_rcdens', t.value); return draw(); } if (!t.dataset || !t.dataset.o) return; const k2 = t.dataset.o;
-    if (t.type === 'checkbox') return saveOpt((o) => { o[k2] = t.checked; });
+    if (t.type === 'checkbox') return saveOpt((o) => { o[k2] = t.dataset.oinv ? !t.checked : t.checked; });
     const v = DOCX.num(t.value); if (v == null || v < 0) return toast('Nhập số ≥ 0', 'err'); saveOpt((o) => { o[k2] = v; }); });
   const move = (dir) => { const i = (st.ids || []).indexOf(st.sel), n = st.ids[Math.max(0, Math.min(st.ids.length - 1, i + dir))]; if (n == null) return; st.sel = n; draw(); const tr = m.querySelector(`[data-rsel="${CSS.escape(n)}"]`); if (tr) tr.scrollIntoView({ block: 'nearest' }); };
   /** Dòng có vấn đề tiếp theo (lệch / thiếu chưa chấp nhận), vòng lại từ đầu. */
@@ -9444,7 +9450,7 @@ function renderHoso(el, c) {
     <section class="kbar kb2">
       <div class="kb-st">
         <div><span>Số tiền giải ngân</span><b>${vnd(total)}</b><small>${hs.lines.length ? `tổng ${hs.lines.length} dòng bảng kê` : 'chưa có bảng kê'}</small></div>
-        ${(() => { const hmx = hmLedger(c, gnIso), hv = hmVer(c, gnIso); return `<div><span>Khả dụng hạn mức</span><b class="${dnt != null && hmx && hmx - dnt < total ? 'err' : 'ok'}">${dnt != null && hmx ? shortMoney(hmx - dnt) : '—'}</b><small>${dnt != null && hmx ? `còn ${shortMoney(hmx - dnt - total)} sau lần này${hv ? ` · HM ${trieu(hv.hm_tong)}${hv.so_hdtd ? ' · ' + esc(hv.so_hdtd) : ''}` : ''}` : 'cần file Excel'}</small></div>`; })()}
+        ${(() => { const hmx = hmLedger(c, gnIso), hv = hmVer(c, gnIso); return `<div><span>Khả dụng hạn mức</span><b class="${dnt != null && hmx && hmx - dnt < total ? 'err' : 'ok'}">${dnt != null && hmx ? money(hmx - dnt) + ' đ' : '—'}</b><small>${dnt != null && hmx ? `còn ${money(hmx - dnt - total)} đ sau lần này${hv ? ` · HM ${money(hv.hm_tong)} đ${hv.so_hdtd ? ' · ' + esc(hv.so_hdtd) : ''}` : ''}` : 'cần file Excel'}</small></div>`; })()}
         <div><span>Dư nợ sau GN</span><b>${dnt != null ? vnd(dnt + total) : '—'}</b><small>${L ? `file Excel ${new Date(L.at).toLocaleDateString('vi-VN')} + KUNN trong tool` : dnt != null ? 'theo KUNN trong tool' : 'cần file Excel'}</small></div>
         <div><span>TestKey</span><b>${tk || '—'}</b><small>${tk ? 'theo mã TTKD, ngày, số tiền' : tkErr ? `<span class="err">${esc(tkErr)}</span>` : keyTable() ? 'thiếu mã TTKD (tab Thông tin) / ngày / số tiền' : '<button class="lnk" data-tkload="1">🔑 Nạp bảng key TestKey</button>'}</small></div>
       </div>
@@ -9483,7 +9489,7 @@ function renderHoso(el, c) {
         <div class="hist">Tra cứu hóa đơn với cơ quan thuế bạn tự làm — thả file kết quả tra cứu vào hồ sơ để lưu cùng.</div>
       </section>
       <section class="hscol">
-        <header><h3>Làm ra từ hồ sơ này</h3></header>
+        <header class="bar" style="justify-content:space-between"><h3>Làm ra từ hồ sơ này</h3><button class="lnk oxall" title="Gập / mở tất cả thẻ">Gập hết</button></header>
         <div class="obox" id="oxKunn"><div class="oh"><b>KUNN &amp; PDGN</b><span class="${hs.so_kunn ? 'o' : 'w'}">${hs.so_kunn ? 'Có số KUNN' : 'Chờ số KUNN'}</span></div>
           <label class="f">Số KUNN admin cấp<input class="inp" id="hsKunn" value="${esc(hs.so_kunn || '')}" placeholder="${esc(p.prefix_kunn ? p.prefix_kunn + '(…)' + (p.hau_to_kunn || '') : 'vd 1082154(3).26')}"></label>
           ${(() => { const sg = suggestKunn(c, hs); if (!sg) return ''; const dup = !!kHold, inXl = !dup && kunnInXl(c, hs.so_kunn);
@@ -9510,6 +9516,11 @@ function renderHoso(el, c) {
     </div>`;
   bindCompanyHead(el, c);
   bindDrop($('#dzAdd', el), (files) => addFiles(hs.id, files));
+  { const bx = $$('.obox', el), keyOf = (b) => 'bk_ox_' + (($('.oh b', b) || {}).textContent || '').trim();
+    const sync = () => { const ax = $('.oxall', el); if (ax) ax.textContent = bx.every((b) => b.classList.contains('col')) ? 'Mở hết' : 'Gập hết'; };
+    bx.forEach((b) => { const oh = $('.oh', b); if (!oh) return; oh.insertAdjacentHTML('beforeend', '<button class="oxt" title="Gập / mở" aria-label="Gập / mở">▾</button>'); if (lsGet(keyOf(b)) === '1') b.classList.add('col');
+      oh.onclick = (e) => { if (e.target.closest('a,input,select') ) return; b.classList.toggle('col'); lsSet(keyOf(b), b.classList.contains('col') ? '1' : '0'); sync(); }; });
+    const ax = $('.oxall', el); if (ax) ax.onclick = () => { const all = !bx.every((b) => b.classList.contains('col')); bx.forEach((b) => { b.classList.toggle('col', all); lsSet(keyOf(b), all ? '1' : '0'); }); sync(); }; sync(); }
   $$('details[data-dg]', el).forEach((d) => { d.ontoggle = () => lsSet('bk_dg_' + d.dataset.dg, d.open ? '1' : '0'); });
   const FOCUS = { nhan: '#dzAdd', kiem_tra: '.hscol.mid', so_kunn: '#hsKunn', soan: '#oxKunn', giai_ngan: '#hsNgay' };
   if (V.msFocus && FOCUS[V.msFocus] && V.msRed !== V.msFocus + hs.id) { V.msRed = V.msFocus + hs.id; const f = $(FOCUS[V.msFocus], el); if (f) { f.classList.add('focus-red'); setTimeout(() => f.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30); setTimeout(() => f.classList.remove('focus-red'), 5000); if (/INPUT/.test(f.tagName)) f.focus(); } }
