@@ -748,9 +748,16 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await writeFile(fcx, toXlsx({ 'Hop dong': [['STT', 'So HDMB', 'Ngay HD', 'Hieu luc den', 'Ben ban', 'MST ben ban', 'Ben mua', 'Gia tri HD'], [1, '01/2026/HĐMB', '01/10/2026', '31/12/2026', 'Công ty TNHH Vật Tư Mẫu', '0309990033', 'CTCP An Bình Thử', 900000000]] }));
   const nAi0 = await page.evaluate(() => performance.getEntriesByType('resource').length);
   await page.setInputFiles('#dzAdd input', [fx, fcx]);
-  await page.locator('.rcbar', { hasText: '1 chứng từ ngoài bảng kê' }).waitFor();
-  await mid.locator('.ck.s2', { hasText: '1 hóa đơn có file nhưng không có trong bảng kê' }).waitFor();
-  await page.click('#hsRecon');
+  // mọi cảnh báo đối chiếu gom về một ô: thanh khớp / lệch / thiếu + nhóm cảnh báo, không còn từng thẻ riêng
+  const rcard = mid.locator('.rcard');
+  await rcard.locator('.rccat', { hasText: 'Hóa đơn ngoài bảng kê' }).waitFor();
+  assert.match(await rcard.innerText(), /2 khớp[\s\S]*0 lệch[\s\S]*0 thiếu chứng từ[\s\S]*\/ 2 dòng bảng kê · 1 hóa đơn ngoài bảng kê/);
+  assert.equal(await mid.locator('.ck', { hasText: 'không có trong bảng kê' }).count(), 0, 'không còn thẻ cảnh báo riêng');
+  if (SHOTS) { await page.evaluate(() => { document.getElementById('toast').innerHTML = ''; }); await mid.evaluate((n) => n.scrollIntoView()); await shot(page, '10-rcard'); }
+  await rcard.locator('.rccat', { hasText: 'Hóa đơn ngoài bảng kê' }).click();
+  await page.locator('.modal .chip.on', { hasText: 'Ngoài bảng kê' }).waitFor();
+  await page.locator('.modal [data-close]').first().click();
+  await rcard.locator('[data-rcopen="hd|"]').click();
   const rm = page.locator('.modal', { hasText: 'Đối chiếu bảng kê ↔ hóa đơn, hợp đồng' });
   await rm.locator('.rct', { hasText: '0000777' }).waitFor();
   { const t = await rm.innerText(); assert.match(t, /Khớp[\s\S]{0,6}2\/2[\s\S]*Ngoài bảng kê[\s\S]{0,6}1/, t.slice(0, 400)); }
@@ -762,13 +769,12 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await rm.locator('[data-close]').first().click();
   void nAi0;
   // ô “hóa đơn ngoài bảng kê” có nút riêng (không mở nhầm form thêm dòng); bỏ 2 file vừa thả → về như cũ
-  await mid.locator('.ck', { hasText: 'không có trong bảng kê' }).locator('[data-fx="recon"]').waitFor();
   for (const nm of ['HD_0000777.xml', 'contracts_export.xlsx']) {
     await page.locator('details.dgrp', { hasText: 'Tất cả file' }).evaluate((e) => { e.open = true; });
     await page.locator('.fline', { hasText: nm }).locator('[data-fdel]').click();
     await page.locator('.fline', { hasText: nm }).waitFor({ state: 'detached' });
   }
-  assert.doesNotMatch(await page.locator('.rcbar').innerText(), /ngoài bảng kê/);
+  assert.doesNotMatch(await page.locator('.rcard').innerText(), /ngoài bảng kê/);
   // TestKey: nạp file HTML công cụ TestKey cũ (bảng key GIẢ) → xem trước, thử tính → dùng → ô TestKey của hồ sơ tự tính
   const fakeT = { day: Object.fromEntries([...Array(31)].map((_, i) => [i + 1, 10 + i])), mon: Object.fromEntries([...Array(12)].map((_, i) => [i + 1, 200 + i])), cur: { VND: 5 },
     dig: Object.fromEntries('ABCDEFGHIKMN'.split('').flatMap((ch, p) => [...Array(10)].map((_, d) => [ch + d, d ? p * 10 + d : 0]))) };
