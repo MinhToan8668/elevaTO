@@ -760,13 +760,13 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await rcard.locator('[data-rcopen="hd|"]').click();
   // xem từng dòng: sửa ngay trên bảng (số đọc từ chứng từ) → lệch; chấp nhận có lý do; tùy chọn lệch tiền cho phép
   { const md = page.locator('.modal');
-    await md.locator('.rct tr', { hasText: '830' }).locator('.rcct [data-e$="|tien"]').click();
+    await md.locator('.rct tr', { hasText: '830' }).locator('[data-e$="|tien_hd"]').click();
     await md.locator('.rcin').fill('1,116,900,500'); await md.locator('.rcin').press('Enter');
     await md.locator('.rct tr', { hasText: '830' }).locator('.pill', { hasText: 'Lệch' }).waitFor();
     await page.evaluate(() => { window.prompt = () => 'Chênh lệch làm tròn'; });
     await md.locator('.rct tr', { hasText: '830' }).locator('[data-racc]').click();
-    await md.locator('.rct tr', { hasText: '830' }).locator('.pill', { hasText: 'Đã chấp nhận' }).waitFor();
-    assert.match(await md.locator('.rct tr', { hasText: '830' }).innerText(), /Chênh lệch làm tròn/);
+    await md.locator('.rct tr', { hasText: '830' }).locator('.pill', { hasText: 'Chấp nhận' }).waitFor();
+    assert.match(await md.locator('.rct tr', { hasText: '830' }).locator('.pill').getAttribute('title'), /Chênh lệch làm tròn/);
     await md.locator('.rct tr', { hasText: '830' }).locator('[data-runack]').click();
     await md.locator('#rcOpt').click();
     await md.locator('[data-o="tolTien"]').fill('1000'); await md.locator('[data-o="tolTien"]').press('Tab');
@@ -774,7 +774,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     await md.locator('#rcEqA').fill('HĐNT'); await md.locator('#rcEqB').fill('HĐMB'); await md.locator('#rcEqAdd').click();
     await md.locator('.rcop', { hasText: 'HĐNT = HĐMB' }).waitFor();
     if (SHOTS) await shot(page, '10-doi-chieu-sua');
-    await md.locator('.rct tr', { hasText: '830' }).locator('.rcct [data-e$="|tien"]').click();
+    await md.locator('.rct tr', { hasText: '830' }).locator('[data-e$="|tien_hd"]').click();
     await md.locator('.rcin').fill('1116900000'); await md.locator('.rcin').press('Enter');
     await md.locator('[data-o="tolTien"]').fill('1'); await md.locator('[data-o="tolTien"]').press('Tab');
     await md.locator('[data-close]').first().click(); }
