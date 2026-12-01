@@ -287,7 +287,15 @@ a.logo{color:#fff;text-decoration:none}
 .kwrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}@media(max-width:1100px){.kwrap{grid-template-columns:1fr}}
 .t tr.sel td{background:var(--blue-bg)}.t tr.msel td:first-child{box-shadow:inset 3px 0 0 var(--blue,#2563eb)}.kmsl{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;max-height:120px;overflow:auto}.kbg{border-top:1px solid var(--line2);padding-top:8px}
 .mbox.xwide{max-width:min(1500px,96vw);width:min(1500px,96vw)}.rctw{max-height:56vh}.rct td{vertical-align:top}.rcct{font-size:12px;color:var(--ink3);margin-top:2px}.rct td.rcx{background:var(--err-bg)}.rct td.rcx .rcct{color:var(--err);font-weight:600}.rct tr[data-rdoc]{cursor:pointer}
-.rcbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px;padding:10px 12px;border-radius:16px;background:var(--card2)}
+.rcard{display:flex;flex-direction:column;gap:10px;margin-bottom:14px;padding:14px 16px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}.rcard.s3{border-color:#f0c4be}.rcard.s2{border-color:#f1d29b}
+.rch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rch b{color:var(--navy);font-size:15px}.rch .btn{margin-left:auto}
+.rcstack{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line2)}.rcstack i{display:block;height:100%}
+.rcstack i.ok,.rcleg i.ok{background:var(--ok)}.rcstack i.lech,.rcleg i.lech{background:var(--err)}.rcstack i.thieu,.rcleg i.thieu{background:#e0a33b}
+.rcleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px}.rcleg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+.rcnote{font-size:12.5px;padding:8px 10px;border-radius:12px;background:var(--warn-bg);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rccats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.rccat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 11px;border-radius:14px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font:inherit;color:inherit}
+.rccat b{font-size:19px;line-height:1.1}.rccat span{font-size:12px;color:var(--ink2)}.rccat:hover{border-color:var(--blue)}.rccat.s3 b{color:var(--err)}.rccat.s2 b{color:var(--warn)}.rccat.s1 b{color:var(--ink3)}
+.rcgrp{margin-top:10px}.rcgh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.rcgh .lnk{margin-left:auto}
 .kleft{display:flex;flex-direction:column;gap:12px;min-width:0}.khm{padding:14px 18px;display:flex;flex-direction:column;gap:10px}
 .khm-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.khm-h b{color:var(--navy)}.khm-h .lnk{margin-left:auto}
 .khm-bar{height:10px;border-radius:99px;background:var(--line2);overflow:hidden}.khm-bar i{display:block;height:100%;border-radius:99px;background:var(--ok)}.khm-bar i.warn{background:var(--warn)}.khm-bar i.err{background:var(--err)}
@@ -7036,6 +7044,17 @@ const goiRowsOf = (c) => { const tk = new Map(S.store.kunnsOf(c.id).map((k) => [
 const trieu = (n) => (n == null ? '—' : Math.round(n / 1e6).toLocaleString(BK.numLoc()) + ' tr');
 const vnd = (n) => (n == null || !Number.isFinite(n) ? '—' : Math.round(n).toLocaleString(BK.numLoc()) + ' đ');
 const SEV = { 3: ['✕', 'e'], 2: ['!', 'w'], 1: ['→', 'i'], 0: ['✓', 'o'] };
+/** Cảnh báo thuộc phần đối chiếu hóa đơn & hợp đồng → gom về một ô, xem chi tiết trong màn Đối chiếu. */
+const RC_CAT = [
+  { k: 'lech', re: /^ln_(?!ok)/, l: 'Bảng kê ghi khác chứng từ', go: ['hd', 'lech'] },
+  { k: 'thieu', re: /^ct_(?!thua|dup)/, l: 'Dòng bảng kê chưa có chứng từ', go: ['hd', 'thieu'] },
+  { k: 'gn', re: /^(dup_(?!ok)|ngh_|chk_|pend_)/, l: 'Giải ngân trùng / nghi trùng', go: ['cb', 'gn'] },
+  { k: 'ngoai', re: /^ct_thua$/, l: 'Hóa đơn ngoài bảng kê', go: ['hd', 'ngoai'] },
+  { k: 'hdong', re: /^(hdmb_(?!ok)|hdmb$|hdtr_|hdhh_)/, l: 'Hợp đồng', go: ['con', ''] },
+  { k: 'hdon', re: /^(mua_|hd_sau_|hd90_|md_)/, l: 'Hóa đơn: bên mua, ngày, mục đích', go: ['cb', 'hdon'] },
+  { k: 'file', re: /^ct_dup$/, l: 'Một hóa đơn nhiều file', go: ['cb', 'file'] },
+];
+const rcCatOf = (key) => RC_CAT.find((c) => c.re.test(key)) || null;
 function goTask(t) {
   if (t.go.hs) return go({ cid: t.cid, hs: t.go.hs, doc: null });
   if (t.go.kunn || t.go.so) { V.kunnSel = t.go.kunn || null; V.kunnSelSo = t.go.so || null; V.kf = 'all'; V.kq = ''; return go({ cid: t.cid, tab: 'kunn', hs: null, doc: null }); }
@@ -8553,7 +8572,7 @@ async function aiReadFile(hsId, fileId, quiet) {
   }
   setBusy(fileId, true);
   try {
-    const r = await aiJson(HSC.promptRead(fm.name, kh.name, text), { thinking: 'low', maxTokens: 16384, parts });
+    const r = await aiJson(HSC.promptRead(fm.name, kh.name, text), { thinking: 'low', maxTokens: 65536, parts });
     const docs = HSC.normDocs(r, fileId);
     await hsPatchQ(hsId, (x) => { x.docs = x.docs.filter((d) => d.fileId !== fileId).concat(docs.length ? docs : [{ id: fileId + '_0', fileId, loai: 'khac', f: { mo_ta: 'AI không nhận ra chứng từ' }, conf: 0 }]); }, `AI đọc ${fm.name}`);
     if (!quiet) toast(`AI đọc ${fm.name}: ${docs.length} chứng từ`, 'ok');
@@ -8562,33 +8581,61 @@ async function aiReadFile(hsId, fileId, quiet) {
 const BUSY = new Set();
 function setBusy(id, on) { on ? BUSY.add(id) : BUSY.delete(id); if (V.hs) renderMain(); }
 
+/** Ô “Đối chiếu hóa đơn & hợp đồng” ở cột Kiểm tra: thanh khớp / lệch / thiếu, các nhóm cảnh báo (bấm để xem chi tiết). */
+function rcCard(hs, cs, unread) {
+  const invDocs = hs.docs.filter((d) => !d.del && d.loai !== 'bang_ke');
+  if (!hs.lines.length && !invDocs.length) return '';
+  const rc = HSC.reconcile(hs), k = rc.counts, N = rc.rows.length || 1;
+  const grp = RC_CAT.map((c) => ({ ...c, xs: cs.filter((x) => x.sev >= 1 && c.re.test(x.key)) })).filter((c) => c.xs.length);
+  const worst = Math.max(0, ...grp.flatMap((c) => c.xs.map((x) => x.sev)));
+  const nAck = grp.reduce((a, c) => a + c.xs.filter((x) => x.ack).length, 0);
+  const unr = unread.filter((f) => !isExcel(f));
+  const pct = (v) => `${(v / N) * 100}%`;
+  return `<section class="rcard s${worst}">
+    <div class="rch"><b>🔎 Đối chiếu hóa đơn &amp; hợp đồng</b><span class="pill ${worst >= 3 ? 'p-err' : worst === 2 ? 'p-warn' : 'p-ok'}">${worst >= 3 ? 'Có lỗi' : worst === 2 ? 'Cần xem' : '✓ Ổn'}</span><button class="btn sm pri" data-rcopen="hd|">Xem chi tiết →</button></div>
+    ${hs.lines.length ? `<div class="rcstack" title="${k.ok} khớp · ${k.lech} lệch · ${k.thieu} thiếu chứng từ"><i class="ok" style="width:${pct(k.ok)}"></i><i class="lech" style="width:${pct(k.lech)}"></i><i class="thieu" style="width:${pct(k.thieu)}"></i></div>
+    <div class="rcleg"><span><i class="ok"></i>${k.ok} khớp</span><span><i class="lech"></i>${k.lech} lệch</span><span><i class="thieu"></i>${k.thieu} thiếu chứng từ</span><span class="m">/ ${rc.rows.length} dòng bảng kê${k.extra ? ` · ${k.extra} hóa đơn ngoài bảng kê` : ''}${rc.contracts.length ? ` · ${rc.contracts.length} hợp đồng` : ''}</span></div>` : '<div class="hist">Chưa có bảng kê — thả file Excel bảng kê để ghép với hóa đơn.</div>'}
+    ${unr.length ? `<div class="rcnote">⏳ ${unr.length} file chưa đọc${unr.length === 1 ? ` (${esc(unr[0].name)})` : ''} — đọc xong mới ghép được với bảng kê. ${BUSY.has(unr[0].id) || (V.aiProg && V.aiProg.hsId === hs.id) ? '<span class="spin"></span> AI đang đọc…' : unr.length === 1 ? `<button class="btn sm" data-aread="${unr[0].id}">🤖 AI đọc</button>` : '<button class="btn sm" data-rcreadall="1">🤖 Đọc tất cả</button>'}</div>` : ''}
+    ${grp.length ? `<div class="rccats">${grp.map((c) => { const sv = Math.max(...c.xs.map((x) => x.sev)); return `<button class="rccat s${sv}" data-rcopen="${c.go.join('|')}"><b>${c.xs.length}</b><span>${esc(c.l)}</span></button>`; }).join('')}</div>` : hs.lines.length && invDocs.length ? '<div class="hist o">✓ Mọi dòng bảng kê khớp chứng từ, không cảnh báo hóa đơn / hợp đồng.</div>' : ''}
+    ${nAck ? `<div class="hist">${nAck} cảnh báo đã bỏ qua có ghi lý do</div>` : ''}
+  </section>`;
+}
 /** Màn đối chiếu: từng dòng bảng kê bên cạnh chứng từ ghép được, ô lệch tô đỏ; chứng từ ngoài bảng kê; theo hợp đồng; xuất Excel. */
-function openRecon(hsId, c) {
-  const st = { f: '', q: '', tab: 'hd' };
+function openRecon(hsId, c, init = {}) {
+  const st = { f: init.f || '', q: '', tab: init.tab || 'hd' };
   const m = modal('<div id="rcBody"></div>', 'wide xwide');
   const draw = () => {
     const hs = hsGet(hsId); if (!hs) return m.remove();
     const rc = HSC.reconcile(hs), k = rc.counts, fname = (id) => ((hs.files || []).find((f) => f.id === id) || {}).name || '';
+    const cs = hsChecks(hs).filter((x) => x.sev >= 1 && rcCatOf(x.key));
+    const other = (id) => cs.filter((x) => !/^(ct_|ln_)/.test(x.key) && x.refs.includes(id));
     const q = BK.fold(st.q.trim());
     const hit = (...xs) => !q || BK.fold(xs.filter(Boolean).join(' ')).includes(q);
-    const rows = rc.rows.filter((r) => (!st.f || (st.f === 'trung' ? r.trung : r.st === st.f)) && hit(r.line.so_hd, r.line.ncc, r.line.so_hdmb, r.line.mst_ncc, r.doc && r.doc.f.so, r.doc && r.doc.f.ben_ban));
+    const rows = rc.rows.filter((r) => (!st.f || st.f === 'ngoai' ? true : st.f === 'trung' ? r.trung : st.f === 'cb' ? other(r.line.id).length : r.st === st.f) && st.f !== 'ngoai' && hit(r.line.so_hd, r.line.ncc, r.line.so_hdmb, r.line.mst_ncc, r.doc && r.doc.f.so, r.doc && r.doc.f.ben_ban));
     const cell = (r, f, bk, ct) => { const dif = r.diffs.find((x) => x.f === f); return `<td class="${dif ? 'rcx' : ''}">${esc(bk ?? '')}${r.doc ? `<div class="rcct">${dif ? '≠ ' : ''}${esc(ct ?? '')}</div>` : ''}</td>`; };
     const ST = { ok: ['✓ Khớp', 'p-ok'], lech: ['✕ Lệch', 'p-err'], thieu: ['! Thiếu chứng từ', 'p-warn'] };
     const chip = (v, l, n) => `<button class="chip ${st.f === v ? 'on' : ''}" data-rf="${v}">${l} · ${n}</button>`;
     $('#rcBody', m).innerHTML = `<div class="mh"><h2>🔎 Đối chiếu bảng kê ↔ hóa đơn, hợp đồng</h2><button class="x" data-close aria-label="Đóng">&times;</button></div><div class="mb">
       <div class="tiles t4">${tile('Khớp', `${k.ok}/${rc.rows.length}`, 'số, ngày, tiền, MST, ký hiệu', { tone: 'good' })}${tile('Lệch', String(k.lech), 'có chứng từ nhưng ghi khác', { tone: k.lech ? 'crit' : 'good' })}${tile('Thiếu chứng từ', String(k.thieu), 'dòng bảng kê chưa có file', { tone: k.thieu ? 'warn' : 'good' })}${tile('Ngoài bảng kê', String(k.extra), 'hóa đơn có file, bảng kê không có', { tone: k.extra ? 'warn' : 'good' })}</div>
-      <div class="bar"><button class="chip ${st.tab === 'hd' ? 'on' : ''}" data-rt="hd">Hóa đơn · ${rc.rows.length + rc.extra.length}</button><button class="chip ${st.tab === 'con' ? 'on' : ''}" data-rt="con">Hợp đồng · ${rc.contracts.length}${k.con ? ` (${k.con} cần xem)` : ''}</button>
+      <div class="bar"><button class="chip ${st.tab === 'hd' ? 'on' : ''}" data-rt="hd">Hóa đơn · ${rc.rows.length + rc.extra.length}</button><button class="chip ${st.tab === 'con' ? 'on' : ''}" data-rt="con">Hợp đồng · ${rc.contracts.length}${k.con ? ` (${k.con} cần xem)` : ''}</button><button class="chip ${st.tab === 'cb' ? 'on' : ''}" data-rt="cb">Cảnh báo · ${cs.filter((x) => !x.ack).length}</button>
         <span style="flex:1"></span><input class="inp" id="rcQ" placeholder="Tìm số HĐ, NCC, số hợp đồng…" value="${esc(st.q)}" style="width:240px"><button class="btn sm" id="rcX">⬇ Xuất Excel đối chiếu</button></div>
-      ${st.tab === 'hd' ? `<div class="bar">${chip('', 'Tất cả', rc.rows.length)}${chip('lech', 'Lệch', k.lech)}${chip('thieu', 'Thiếu chứng từ', k.thieu)}${chip('ok', 'Khớp', k.ok)}${k.trung ? chip('trung', 'Trùng dòng', k.trung) : ''}</div>
+      ${st.tab === 'hd' ? `<div class="bar">${chip('', 'Tất cả', rc.rows.length)}${chip('lech', 'Lệch', k.lech)}${chip('thieu', 'Thiếu chứng từ', k.thieu)}${chip('ok', 'Khớp', k.ok)}${k.trung ? chip('trung', 'Trùng dòng', k.trung) : ''}${rc.rows.some((r) => other(r.line.id).length) ? chip('cb', 'Có cảnh báo khác', rc.rows.filter((r) => other(r.line.id).length).length) : ''}${k.extra ? chip('ngoai', 'Ngoài bảng kê', k.extra) : ''}</div>
+      ${st.f === 'ngoai' ? '' : `
       <div class="tw rctw"><table class="t rct"><thead><tr><th>#</th><th>Trạng thái</th><th>Nhà cung cấp<div class="rcct">chứng từ</div></th><th>MST</th><th>Ký hiệu</th><th>Số HĐ</th><th>Ngày</th><th class="right">Tiền HĐ</th><th>Số hợp đồng</th><th>File</th></tr></thead><tbody>
-        ${rows.map((r) => { const l = r.line, d = r.doc; return `<tr class="${r.st === 'lech' ? 'bad' : ''}" ${d ? `data-rdoc="${d.id}"` : ''}><td>${r.i + 1}</td><td><span class="pill ${ST[r.st][1]}">${ST[r.st][0]}</span>${r.trung ? '<div class="hist err">trùng dòng khác</div>' : ''}${r.near ? `<div class="hist">có HĐ ${esc(r.near.f.so)} của ${esc(r.near.f.ben_ban || r.near.f.mst_ban || 'NCC khác')}</div>` : ''}</td>
+        ${rows.map((r) => { const l = r.line, d = r.doc; return `<tr class="${r.st === 'lech' ? 'bad' : ''}" ${d ? `data-rdoc="${d.id}"` : ''}><td>${r.i + 1}</td><td><span class="pill ${ST[r.st][1]}">${ST[r.st][0]}</span>${r.trung ? '<div class="hist err">trùng dòng khác</div>' : ''}${r.near ? `<div class="hist">có HĐ ${esc(r.near.f.so)} của ${esc(r.near.f.ben_ban || r.near.f.mst_ban || 'NCC khác')}</div>` : ''}${other(r.line.id).map((x) => `<div class="hist ${x.sev >= 3 ? 'err' : 'wtxt'}" title="${esc(x.detail)}">${SEV[x.sev][0]} ${esc(x.title)}</div>`).join('')}</td>
           ${cell(r, 'ncc', l.ncc, d && d.f.ben_ban)}${cell(r, 'mst', l.mst_ncc, d && d.f.mst_ban)}${cell(r, 'ky_hieu', l.ky_hieu, d && d.f.ky_hieu)}<td><b>${esc(l.so_hd || '')}</b>${d ? `<div class="rcct">${esc(d.f.so)}</div>` : ''}</td>${cell(r, 'ngay', l.ngay_hd ? dd(BK.toISO(l.ngay_hd) || l.ngay_hd) : '', d && d.f.ngay)}
           <td class="num ${r.diffs.some((x) => x.f === 'tien') ? 'rcx' : ''}">${money(l.tien_hd ?? l.tien_gn)}${d ? `<div class="rcct">${d.f.tien ? money(+d.f.tien) : ''}</div>` : ''}</td>${cell(r, 'so_hdmb', l.so_hdmb, d && d.f.so_hdmb)}
           <td class="hist">${d ? `${esc(fname(d.fileId))}${d.src ? ` <span class="pill p-mute">${d.src === 'xml' ? 'XML' : 'Excel'}</span>` : ''}${r.copies.length ? ` +${r.copies.length} bản` : ''}` : ''}</td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">Không có dòng</td></tr>'}
-      </tbody></table></div>
-      ${rc.extra.length && !st.f ? `<h3 style="margin-top:14px">Hóa đơn có file nhưng không có trong bảng kê · ${rc.extra.length}</h3><div class="hist">KH nộp thừa, bảng kê thiếu dòng, hoặc số hóa đơn trên bảng kê ghi sai — bấm để mở chứng từ.</div>
+      </tbody></table></div>`}
+      ${rc.extra.length && (!st.f || st.f === 'ngoai') ? `<h3 style="margin-top:14px">Hóa đơn có file nhưng không có trong bảng kê · ${rc.extra.length}</h3><div class="hist">KH nộp thừa, bảng kê thiếu dòng, hoặc số hóa đơn trên bảng kê ghi sai — bấm để mở chứng từ.</div>
         <div class="tw rctw"><table class="t rct"><thead><tr><th>Bên bán</th><th>MST</th><th>Ký hiệu</th><th>Số HĐ</th><th>Ngày</th><th class="right">Tiền</th><th>Số hợp đồng</th><th>File</th></tr></thead><tbody>
         ${rc.extra.filter((d) => hit(d.f.so, d.f.ben_ban, d.f.so_hdmb)).map((d) => `<tr data-rdoc="${d.id}"><td>${esc(d.f.ben_ban || '')}</td><td>${esc(d.f.mst_ban || '')}</td><td>${esc(d.f.ky_hieu || '')}</td><td><b>${esc(d.f.so)}</b></td><td>${esc(d.f.ngay || '')}</td><td class="num">${d.f.tien ? money(+d.f.tien) : ''}</td><td>${esc(d.f.so_hdmb || '')}</td><td class="hist">${esc(fname(d.fileId))}</td></tr>`).join('')}</tbody></table></div>` : ''}`
+      : st.tab === 'cb' ? (() => {
+        const groups = RC_CAT.filter((g) => !st.f || g.k === st.f).map((g) => ({ ...g, xs: cs.filter((x) => g.re.test(x.key)) })).filter((g) => g.xs.length);
+        return `<div class="bar">${chip('', 'Tất cả', cs.length)}${RC_CAT.map((g) => { const n = cs.filter((x) => g.re.test(x.key)).length; return n ? chip(g.k, g.l, n) : ''; }).join('')}</div>
+        ${groups.map((g) => `<div class="rcgrp"><div class="rcgh"><b>${esc(g.l)} · ${g.xs.length}</b>${g.xs.some((x) => x.sev >= 2) ? `<button class="lnk" data-rack="${g.k}">Bỏ qua cả nhóm — ghi lý do</button>` : ''}</div>
+          ${g.xs.map((x) => `<div class="ck s${x.sev}"><span class="ic">${SEV[x.sev][0]}</span><div><b>${esc(x.title)}</b>${x.detail ? `<p>${esc(x.detail)}</p>` : ''}${x.ack ? `<p class="ack">Đã bỏ qua: ${esc(x.ack)}</p>` : ''}<div class="act">${x.refs.map((r) => hs.docs.find((d) => d.id === r)).filter(Boolean).map((d) => `<button class="lnk" data-rdoc="${d.id}">Xem ${esc(HSC.TYPES[d.loai].l.toLowerCase())} ${esc(d.f.so || '')}</button>`).join(' ')}${x.sev >= 2 ? `<button class="lnk" data-rack1="${esc(x.key)}">Bỏ qua — ghi lý do</button>` : x.ack ? `<button class="lnk" data-runack="${esc(x.key)}">↺ Hiện lại</button>` : ''}</div></div></div>`).join('')}</div>`).join('') || '<div class="empty">Không có cảnh báo</div>'}`;
+      })()
       : `<div class="hist">Gom theo số hợp đồng ghi trên bảng kê (cột HĐMB / ĐĐH) và file hợp đồng đã thả. Tổng hóa đơn tính một lần mỗi hóa đơn; vượt giá trị hợp đồng gồm cả KUNN trước xem ở cột Kiểm tra.</div>
       <div class="tw rctw"><table class="t rct"><thead><tr><th>Số hợp đồng</th><th>Trạng thái</th><th>Bên bán (file HĐ)</th><th>Ngày ký · hiệu lực</th><th class="right">Giá trị HĐ</th><th class="right">Tổng hóa đơn</th><th class="right">Giải ngân lần này</th><th>Số dòng</th><th>Vấn đề</th></tr></thead><tbody>
         ${rc.contracts.filter((x) => hit(x.so, x.doc && x.doc.f.ben_ban)).map((x) => `<tr class="${x.st === 'lech' ? 'bad' : ''}" ${x.doc ? `data-rdoc="${x.doc.id}"` : ''}><td><b>${esc(x.so)}</b></td><td><span class="pill ${x.st === 'ok' ? 'p-ok' : x.st === 'lech' ? 'p-err' : 'p-warn'}">${x.st === 'ok' ? '✓ Ổn' : x.st === 'lech' ? '✕ Cần xem' : '! Chưa có file HĐ'}</span></td><td>${esc((x.doc && x.doc.f.ben_ban) || '')}</td><td>${x.doc ? `${esc(x.doc.f.ngay || '')}${x.doc.f.hieu_luc_den ? ' → ' + esc(x.doc.f.hieu_luc_den) : ''}` : ''}</td>
@@ -8601,6 +8648,10 @@ function openRecon(hsId, c) {
   m.addEventListener('click', (e) => {
     const f = e.target.closest('[data-rf]'); if (f) { st.f = f.dataset.rf; return draw(); }
     const t = e.target.closest('[data-rt]'); if (t) { st.tab = t.dataset.rt; st.f = ''; return draw(); }
+    const ack = async (keys) => { const why = prompt(`Lý do bỏ qua ${keys.length > 1 ? keys.length + ' cảnh báo' : 'cảnh báo này'} (lưu vào hồ sơ):`); if (!why) return; await hsPatch(hsId, (x) => { x.ack = { ...(x.ack || {}) }; for (const k of keys) x.ack[k] = why; }, keys.length > 1 ? `Bỏ qua ${keys.length} cảnh báo` : 'Bỏ qua cảnh báo'); draw(); };
+    const a1 = e.target.closest('[data-rack1]'); if (a1) return ack([a1.dataset.rack1]);
+    const ag = e.target.closest('[data-rack]'); if (ag) { const g = RC_CAT.find((x) => x.k === ag.dataset.rack); return ack(hsChecks(hsGet(hsId)).filter((x) => x.sev >= 2 && g.re.test(x.key)).map((x) => x.key)); }
+    const ua = e.target.closest('[data-runack]'); if (ua) return hsPatch(hsId, (x) => { delete x.ack[ua.dataset.runack]; }, 'Hiện lại cảnh báo').then(draw);
     const r = e.target.closest('[data-rdoc]'); if (r) { m.remove(); go({ cid: c.id, hs: hsId, doc: r.dataset.rdoc }); }
   });
   draw();
@@ -8710,9 +8761,9 @@ function renderHoso(el, c) {
         ${hs.files.length ? `<details class="dgrp"><summary>Tất cả file (${hs.files.length})</summary>${hs.files.map((f) => `<div class="fline"><span>${esc(f.name)}</span><button class="lnk" data-fprev="${f.id}">👁 Xem</button><button class="lnk" data-fdl="${f.id}">⬇ Tải</button>${!isExcel(f) ? `<button class="lnk" data-aread="${f.id}">AI đọc lại</button>` : ''}<button class="lnk" data-fdel="${f.id}">Xóa</button></div>`).join('')}</details>` : ''}
       </section>
       <section class="hscol mid">
-        ${hs.lines.length && hs.docs.some((d) => !d.del && d.loai !== 'bang_ke') ? (() => { const rc = HSC.reconcile(hs), k = rc.counts; return `<div class="rcbar"><button class="btn pri" id="hsRecon">🔎 Đối chiếu bảng kê ↔ hóa đơn, hợp đồng</button><span><b class="o">${k.ok} khớp</b>${k.lech ? ` · <b class="err">${k.lech} lệch</b>` : ''}${k.thieu ? ` · <b class="wtxt">${k.thieu} thiếu chứng từ</b>` : ''}${k.extra ? ` · <b class="wtxt">${k.extra} chứng từ ngoài bảng kê</b>` : ''}${k.con ? ` · <b class="wtxt">${k.con} hợp đồng cần xem</b>` : ''}</span></div>`; })() : ''}
-        <header><h3>Kiểm tra — tự sinh theo bộ chứng từ này</h3><button class="btn sm" id="hsAiMd" title="AI đối chiếu hóa đơn với mục đích vay và HĐMB (bên mua / bán, hàng hóa, giá trị, điều khoản thanh toán, ngày)">${BUSY.has('aimd:' + hs.id) ? '<span class="spin"></span> AI đang soát…' : '🤖 AI tra soát mục đích & HĐMB'}</button><span class="cnt"><b class="e">${n.err} lỗi</b><b class="w">${n.warn} cần xem</b><b class="o">${n.ok} đạt</b></span></header>
-        ${cs.filter((x) => x.sev >= 1).map((x) => `<div class="ck s${x.sev}"><span class="ic">${SEV[x.sev][0]}</span><div><b>${esc(x.title)}</b>${x.detail ? `<p>${esc(x.detail)}</p>` : ''}${x.ack ? `<p class="ack">Đã bỏ qua: ${esc(x.ack)}</p>` : ''}<div class="act">${fixHtml(x)}${refLinks(x)}${ackBtn(x)}</div></div></div>`).join('') || '<div class="ck s0"><span class="ic">✓</span><div><b>Không thấy lỗi hay điểm cần xem</b></div></div>'}
+        ${rcCard(hs, cs, unread)}
+        <header><h3>Kiểm tra khác</h3><button class="btn sm" id="hsAiMd" title="AI đối chiếu hóa đơn với mục đích vay và HĐMB (bên mua / bán, hàng hóa, giá trị, điều khoản thanh toán, ngày)">${BUSY.has('aimd:' + hs.id) ? '<span class="spin"></span> AI đang soát…' : '🤖 AI tra soát mục đích & HĐMB'}</button><span class="cnt"><b class="e">${cs.filter((x) => x.sev >= 3 && !rcCatOf(x.key)).length} lỗi</b><b class="w">${cs.filter((x) => x.sev === 2 && !rcCatOf(x.key)).length} cần xem</b><b class="o">${n.ok} đạt</b></span></header>
+        ${cs.filter((x) => x.sev >= 1 && !rcCatOf(x.key)).map((x) => `<div class="ck s${x.sev}"><span class="ic">${SEV[x.sev][0]}</span><div><b>${esc(x.title)}</b>${x.detail ? `<p>${esc(x.detail)}</p>` : ''}${x.ack ? `<p class="ack">Đã bỏ qua: ${esc(x.ack)}</p>` : ''}<div class="act">${fixHtml(x)}${refLinks(x)}${ackBtn(x)}</div></div></div>`).join('') || '<div class="ck s0"><span class="ic">✓</span><div><b>Không thấy lỗi hay điểm cần xem</b></div></div>'}
         <details class="okl" ${n.err + n.warn === 0 ? 'open' : ''}><summary>${n.ok} mục đạt — xem chi tiết</summary><ul>${cs.filter((x) => x.sev === 0).map((x) => `<li class="okli"><b>✓</b> ${esc(x.title)}</li>`).join('')}</ul></details>
         <details class="okl" ${hs.lines.length && hs.lines.length <= 12 ? 'open' : ''}><summary>Bảng kê · ${hs.lines.length} dòng</summary>${hs.lines.length ? `<div class="tw"><table class="t"><thead><tr><th>Nhà cung cấp</th><th>HĐMB / PO</th><th>Số HĐ / PO</th><th>Ngày</th><th class="right">Tiền HĐ</th><th class="right">Giải ngân</th><th></th></tr></thead><tbody>${hs.lines.map((l) => `<tr class="${cs.some((x) => x.sev >= 2 && x.refs.includes(l.id)) ? 'bad' : ''}"><td>${esc(l.ncc)}</td><td>${esc(l.so_hdmb)}</td><td><b>${esc(l.so_hd)}</b></td><td>${dd(l.ngay_hd)}</td><td class="num">${money(l.tien_hd)}</td><td class="num">${money(l.tien_gn)}</td><td class="nowrap"><button class="lnk" data-fxline="${l.id}" title="Sửa dòng">✎</button> <button class="lnk" data-ldel2="${l.id}" title="Xóa dòng">✕</button></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4"><b>Tổng · ${hs.lines.length} dòng</b></td><td class="num"><b>${money(BK.sum(hs.lines.map((l) => l.tien_hd)))}</b></td><td class="num"><b>${money(total)}</b></td><td></td></tr></tfoot></table></div>` : '<div class="empty">Thả file Excel bảng kê KH gửi vào hồ sơ</div>'}<button class="lnk" data-fxadd="1">＋ Thêm dòng</button></details>
         <details class="okl"><summary>Lịch sử thay đổi · ${(hs.trail || []).length}</summary><ul class="trail">${(hs.trail || []).slice().reverse().slice(0, 60).map((t) => `<li><small>${new Date(t.at).toLocaleString('vi-VN')} · ${esc(t.by || '')}</small> ${esc(t.what)}</li>`).join('') || '<li class="hist">Chưa có</li>'}</ul><div class="hist">Sửa nhầm: bấm ↶ (Ctrl+Z) để hoàn tác, ↷ (Ctrl+Y) để làm lại.</div></details>
@@ -8757,7 +8808,8 @@ function renderHoso(el, c) {
   $('#hsKunn', el).onchange = (e) => patch((x) => { x.so_kunn = e.target.value.trim(); if (x.so_kunn && !x.ms.so_kunn) x.ms.so_kunn = BK.todayISO(); }, 'Nhập số KUNN');
   $('#hsAiMd', el).onclick = () => hsAiMd(hs.id, c).catch((e) => toast(errMsg(e), 'err', 8000));
   if ($('#hsReadAll', el)) $('#hsReadAll', el).onclick = () => aiReadMany(hs.id, hs.files.filter((f) => !isExcel(f) && !hs.docs.some((d) => d.fileId === f.id)).map((f) => f.id));
-  if ($('#hsRecon', el)) $('#hsRecon', el).onclick = () => openRecon(hs.id, c);
+  $$('[data-rcopen]', el).forEach((b) => { b.onclick = () => { const [tab, f] = b.dataset.rcopen.split('|'); openRecon(hs.id, c, { tab, f }); }; });
+  if ($('[data-rcreadall]', el)) $('[data-rcreadall]', el).onclick = () => aiReadMany(hs.id, hs.files.filter((f) => !isExcel(f) && !hs.docs.some((d) => d.fileId === f.id)).map((f) => f.id));
   $('#hsSoan', el).onclick = () => hsOpenEditor(hs.id).catch((e) => toast(errMsg(e), 'err'));
   $('#hsSoan2', el).onclick = () => hsOpenEditor(hs.id).catch((e) => toast(errMsg(e), 'err'));
   $('#hsLedger', el).onclick = () => hsToLedger(hs.id).catch((e) => toast(errMsg(e), 'err'));
