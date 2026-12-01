@@ -3570,6 +3570,7 @@ async function aiJson(prompt, { thinking = 'low', maxTokens = 32768, timeoutMs =
           lastErr = err.name === 'AbortError' ? new Error('AI không trả lời (quá thời gian chờ)') : err;
           const msg = String(lastErr.message || '');
           if (err instanceof TypeError || /Failed to fetch|NetworkError|has not been used|SERVICE_DISABLED|prohibited|billing/i.test(msg)) continue;
+          if (AI_BUSY(msg)) break;                       // model quá tải / lỗi tạm → thử key khác, rồi model khác
           if (/API lỗi (429|401|403|400)/.test(msg) && /RESOURCE_EXHAUSTED|quota|429|API key|API_KEY|PERMISSION_DENIED|expired|invalid/i.test(msg)) break;
           throw lastErr;
         }
@@ -3577,11 +3578,28 @@ async function aiJson(prompt, { thinking = 'low', maxTokens = 32768, timeoutMs =
     }
     throw lastErr || new Error('Không gọi được AI');
   };
-  try { return await run(aiModel()); } catch (e) {
-    if (aiModel() !== AI_MODEL_FALLBACK && /404/.test(e.message)) { toast(`Model ${aiModel()} không dùng được — chạy tạm ${AI_MODEL_FALLBACK}`); return run(AI_MODEL_FALLBACK); }
-    throw e;
+  // model đang chọn quá tải / hết hạn mức → chờ chút thử lại, rồi tự chuyển model khác (mọi key) cho việc chạy tiếp
+  const chain = [...new Set([aiModel(), AI_MODEL_FALLBACK, ...AI_FALLBACKS])];
+  let last;
+  for (let mi = 0; mi < chain.length; mi++) {
+    const model = chain[mi];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { const r = await run(model); aiJson.model = model; if (mi) aiJson.note = `đã chạy bằng ${model}`; return r; } catch (e) {
+        last = e; const m = String(e.message || '');
+        if (/404|not found|is not supported/i.test(m)) break;
+        if (AI_BUSY(m) && attempt === 0) { await new Promise((ok) => setTimeout(ok, 1500 + mi * 500)); continue; }
+        if (AI_BUSY(m) || /429|RESOURCE_EXHAUSTED|quota/i.test(m)) break;
+        throw e;
+      }
+    }
+    if (chain[mi + 1]) { const t = `Gemini ${model} ${/404|not found/i.test(String(last && last.message)) ? 'không dùng được' : 'đang quá tải / hết hạn mức'} — tự chuyển sang ${chain[mi + 1]}`; if (aiJson.warned !== t) { aiJson.warned = t; toast(t, '', 5000); } }
   }
+  throw last || new Error('Không gọi được AI');
 }
+/** Lỗi tạm thời của Gemini (quá tải, 5xx, hết giờ chờ) — đáng thử key / model khác. */
+const AI_BUSY = (m) => /API lỗi (5\d\d)|UNAVAILABLE|overloaded|high demand|try again later|INTERNAL|DEADLINE|quá thời gian chờ/i.test(m || '');
+/** Model dự phòng khi model đang chọn quá tải: lần lượt các bản flash ổn định, cuối cùng bản lite. */
+const AI_FALLBACKS = ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite'];
 
 const FIELD_HELP = BK.FIELDS.map((f) => `- ${f.k}: ${f.label}`).join('\n');
 function promptMap(sheets) {
@@ -8568,9 +8586,20 @@ async function aiReadMany(hsId, ids) {
   const one = async () => { while (k < n) { const id = ids[k++], fm = (hsGet(hsId).files || []).find((f) => f.id === id);
     try { await aiReadFile(hsId, id, n > 1); } catch (e) { errs.push(`${fm ? fm.name : id}: ${errMsg(e)}`); }
     done++; V.aiProg = { hsId, done, n }; if (V.hs === hsId) renderMain(); } };
-  try { await Promise.all(Array.from({ length: Math.min(3, n) }, one)); } finally { V.aiProg = null; renderMain(); }
-  if (n === 1 && errs.length) toast(`AI đọc ${errs[0]}`, 'err', 9000);
-  else if (n > 1) toast(`AI đã đọc ${n - errs.length}/${n} file${errs.length ? ` — ${errs.length} lỗi: ${errs.slice(0, 2).join('; ')}` : ''}`, errs.length ? 'err' : 'ok', 9000);
+  const failed = [];
+  try {
+    await Promise.all(Array.from({ length: Math.min(3, n) }, one));
+    const again = ids.filter((id, i) => errs.some((x) => x.startsWith(((hsGet(hsId).files || []).find((f) => f.id === id) || {}).name + ':') && AI_BUSY(x)));
+    if (again.length) {
+      toast(`Gemini quá tải — đọc lại ${again.length} file lỗi sau vài giây (tự đổi key / model)…`, '', 6000);
+      await new Promise((ok) => setTimeout(ok, 4000));
+      for (const id of again) { const fm = (hsGet(hsId).files || []).find((f) => f.id === id); const pre = `${fm ? fm.name : id}:`;
+        try { await aiReadFile(hsId, id, true); errs.splice(errs.findIndex((x) => x.startsWith(pre)), 1); } catch (e) { const i = errs.findIndex((x) => x.startsWith(pre)); if (i >= 0) errs[i] = `${pre} ${errMsg(e)}`; failed.push(id); } }
+    }
+  } finally { V.aiProg = null; renderMain(); }
+  const retry = errs.length ? { label: `↻ Đọc lại ${errs.length} file lỗi`, fn: () => aiReadMany(hsId, (hsGet(hsId).files || []).filter((f) => errs.some((x) => x.startsWith(f.name + ':'))).map((f) => f.id)) } : undefined;
+  if (n === 1 && errs.length) toast(`AI đọc ${errs[0]}`, 'err', 12000, retry);
+  else if (n > 1) toast(`AI đã đọc ${n - errs.length}/${n} file${errs.length ? ` — ${errs.length} lỗi: ${errs.slice(0, 2).join('; ')}` : ''}${aiJson.note ? ` · ${aiJson.note}` : ''}`, errs.length ? 'err' : 'ok', 12000, retry);
 }
 async function aiReadFile(hsId, fileId, quiet) {
   const hs = hsGet(hsId); const fm = hs.files.find((f) => f.id === fileId); if (!fm) return;
