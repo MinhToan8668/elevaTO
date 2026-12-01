@@ -78,3 +78,22 @@ export const PDGN_BODY = [
   P('Giám đốc TTKD đồng ý ngày 05/10/2026'),
   TBL(TR(`<w:tc>${LCB(true, 'Đồng ý')}</w:tc>`, `<w:tc>${LCB(false, 'Không đồng ý')}</w:tc>`)),
 ].join('');
+
+/** PDF tối giản nhiều trang (chữ ASCII, Helvetica) — giả lập file hóa đơn PDF KH gửi. pages: mảng các trang, mỗi trang là mảng dòng chữ. */
+export function simplePdf(pages) {
+  const objs = [], add = (s) => { objs.push(s); return objs.length; };
+  const cat = add(''), pgs = add(''), font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const kids = pages.map((lines) => {
+    const esc = (t) => String(t).replace(/[\\()]/g, (c) => '\\' + c);
+    const body = `BT /F1 12 Tf 50 780 Td 16 TL ${lines.map((t) => `(${esc(t)}) Tj T*`).join(' ')} ET`;
+    const cs = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+    return add(`<< /Type /Page /Parent ${pgs} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${cs} 0 R >>`);
+  });
+  objs[cat - 1] = `<< /Type /Catalog /Pages ${pgs} 0 R >>`;
+  objs[pgs - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
+  let out = '%PDF-1.4\n'; const off = [];
+  objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const x = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${off.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R >>\nstartxref\n${x}\n%%EOF`;
+  return Buffer.from(out, 'latin1');
+}

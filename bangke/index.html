@@ -310,8 +310,12 @@ a.logo{color:#fff;text-decoration:none}
 .rcdh{flex-wrap:nowrap}.rcdh .pill{flex:none}.rcdh b{font-size:13.5px}.rcdh .m{flex:none;font-size:12px}.rcdh .btn{flex:none;padding:3px 8px}
 .rcbarv{height:8px;border-radius:99px;background:var(--line2);overflow:hidden}.rcbarv i{display:block;height:100%;background:var(--ok)}.rcbarv i.x{background:var(--err)}
 .rcll{display:flex;flex-direction:column;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px}.rcli{display:grid;grid-template-columns:1fr auto 120px;gap:8px;padding:5px 8px;border:0;border-bottom:1px solid var(--line2);background:transparent;font:inherit;font-size:12px;text-align:left;cursor:pointer;color:inherit}.rcli:hover{background:var(--blue-bg)}.rcli .num{text-align:right}
-.rcpv{display:flex;flex-direction:column;gap:8px;min-width:0}.rcpv>.bar{align-items:center;gap:6px}.rcpvb{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card);height:calc(100vh - 300px);overflow:auto}
-.pvmeta{font-size:12.5px;margin-bottom:6px}.pvt{max-height:none}.pvt table{font-size:12px}.pvt td,.pvt th{white-space:nowrap;padding:4px 7px;max-width:280px;overflow:hidden;text-overflow:ellipsis}.pvt td:first-child,.pvt th:first-child{position:sticky;left:0;background:#fff;z-index:1;color:var(--ink3)}.pvt tr.pvrow td:first-child{background:#fff6d6}.pvt tr.pvrow td{background:#fff6d6;font-weight:600}.pvt td.pvx{background:#f4c7c0!important;color:#C0392B;outline:2px solid #C0392B;outline-offset:-2px}.pvt td.pvk{outline:2px solid #005BAA;outline-offset:-2px}.pvgap td{text-align:center;color:var(--ink3)}
+.rcpv{display:flex;flex-direction:column;gap:8px;min-width:0}.rcmd.pvon{grid-template-columns:1fr}.pvbar{flex-wrap:nowrap;gap:6px}.pvbar b{white-space:nowrap}.pvdiff{display:flex;gap:4px;flex-wrap:wrap;min-width:0;overflow:hidden;max-height:44px}
+.pvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;height:calc(100vh - 250px)}.pvcol{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}.pvsec{flex:1;display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:14px;background:var(--pop,#fff);padding:8px 10px}.pvsec h4{margin:0 0 6px;font-size:13px;color:var(--navy)}
+.pvbody{flex:1;overflow:auto;min-height:0}.pvright{border:1px solid var(--line);border-radius:14px;background:var(--pop,#fff);padding:8px 10px}.pvpdfb{background:#eef0f2;border-radius:10px;padding:6px}
+.pdfpg{position:relative;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.15);background:#fff}.pdfpg canvas{display:block}.pdfhl{position:absolute;border-radius:3px;pointer-events:auto}.pdfhl.x{background:rgba(192,57,43,.22);outline:2px solid #C0392B}.pdfhl.k{background:rgba(0,91,170,.12);outline:2px solid #005BAA}
+.pvkv th{width:90px;text-align:left;color:var(--ink2);font-weight:500}.pvkv tr.pvxrow td{background:#f4c7c0;color:#C0392B;font-weight:700}.rcpv>.bar{align-items:center;gap:6px}.rcpvb{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card);height:calc(100vh - 300px);overflow:auto}
+.pvmeta{font-size:12.5px;margin-bottom:6px}.pvt{max-height:none}.pvt table{font-size:12px}.pvt td,.pvt th{white-space:nowrap;padding:4px 7px;max-width:280px;overflow:hidden;text-overflow:ellipsis}.pvt td:first-child{color:var(--ink3)}.pvt tr.pvrow td{background:#fff6d6;font-weight:600}.pvt td.pvx{background:#f4c7c0!important;color:#C0392B;outline:2px solid #C0392B;outline-offset:-2px}.pvt td.pvk{outline:2px solid #005BAA;outline-offset:-2px}.pvgap td{text-align:center;color:var(--ink3)}
 .pvpdf{width:100%;height:calc(100vh - 350px);border:0;border-radius:10px}.pvimg{max-width:100%}.pvxml{max-width:620px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.pvxh{text-align:center;font-weight:700;color:#C0392B;margin-bottom:8px}.pvxml th{width:170px;text-align:left;color:var(--ink2);font-weight:500}.pvxml tr.pvxrow td{background:#f4c7c0;color:#C0392B;font-weight:700}.pvxml tr.pvkrow td{box-shadow:inset 0 0 0 2px #005BAA}
 .pvlg{font-size:11.5px;color:var(--ink2);display:flex;align-items:center;gap:4px}.pvlg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-left:6px}.pvlx{background:#f4c7c0;outline:1.5px solid #C0392B}.pvlk{outline:1.5px solid #005BAA}.pvlr{background:#fff6d6}.pvwrap{padding:4px}
 .rcsure{padding:8px 12px;border-radius:12px;background:#eef5fb;border:1px solid #cfe0f2;font-size:12.5px;margin-bottom:8px}.rcdh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.rccmp td .rce{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rccmp tr.zh td.zi{color:#B5791A}.rccmp tr.zh td:nth-child(2),.rccmp tr.zh td:nth-child(3){color:var(--ink2)}
@@ -8439,6 +8443,67 @@ let hsQ = Promise.resolve();
 function hsPatchQ(id, fn, label) { const r = hsQ.then(() => hsPatch(id, fn, label)); hsQ = r.catch(() => {}); return r; }
 const isExcel = (f) => /\.(xlsx?|xlsm|csv)$/i.test(f.name);
 /** Xem nhanh file Excel: các sheet có dữ liệu, bỏ hàng / cột trống. */
+// ── đọc PDF trong trình duyệt (pdf.js 3.11.174, Apache-2.0): bản đóng gói nhúng sẵn, bản dev tải từ cdnjs ──
+let PDFJS_P = null;
+function pdfLib() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (PDFJS_P) return PDFJS_P;
+  PDFJS_P = new Promise((ok, no) => {
+    const emb = document.getElementById('pdfjs-lib'), wk = document.getElementById('pdfjs-worker');
+    const sc = document.createElement('script');
+    sc.src = emb ? URL.createObjectURL(new Blob([emb.textContent], { type: 'text/javascript' })) : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = () => { if (!window.pdfjsLib) return no(new Error('Không nạp được bộ đọc PDF')); window.pdfjsLib.GlobalWorkerOptions.workerSrc = wk ? URL.createObjectURL(new Blob([wk.textContent], { type: 'text/javascript' })) : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); };
+    sc.onerror = () => { PDFJS_P = null; no(new Error('Không tải được bộ đọc PDF (mạng chặn)')); };
+    document.head.appendChild(sc);
+  });
+  return PDFJS_P;
+}
+async function pdfOpen(fileId) { const f = await pvFile(fileId); if (!f) return null; if (!f.pdf) f.pdf = (async () => (await pdfLib()).getDocument({ data: new Uint8Array(await f.blob.arrayBuffer()) }).promise)(); return f.pdf; }
+async function pdfItems(fileId, n) { const f = await pvFile(fileId), doc = await pdfOpen(fileId); f.txt = f.txt || {}; if (!f.txt[n]) f.txt[n] = (await doc.getPage(n)).getTextContent().then((t) => t.items.filter((x) => x.str && x.str.trim())); return f.txt[n]; }
+const pdfNorm = (t) => String(t ?? '').replace(/[\s.,]/g, '').toLowerCase();
+/** Ô chữ PDF có chứa giá trị cần tìm: số hóa đơn (cụm số đứng riêng, bỏ số 0 đầu), số tiền / MST (bỏ phân cách), chữ. */
+function pdfHit(str, v, isNo) {
+  const t = String(v ?? '').trim(); if (!t) return false;
+  if (isNo && /^\d{1,9}$/.test(t)) { const n = t.replace(/^0+/, ''); return n.length >= 2 && (String(str).match(/\d+/g) || []).some((x) => x.replace(/^0+/, '') === n); }
+  const a = pdfNorm(str), b = pdfNorm(t); return b.length >= 4 && a.includes(b);
+}
+/** Trang PDF chứa hóa đơn: bắt buộc có số hóa đơn, cộng điểm nếu có số tiền / MST. Trả { fileId, page, score }. */
+async function pdfLocate(hs, d, prefer) {
+  const no = HSC.splitSo(d.f.so).no || d.f.so, amt = d.f.tien ? String(Math.round(+d.f.tien)) : '', mst = String(d.f.mst_ban || '').replace(/\D/g, '');
+  const files = (hs.files || []).filter((f) => /\.pdf$/i.test(f.name) || /pdf/.test(f.type || ''));
+  const order = prefer ? [files.find((f) => f.id === prefer), ...files.filter((f) => f.id !== prefer)].filter(Boolean) : files;
+  let best = null;
+  for (const f of order) {
+    let doc; try { doc = await pdfOpen(f.id); } catch (e) { throw e; } if (!doc) continue;
+    for (let n = 1; n <= Math.min(doc.numPages, 400); n++) {
+      const it = await pdfItems(f.id, n), has = (v, isNo) => v && it.some((x) => pdfHit(x.str, v, isNo));
+      if (!has(no, true)) continue;
+      const sc = 3 + (has(amt) ? 2 : 0) + (mst && has(mst) ? 1 : 0);
+      if (!best || sc > best.score) best = { fileId: f.id, page: n, score: sc, name: f.name, pages: doc.numPages };
+      if (sc >= 5) return best;
+    }
+  }
+  return best && best.score >= 4 ? best : null;
+}
+/** Vẽ một trang PDF vừa khung, khoanh ô chữ trùng giá trị cần xem (đỏ = lệch, xanh = cần đối chiếu). */
+async function pdfRender(box, fileId, n, marks = []) {
+  const doc = await pdfOpen(fileId), page = await doc.getPage(n), lib = await pdfLib();
+  const w = Math.max(320, box.clientWidth - 4), vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: w / vp0.width });
+  const ratio = window.devicePixelRatio || 1, cv = document.createElement('canvas');
+  cv.width = vp.width * ratio; cv.height = vp.height * ratio; cv.style.width = vp.width + 'px'; cv.style.height = vp.height + 'px';
+  const wrap = document.createElement('div'); wrap.className = 'pdfpg'; wrap.style.width = vp.width + 'px'; wrap.style.height = vp.height + 'px'; wrap.appendChild(cv);
+  box.innerHTML = ''; box.appendChild(wrap);
+  await page.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : null }).promise;
+  let first = null;
+  for (const it of await pdfItems(fileId, n)) {
+    const m = marks.find((x) => x.t === 'x' && pdfHit(it.str, x.v, x.n)) || marks.find((x) => pdfHit(it.str, x.v, x.n)); if (!m) continue;
+    const tx = lib.Util.transform(vp.transform, it.transform), h = Math.hypot(tx[2], tx[3]), bx = document.createElement('div');
+    bx.className = 'pdfhl ' + (m.t === 'x' ? 'x' : 'k'); bx.title = m.l || '';
+    Object.assign(bx.style, { left: tx[4] - 2 + 'px', top: tx[5] - h - 2 + 'px', width: it.width * vp.scale + 4 + 'px', height: h + 5 + 'px' });
+    wrap.appendChild(bx); if (!first || m.t === 'x') first = first && first.classList.contains('x') ? first : bx;
+  }
+  return first;
+}
 // ── xem trước đúng chỗ: dòng Excel / trang PDF / hóa đơn XML, tô sáng ô cần xem ──
 const PV_CACHE = new Map();
 async function pvFile(fileId) { if (!PV_CACHE.has(fileId)) PV_CACHE.set(fileId, S.store.getFile(fileId).then((r) => (r ? { blob: r.blob, type: r.type } : null))); return PV_CACHE.get(fileId); }
@@ -8836,32 +8901,56 @@ function openRecon(hsId, c, init = {}) {
         ${cons.map((x) => { const sk = CST[x.st][1], over = x.gt != null && x.sumHd > x.gt + 1, nm = (x.doc && x.doc.f.ben_ban) || (x.lines[0] && x.lines[0].ncc) || '';
           return `<tr class="rc-${sk} ${x.key === st.csel ? 'cur' : ''}" data-csel="${esc(x.key)}"><td class="rcs"><span class="rcdot"></span>${CST[x.st][0]}${x.issues.length ? ` <span class="rcw ${x.st === 'lech' ? 'err' : ''}" title="${esc(x.issues.join('\n'))}">⚠${x.issues.length}</span>` : ''}</td><td class="rc-so_hdmb" title="${esc(x.so)}"><b>${esc(shortHd(x.so))}</b></td><td class="rc-ncc" title="${esc(nm)}">${esc(shortNcc(nm))}</td><td>${x.doc ? esc(x.doc.f.hieu_luc_den || '') : ''}</td><td class="num">${x.gt != null ? money(x.gt) : ''}</td><td class="num ${over ? 'rcx' : ''}">${money(x.sumHd)}</td><td class="num">${x.lines.length}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">Bảng kê chưa ghi số hợp đồng, chưa có file hợp đồng</td></tr>'}
         </tbody></table></div><aside class="rcd">${conDetail()}</aside></div>`;
-    const PVT = { bk: 'Bảng kê', hd: 'Hóa đơn', hdong: 'Hợp đồng' };
-    const pvPane = () => { const tabs = cur.d ? ['hd'] : ['bk', 'hd', 'hdong']; if (!tabs.includes(st.pvTab)) st.pvTab = tabs.includes(st.pvTab0) ? st.pvTab0 : cur.d ? 'hd' : cur.r.doc ? 'hd' : 'bk';
-      return `<div class="rcpv"><div class="bar"><b>🔍 ${cur.d ? `Hóa đơn ${esc(cur.d.f.so)}` : `Dòng #${cur.r.i + 1} · HĐ ${esc(cur.r.line.so_hd || '?')}`}</b>${tabs.map((t) => `<button class="chip ${st.pvTab === t ? 'on' : ''}" data-pvt="${t}">${PVT[t]}</button>`).join('')}<span style="flex:1"></span><span class="pvlg"><i class="pvlx"></i>ô lệch <i class="pvlk"></i>ô cần đối chiếu <i class="pvlr"></i>dòng của hóa đơn</span><button class="btn sm" data-rpv="1">← Danh sách</button></div><div id="rcPvBody" class="rcpvb"><div class="hist">Đang mở…</div></div></div>`; };
+    const pvPane = () => {
+      const r = cur.r, l = r ? r.line : null, d = cur.d || (r && r.doc), sk = r ? stKey(r) : 'ngoai';
+      const head = r ? `<span class="pill rcp-${sk}">${STL[sk]}</span><b>#${r.i + 1} · HĐ ${esc(l.so_hd || '?')}</b><span class="pvdiff">${r.diffs.map((x) => `<span class="rcbadge err">${esc(HSC.DIFF_L[x.f])}: ${esc(x.bk)} ≠ ${esc(x.ct)}</span>`).join(' ') || (r.st === 'thieu' ? '<span class="rcbadge">chưa có hóa đơn</span>' : '<span class="rcbadge">khớp</span>')}</span>` : `<span class="pill" style="background:#f1edf7;color:#6B4FA3">Ngoài bảng kê</span><b>HĐ ${esc(cur.d.f.so)}</b>`;
+      const right = st.pvR || 'pdf';
+      return `<div class="rcpv"><div class="bar pvbar">${head}<span style="flex:1"></span><button class="ib" data-rnav="-1" title="Dòng trước (↑)">↑</button><button class="ib" data-rnav="1" title="Dòng sau (↓)">↓</button><button class="btn sm" data-rnext="1" title="Lỗi tiếp (N)">Lỗi tiếp ›</button>${r && r.st !== 'ok' && !ack[akey(r)] ? `<button class="btn sm" data-raccq="${esc(akey(r))}">✓ Chấp nhận…</button>` : ''}<button class="btn sm pri" data-rpv="1" title="P">← Danh sách</button></div>
+        <div class="pvgrid"><div class="pvcol">${r ? `<section class="pvsec"><h4>📋 Bảng kê KH gửi</h4><div id="pvBk" class="pvbody"><div class="hist">Đang mở…</div></div></section>` : ''}
+            <section class="pvsec"><h4>🧾 Hóa đơn${d ? ` · ${d.src === 'xml' ? 'XML' : d.src === 'excel' ? 'danh sách Excel' : 'file đã đọc'}` : ''}</h4><div id="pvHd" class="pvbody"><div class="hist">Đang mở…</div></div></section></div>
+          <div class="pvcol pvright"><div class="bar"><button class="chip ${right === 'pdf' ? 'on' : ''}" data-pvr="pdf">📄 Bản hóa đơn (PDF)</button>${r && l.so_hdmb ? `<button class="chip ${right === 'hdong' ? 'on' : ''}" data-pvr="hdong">📑 Hợp đồng</button>` : ''}<span class="pvlg"><i class="pvlx"></i>lệch <i class="pvlk"></i>cần đối chiếu</span></div><div id="pvR" class="pvbody pvpdfb"><div class="hist">Đang tìm trang…</div></div></div></div></div>`;
+    };
     st.pvFill = async () => {
-      const box = $('#rcPvBody', m); if (!box || !cur) return; const key = `${cur.id}|${st.pvTab}|${hs.updatedAt}`; box.dataset.k = key;
-      let html = '';
+      if (!cur) return; const key = `${cur.id}|${st.pvR}|${hs.updatedAt}`; st.pvKey = key; const live = () => st.pvKey === key;
+      const put = (id, html) => { const b = $('#' + id, m); if (b && live()) { b.innerHTML = html; pvFocus(b); } return b; };
+      const r = cur.r, l = r ? r.line : null, d = cur.d || (r && r.doc);
+      const xBk = r ? r.diffs.map((x) => ({ v: x.bk.replace(/^GN /, ''), t: 'x', l: `${HSC.DIFF_L[x.f]}: bảng kê ${x.bk}, chứng từ ${x.ct}` })) : [];
+      const xCt = r ? r.diffs.map((x) => ({ v: x.ct.replace(/^giá trị /, ''), t: 'x', l: `${HSC.DIFF_L[x.f]}: chứng từ ${x.ct}, bảng kê ${x.bk}` })) : [];
+      const keyBk = l ? [l.so_hd, l.tien_hd].filter((v) => v != null && v !== '').map((v) => ({ v, t: 'k', l: 'cần đối chiếu' })) : [];
+      const keyCt = d ? [d.f.so, d.f.tien, d.f.mst_ban].filter(Boolean).map((v) => ({ v, t: 'k', l: 'cần đối chiếu' })) : [];
       try {
-        if (cur.d) html = await pvDoc(hs, cur.d, [{ v: cur.d.f.so, t: 'k', l: 'Số hóa đơn' }, { v: cur.d.f.tien, t: 'k', l: 'Tiền' }]);
-        else {
-          const r = cur.r, l = r.line, d = r.doc, lab = (f) => (HSC.DIFF_L[f] || f);
-          const xs = st.pvTab === 'bk' ? r.diffs.map((x) => ({ v: x.bk.replace(/^GN /, ''), t: 'x', l: `${lab(x.f)} bảng kê ghi ${x.bk}, chứng từ ${x.ct}` })) : r.diffs.map((x) => ({ v: x.ct.replace(/^giá trị /, ''), t: 'x', l: `${lab(x.f)} chứng từ ghi ${x.ct}, bảng kê ${x.bk}` }));
-          const keys = st.pvTab === 'bk' ? [l.so_hd, l.tien_hd, lval(l, 'ngay_hd')] : d ? [d.f.so, d.f.tien, d.f.ngay] : [];
-          const marks = [...xs, ...keys.filter((v) => v != null && v !== '').map((v) => ({ v, t: 'k', l: 'cần đối chiếu' }))];
-          if (st.pvTab === 'bk') { const bk = hs.docs.find((x) => x.loai === 'bang_ke' && !x.del); html = bk ? await pvExcel(bk.fileId, { sheet: bk.f.sheet, row: l.row ? +l.row : 0, find: [l.so_hd, l.tien_hd].filter((v) => v != null && v !== ''), marks }) : '<div class="empty">Bảng kê nhập tay — không có file Excel</div>'; }
-          else if (st.pvTab === 'hd') { html = d ? await pvDoc(hs, d, marks, Object.fromEntries([...r.diffs.map((x) => [x.f === 'so' ? 'so' : x.f === 'ncc' ? 'ben_ban' : x.f === 'mst' ? 'mst_ban' : x.f, 'x']), ['so', r.diffs.some((x) => x.f === 'so') ? 'x' : 'k']])) : `<div class="empty">Dòng này chưa có hóa đơn ghép được${r.near ? ` — có HĐ ${esc(r.near.f.so)} của NCC khác` : ''}. Xem gợi ý bên phải hoặc yêu cầu KH bổ sung.</div>`; }
-          else { const c0 = rc.contracts.find((x) => x.lines.includes(l)); html = !l.so_hdmb ? '<div class="empty">Dòng bảng kê không ghi số hợp đồng</div>' : c0 && c0.doc ? await pvDoc(hs, c0.doc, [{ v: c0.doc.f.so, t: 'k', l: 'Số hợp đồng' }, ...(c0.issues.length ? [] : [])]) + (c0.issues.length ? `<div class="rcws">${c0.issues.map((t) => `<div>⚠ ${esc(t)}</div>`).join('')}</div>` : '') : `<div class="empty">Chưa có file hợp đồng ${esc(l.so_hdmb)} trong hồ sơ</div>`; }
+        if (r) { const bk = hs.docs.find((x) => x.loai === 'bang_ke' && !x.del); put('pvBk', bk ? await pvExcel(bk.fileId, { sheet: bk.f.sheet, row: l.row ? +l.row : 0, find: [l.so_hd, l.tien_hd].filter((v) => v != null && v !== ''), marks: [...xBk, ...keyBk] }) : '<div class="empty">Bảng kê nhập tay — không có file Excel</div>'); }
+        const fmD = d ? (hs.files || []).find((f) => f.id === d.fileId) || {} : {}, dIsPdf = /\.pdf$/i.test(fmD.name || '') || /pdf/.test(fmD.type || '');
+        put('pvHd', !d ? `<div class="empty">Dòng này chưa ghép được hóa đơn${r && r.near ? ` — có HĐ ${esc(r.near.f.so)} của NCC khác` : ''}. Xem gợi ý trong danh sách (chọn dòng) hoặc yêu cầu KH bổ sung.</div>` : dIsPdf ? `<div class="hist">Hóa đơn đọc từ <b>${esc(fmD.name)}</b>${d.trang ? `, trang ${esc(d.trang)}` : ''} — xem bên phải.</div><table class="t pvkv">${[['so', 'Số'], ['ky_hieu', 'Ký hiệu'], ['ngay', 'Ngày'], ['ben_ban', 'Bên bán'], ['mst_ban', 'MST'], ['tien', 'Tổng tiền']].map(([k, lb]) => `<tr class="${r && r.diffs.some((x) => (x.f === k || (x.f === 'ncc' && k === 'ben_ban') || (x.f === 'mst' && k === 'mst_ban'))) ? 'pvxrow' : ''}"><th>${lb}</th><td>${esc(k === 'tien' && d.f.tien ? money(+d.f.tien) : d.f[k] || '—')}</td></tr>`).join('')}</table>` : await pvDoc(hs, d, [...xCt, ...keyCt], Object.fromEntries((r ? r.diffs : []).map((x) => [x.f === 'ncc' ? 'ben_ban' : x.f === 'mst' ? 'mst_ban' : x.f, 'x']))));
+        const R = $('#pvR', m); if (!R || !live()) return;
+        if ((st.pvR || 'pdf') === 'hdong') {
+          const c0 = rc.contracts.find((x) => x.lines.includes(l)), cd = c0 && c0.doc;
+          if (!cd) { R.innerHTML = `<div class="empty">Chưa có file hợp đồng ${esc(l.so_hdmb)} trong hồ sơ</div>`; return; }
+          const fmC = (hs.files || []).find((f) => f.id === cd.fileId) || {};
+          if (/\.pdf$/i.test(fmC.name || '')) { const pg = parseInt(cd.trang, 10) || 1; R.innerHTML = `<div class="pvmeta">${esc(fmC.name)} · trang ${pg}</div><div class="pvcv"></div>`; const fx = await pdfRender($('.pvcv', R), cd.fileId, pg, [{ v: cd.f.so, t: 'k' }, { v: cd.f.tien, t: 'k' }]); if (fx) fx.scrollIntoView({ block: 'center' }); }
+          else R.innerHTML = await pvDoc(hs, cd, [{ v: cd.f.so, t: 'k', l: 'Số hợp đồng' }]) + (c0.issues.length ? `<div class="rcws">${c0.issues.map((t) => `<div>⚠ ${esc(t)}</div>`).join('')}</div>` : '');
+          pvFocus(R); return;
         }
-      } catch (e) { html = `<div class="empty">Không mở được: ${esc(errMsg(e))}</div>`; }
-      if (box.dataset.k === key && box.isConnected) { box.innerHTML = html; pvFocus(box); }
+        if (!d) { R.innerHTML = '<div class="empty">Chưa có hóa đơn để tìm trong PDF</div>'; return; }
+        if (!(hs.files || []).some((f) => /\.pdf$/i.test(f.name) || /pdf/.test(f.type || ''))) { R.innerHTML = '<div class="empty">Hồ sơ chưa có file PDF hóa đơn — thả file PDF KH gửi vào hồ sơ để xem bản hóa đơn bên cạnh.</div>'; return; }
+        R.innerHTML = `<div class="hist">Đang tìm hóa đơn ${esc(d.f.so)} trong file PDF…</div>`;
+        let loc = dIsPdf && d.trang ? { fileId: d.fileId, page: parseInt(d.trang, 10) || 1, name: fmD.name } : null;
+        try { if (!loc || !(await pdfItems(loc.fileId, loc.page)).some((x) => pdfHit(x.str, HSC.splitSo(d.f.so).no || d.f.so, true))) loc = (await pdfLocate(hs, d, dIsPdf ? d.fileId : null)) || loc; }
+        catch (e) { if (!live()) return; R.innerHTML = dIsPdf ? await pvDoc(hs, d, xCt) : `<div class="empty">${esc(errMsg(e))}</div>`; return; }
+        if (!live()) return;
+        if (!loc) { R.innerHTML = `<div class="empty">Không thấy hóa đơn số ${esc(d.f.so)} trong các file PDF của hồ sơ.</div>`; return; }
+        R.innerHTML = `<div class="pvmeta">${esc(loc.name || '')} · <b>trang ${loc.page}</b>${loc.pages ? `/${loc.pages}` : ''} · khoanh: số HĐ, tổng tiền, MST${xCt.length ? ' · <b class="err">đỏ = chỗ lệch với bảng kê</b>' : ''}</div><div class="pvcv"></div>`;
+        const pdfMarks = [...(r ? r.diffs.filter((x) => x.f === 'tien' || x.f === 'so' || x.f === 'mst').map((x) => ({ v: x.f === 'tien' ? String(Math.round(num0(x.ct.replace(/[^\d]/g, '')))) : x.ct, t: 'x', n: x.f === 'so', l: `${HSC.DIFF_L[x.f]}: chứng từ ${x.ct}, bảng kê ${x.bk}` })) : []), { v: HSC.splitSo(d.f.so).no || d.f.so, t: 'k', l: 'Số hóa đơn', n: true }, ...(d.f.tien ? [{ v: String(Math.round(+d.f.tien)), t: 'k', l: 'Tổng tiền' }] : []), ...(d.f.mst_ban ? [{ v: String(d.f.mst_ban).replace(/\D/g, ''), t: 'k', l: 'MST bên bán' }] : [])];
+        const fx = await pdfRender($('.pvcv', R), loc.fileId, loc.page, pdfMarks);
+        if (fx && live()) { const cvb = R; cvb.scrollTop = Math.max(0, fx.offsetTop - cvb.clientHeight / 3); }
+      } catch (e) { const R = $('#pvR', m); if (R && live()) R.innerHTML = `<div class="empty">Không mở được: ${esc(errMsg(e))}</div>`; }
     };
     const hdView = () => `${sure.length ? `<div class="rcsure">💡 <b>${sure.length}</b> dòng thiếu chứng từ có đúng một hóa đơn ngoài bảng kê <b>cùng tiền, cùng NCC, cùng ngày</b> (chỉ khác số hóa đơn — bảng kê có thể ghi số khác số hóa đơn). <button class="btn sm pri" data-rsure="1">Ghép cả ${sure.length}</button> <span class="hist">ghép xong vẫn hiện lệch “số hóa đơn” để xem lại; bỏ ghép từng dòng được</span></div>` : ''}<div class="bar rcfbar">${chip('', 'Tất cả', rc.rows.length)}${chipC('ok', 'Khớp', `${k.ok}/${rc.rows.length}`, 'ok')}${chipC('lech', 'Lệch', k.lech, 'lech')}${chipC('thieu', 'Thiếu chứng từ', k.thieu, 'thieu')}${chipC('ngoai', 'Ngoài bảng kê', k.extra, 'ngoai')}${k.trung ? chip('trung', 'Trùng dòng', k.trung) : ''}${rc.rows.some((r) => other(r.line.id).length) ? chip('cb', '⚠ Cảnh báo khác', rc.rows.filter((r) => other(r.line.id).length).length) : ''}
         <details class="rchelp"><summary>ⓘ Màu &amp; cách xử lý</summary><div class="rclegend">${['ok', 'lech', 'thieu', 'acc', 'ngoai'].map((x) => `<span class="rc-${x}"><i></i><b>${RC_ST[x].l}</b> — ${RC_ST[x].todo}</span>`).join('')}<span><i class="rcxi"></i><b>Ô đỏ</b> — trường lệch: bên trái giá trị bảng kê, “→” giá trị chứng từ (tiền: số chênh). Chọn dòng để so từng trường bên phải; <b>🔍 Xem chứng từ</b> (phím P) mở đúng dòng / trang của bảng kê, hóa đơn, hợp đồng.</span></div></details></div>
-      <div class="rcmd">${st.pv && cur ? pvPane() : ''}<div class="tw rctw" ${st.pv && cur ? 'hidden' : ''}><table class="t rct"><thead><tr><th>#</th><th>Trạng thái</th><th>Nhà cung cấp</th><th>Số HĐ</th><th>Ngày</th><th class="right">Tiền HĐ</th><th>Số HĐ mua bán</th></tr></thead><tbody>
+      <div class="rcmd ${st.pv && cur ? 'pvon' : ''}">${st.pv && cur ? pvPane() : ''}<div class="tw rctw" ${st.pv && cur ? 'hidden' : ''}><table class="t rct"><thead><tr><th>#</th><th>Trạng thái</th><th>Nhà cung cấp</th><th>Số HĐ</th><th>Ngày</th><th class="right">Tiền HĐ</th><th>Số HĐ mua bán</th></tr></thead><tbody>
         ${items.map(listRow).join('') || '<tr><td colspan="7" class="empty">Không có dòng</td></tr>'}</tbody>
         <tfoot><tr><td></td><td colspan="2">${items.length} dòng${st.f === 'ngoai' ? '' : ` · tiền chứng từ ghép được ${money(BK.sum(items.filter((x) => x.r && x.r.doc).map((x) => num0(x.r.doc.f.tien))))}`}</td><td></td><td></td><td class="num"><b>${money(BK.sum(items.map((x) => (x.r ? x.r.line.tien_hd || 0 : num0(x.d.f.tien)))))}</b></td><td></td></tr></tfoot></table></div>
-        <aside class="rcd">${detail()}</aside></div>`;
+        <aside class="rcd" ${st.pv && cur ? 'hidden' : ''}>${detail()}</aside></div>`;
     const keepL = ($('.rctw', m) || {}).scrollTop || 0, keepD = ($('.rcd', m) || {}).scrollTop || 0, keepTab = st.lastTab === st.tab + '|' + st.f; st.lastTab = st.tab + '|' + st.f;
     queueMicrotask(() => { const a = $('.rctw', m), b = $('.rcd', m); if (keepTab && a) a.scrollTop = keepL; if (keepTab && b && st.keepD) b.scrollTop = keepD; st.keepD = false; });
     $('#rcBody', m).innerHTML = `<div class="mh"><h2>🔎 Đối chiếu bảng kê ↔ hóa đơn, hợp đồng</h2><button class="x" data-close aria-label="Đóng">&times;</button></div><div class="mb">
@@ -8940,7 +9029,8 @@ function openRecon(hsId, c, init = {}) {
     const sl = e.target.closest('[data-rsel]'); if (sl) { if (st.sel === sl.dataset.rsel) return; st.sel = sl.dataset.rsel; return draw(); }
     const nv = e.target.closest('[data-rnav]'); if (nv) return move(+nv.dataset.rnav);
     if (e.target.closest('[data-rpv]')) { st.pv = !st.pv; return draw(); }
-    const pt = e.target.closest('[data-pvt]'); if (pt) { st.pvTab = st.pvTab0 = pt.dataset.pvt; return draw(); }
+    const pr = e.target.closest('[data-pvr]'); if (pr) { st.pvR = pr.dataset.pvr; return draw(); }
+    const aq = e.target.closest('[data-raccq]'); if (aq) { const why = (prompt('Lý do cho qua dòng này (lưu vào hồ sơ):') || '').trim(); if (!why) return; return hsPatch(hsId, (x) => { x.ack = { ...(x.ack || {}), [aq.dataset.raccq]: why }; }, 'Chấp nhận dòng đối chiếu').then(() => nextProb(1)); }
     const pa = e.target.closest('[data-pvall]'); if (pa) { pvFile(pa.dataset.pvall).then(async (f) => { if (f) { const b = $('#rcPvBody', m); if (b) b.innerHTML = `<div class="pvx xlv">${await excelHtml(f.blob)}</div>`; } }); return; }
     if (e.target.closest('[data-rnext]')) return nextProb(1);
     const aw = e.target.closest('[data-raccw]'); if (aw) { const why = ($('#rcWhy', m).value || '').trim(); if (!why) { toast('Ghi lý do cho qua', 'err'); return $('#rcWhy', m).focus(); } return hsPatch(hsId, (x) => { x.ack = { ...(x.ack || {}), [aw.dataset.raccw]: why }; }, 'Chấp nhận dòng đối chiếu').then(() => nextProb(1)); }
