@@ -219,6 +219,11 @@ không đăng nhập, không máy chủ, không cần mạng (trừ khi dùng AI
 - Đọc thẳng không cần AI: **XML hóa đơn điện tử** (chuẩn TCT) và **Excel xuất từ công cụ einvoice** (danh sách hóa đơn — lấy tổng
   tiền đã gồm VAT; danh sách hợp đồng). PDF / ảnh: AI đọc 3 file cùng lúc, nút **🤖 Đọc tất cả**.
 
+- **🔍 Xem chứng từ** (phím P) ở màn đối chiếu: hai cột cạnh nhau — trái là dòng của file Excel bảng kê KH gửi và dòng hóa đơn
+  (Excel danh sách / XML), phải là **trang PDF hóa đơn** tool tự tìm theo số hóa đơn (+ tổng tiền, MST) trong các file PDF của
+  hồ sơ; ô / chữ lệch khoanh đỏ, chỗ cần đối chiếu khoanh xanh; nút Hợp đồng mở đúng trang / dòng hợp đồng. Bộ đọc PDF
+  (pdf.js 3.11.174, Apache-2.0) nhúng sẵn trong file đóng gói, chạy không cần mạng.
+
 ## Thu nợ & lịch sử quá hạn
 - KUNN quá đáo hạn mà KH đã trả: ở khung chi tiết KUNN (tab Theo dõi KUNN) bấm **✓ Đã trả đúng hạn** (quên đánh dấu — không
   tính quá hạn) hoặc chọn ngày trả thực tế rồi **✓ KH đã trả hết ngày này**. Nhiều KUNN cùng lúc: nút **✓ Đánh dấu đã thu nợ**

@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, extname, normalize } from 'node:path';
 import { execSync, execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { XLSX, JSZip, DOCX, bangKeVay, toXlsx, docx, KUNN_BODY, PDGN_BODY } from '../load.js';
+import { XLSX, JSZip, DOCX, bangKeVay, toXlsx, docx, KUNN_BODY, PDGN_BODY, simplePdf } from '../load.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SHOTS = process.env.E2E_SHOTS || '';
@@ -43,6 +43,8 @@ async function newPage() {
   const page = await ctx.newPage();
   const vendor = await readFile(join(ROOT, 'vendor/xlsx-js-style.bundle.js')), zipLib = await readFile(join(ROOT, 'vendor/jszip.min.js'));
   await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ body: /jszip/.test(r.request().url()) ? zipLib : vendor, contentType: 'text/javascript' }));
+  const pdfjsLib = await readFile(join(ROOT, 'vendor/pdf.min.js')), pdfjsWk = await readFile(join(ROOT, 'vendor/pdf.worker.min.js'));
+  await page.route('https://cdnjs.cloudflare.com/**', (r) => r.fulfill({ body: /worker/.test(r.request().url()) ? pdfjsWk : pdfjsLib, contentType: 'text/javascript' }));
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
   page.on('pageerror', (e) => { throw e; });
   page.on('dialog', (d) => d.accept());
@@ -699,7 +701,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     ['ĐIỆN LỰC MẪU', '', 'PA0001', '13/11/2026', 303166541, 303166541, 303166541],
   ] }) }));
   const fp = join(dir, 'scan.pdf');
-  await writeFile(fp, '%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF');
+  await writeFile(fp, simplePdf([['HOA DON GIA TRI GIA TANG', 'Ky hieu: 1C26TAA   So (No): 830', 'Ngay 04/11/2026', 'Tong cong tien thanh toan: 1.116.900.000'], ['THONG BAO TIEN DIEN PA0001', 'So tien: 303.166.541'], ['UY NHIEM CHI'], ['CIC']]));
   const { ctx, page } = await newPage();
   await page.addInitScript(() => { localStorage.setItem('finlens_ai_settings_v1', JSON.stringify({ keys: [{ key: 'AIzaTEST-KEY-1234567890', on: true }], model: 'gemini-3.6-flash', active: 0 })); window.showOpenFilePicker = undefined; });
   let sent = null;
@@ -772,10 +774,10 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     await row.filter({ hasText: 'Lệch' }).waitFor();
     // xem chứng từ đúng chỗ: tab Bảng kê mở đúng dòng của file Excel, tô vàng
     await md.locator('[data-rpv]').first().click();
-    await md.locator('[data-pvt="bk"]').click();
-    await md.locator('.rcpvb tr.pvrow', { hasText: '830' }).waitFor();
-    await md.locator('[data-pvt="hd"]').click();
-    await md.locator('.rcpvb', { hasText: 'scan.pdf' }).waitFor();
+    await md.locator('#pvBk tr.pvrow', { hasText: '830' }).waitFor();
+    await md.locator('#pvR .pdfpg canvas').waitFor();
+    assert.ok(await md.locator('#pvR .pdfhl').count() >= 2, 'khoanh số HĐ & tổng tiền trên trang PDF');
+    assert.match(await md.locator('#pvR').innerText(), /scan\.pdf · trang 1/);
     await md.locator('.rcpv [data-rpv]').click();
     await md.locator('.rct tr[data-rsel]', { hasText: '830' }).waitFor();
     await page.keyboard.press('ArrowDown');
