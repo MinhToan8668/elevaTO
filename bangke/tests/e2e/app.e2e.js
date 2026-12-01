@@ -786,6 +786,11 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await rm.locator('.rct', { hasText: '01/2026/HĐMB' }).filter({ hasText: 'không dòng bảng kê nào dùng hợp đồng này' }).waitFor();
   const [dlr] = await Promise.all([page.waitForEvent('download'), rm.locator('#rcX').click()]);
   assert.match(dlr.suggestedFilename(), /^DOI_CHIEU_.*\.xlsx$/);
+  { const wbx = XLSX.read(await readFile(await dlr.path()), { cellStyles: true });
+    assert.deepEqual(wbx.SheetNames, ['Tom tat', 'Hoa don', 'Hop dong']);
+    const sh = wbx.Sheets['Hoa don'], cells = Object.entries(sh).filter(([k]) => /^B\d+$/.test(k)).map(([, v]) => v.v);
+    assert.ok(cells.includes('Khớp') && cells.includes('Ngoài bảng kê'), cells.join('|'));
+    assert.match(JSON.stringify(wbx.Sheets['Tom tat']), /Yêu cầu KH bổ sung/); }
   if (SHOTS) { await rm.locator('[data-rt="hd"]').click(); await shot(page, '10-doi-chieu'); }
   await rm.locator('[data-close]').first().click();
   void nAi0;
