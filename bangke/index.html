@@ -2388,7 +2388,7 @@ const DOCX = (() => {
     const by = new Map();
     for (const x of ct) { const k = (x.ben || '').trim(); if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
     const doc = (x) => { const so = String(x.so || '').trim(); const ng = x.ngay ? ` ngày ${x.ngay}` : ''; if (!so) return ''; return /^po\b|^\d{8,}$/i.test(so) ? `đơn đặt hàng ${/^po/i.test(so) ? so : 'PO ' + so}${ng}` : `hóa đơn số ${so}${ng}`; };
-    const many = (xs) => {   // > 3 hóa đơn: “22 hóa đơn số 785–806 (ngày 20/11/2026 – 25/11/2026)”
+    const many = (xs) => {   // > 3 hóa đơn: “22 hóa đơn số 1501–1522 (ngày 02/03/2026 – 09/03/2026)”
       const ys = xs.filter((x) => String(x.so || '').trim() && !/^po\b|^\d{8,}$/i.test(String(x.so).trim()));
       if (ys.length <= 3 || ys.length !== xs.filter((x) => String(x.so || '').trim()).length) return null;
       const nums = [...new Set(ys.map((x) => String(x.so).trim()))], allNum = nums.every((x) => /^\d+$/.test(x));

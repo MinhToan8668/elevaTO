@@ -282,27 +282,27 @@ test('bảng “Tên chủ tài khoản | Số tài khoản | Mở tại Ngân h
 test('PDGN — bảng hạn mức có dòng Bảo lãnh: học thành trường, thu nợ / số dư BL trống ghi 0, khả dụng = hạn mức − tổng số dư (vay + L/C + BL)', () => {
   const body = [P('PHÊ DUYỆT KIÊM ĐỀ NGHỊ THỰC HIỆN GIẢI NGÂN'),
     TBL(TR('Hình thức cấp tín dụng', '', 'Hạn mức được cấp', 'Số dư hiện hữu', 'Thanh toán LC /Thu nợ', 'Hạn mức khả dụng (trđ)'),
-      TR('Cấp tín dụng theo Hạn mức', 'Cho vay', '300,000', '227,960', '0', '40,138'), TR('', 'Bảo lãnh', '300,000', '0', '0', '40,138'),
-      TR('', 'L/C (*)', '300,000', '31,901', '0', '40,138'), TR('Tổng cộng', '', '300,000', '259,862', '0', '40,138'))];
+      TR('Cấp tín dụng theo Hạn mức', 'Cho vay', '500,000', '400,000', '0', '50,000'), TR('', 'Bảo lãnh', '500,000', '0', '0', '50,000'),
+      TR('', 'L/C (*)', '500,000', '50,000', '0', '50,000'), TR('Tổng cộng', '', '500,000', '450,000', '0', '50,000'))];
   const r = DOCX.learn(DOCX.parse(docXml(body)));
-  assert.deepEqual([r.values.hm_bl, r.values.sd_bl, r.values.kd_bl], ['300,000', '0', '40,138']);
-  const c = DOCX.calc({ hm_tong: '300,000', sd_vay: '227,960', sd_lc: '31,901' }, { ct: [], tth: [] });
-  assert.deepEqual([c.tn_vay, c.tn_lc, c.tn_bl, c.sd_bl, c.hm_bl, c.sd_tong, c.kd_tong, c.kd_vay, c.kd_bl, c.kd_lc], ['0', '0', '0', '0', '300,000', '259,861', '40,139', '40,139', '40,139', '40,139']);
-  assert.equal(DOCX.calc({ hm_tong: '300,000', sd_vay: '1', tn_vay: '5' }, { ct: [], tth: [] }).tn_vay, undefined, 'đã nhập thu nợ → giữ');
+  assert.deepEqual([r.values.hm_bl, r.values.sd_bl, r.values.kd_bl], ['500,000', '0', '50,000']);
+  const c = DOCX.calc({ hm_tong: '500,000', sd_vay: '400,000', sd_lc: '50,000' }, { ct: [], tth: [] });
+  assert.deepEqual([c.tn_vay, c.tn_lc, c.tn_bl, c.sd_bl, c.hm_bl, c.sd_tong, c.kd_tong, c.kd_vay, c.kd_bl, c.kd_lc], ['0', '0', '0', '0', '500,000', '450,000', '50,000', '50,000', '50,000', '50,000']);
+  assert.equal(DOCX.calc({ hm_tong: '500,000', sd_vay: '1', tn_vay: '5' }, { ct: [], tth: [] }).tn_vay, undefined, 'đã nhập thu nợ → giữ');
 });
 
 test('PDGN — diễn giải chứng từ: NCC nhiều hóa đơn gộp dải số + khoảng ngày', () => {
-  const ct = [...Array(22)].map((_, i) => ({ ben: 'CÔNG TY TNHH CƠ KHÍ MẪU', hd: 'HĐMB 01/2024', so: String(785 + i), ngay: i < 10 ? '20/11/2026' : '25/11/2026', gn: '1' }))
+  const ct = [...Array(22)].map((_, i) => ({ ben: 'CÔNG TY TNHH CƠ KHÍ MẪU', hd: 'HĐMB 01/2024', so: String(1501 + i), ngay: i < 10 ? '20/11/2026' : '25/11/2026', gn: '1' }))
     .concat([{ ben: 'CÔNG TY B', so: '12', ngay: '01/11/2026', gn: '1' }]);
   const t = DOCX.calc({}, { ct, tth: [] }).dien_giai_ct;
-  assert.match(t, /NCC CÔNG TY TNHH CƠ KHÍ MẪU, hợp đồng HĐMB 01\/2024, 22 hóa đơn số 785–806 \(ngày 20\/11\/2026 – 25\/11\/2026\)/);
+  assert.match(t, /NCC CÔNG TY TNHH CƠ KHÍ MẪU, hợp đồng HĐMB 01\/2024, 22 hóa đơn số 1501–1522 \(ngày 20\/11\/2026 – 25\/11\/2026\)/);
   assert.match(t, /NCC CÔNG TY B, hóa đơn số 12 ngày 01\/11\/2026/);
   assert.ok(t.length < 260, t);
 });
 
 test('PDGN — mẫu đã học từ trước còn dòng Bảo lãnh chữ số cũ → mở là đổi thành trường, ô đã là {{…}} giữ nguyên', () => {
   const body = [TBL(TR('Hình thức cấp tín dụng', '', 'Hạn mức được cấp', 'Số dư hiện hữu', 'Thanh toán LC /Thu nợ', 'Hạn mức khả dụng (trđ)'),
-    TR('Cấp tín dụng theo Hạn mức', 'Cho vay', '{{hm_vay}}', '{{sd_vay}}', '{{tn_vay}}', '{{kd_vay}}'), TR('', 'Bảo lãnh', '300,000', '0', '0', '40,138'),
+    TR('Cấp tín dụng theo Hạn mức', 'Cho vay', '{{hm_vay}}', '{{sd_vay}}', '{{tn_vay}}', '{{kd_vay}}'), TR('', 'Bảo lãnh', '500,000', '0', '0', '50,000'),
     TR('', 'L/C (*)', '{{hm_lc}}', '{{sd_lc}}', '{{tn_lc}}', '{{kd_lc}}'))];
   const doc = DOCX.parse(docXml(body));
   assert.equal(DOCX.learnCltfAll(doc), 4);
@@ -313,8 +313,8 @@ test('PDGN — mẫu đã học từ trước còn dòng Bảo lãnh chữ số 
 
 test('PDGN — diễn giải: số trùng đếm một lần, giữ số 0 đầu, không rút gọn kiểu “đầu … cuối”', () => {
   const mk = (so) => ({ ben: 'CÔNG TY A', so, ngay: '20/11/2026', gn: '1' });
-  const t = DOCX.calc({}, { ct: ['0785', '0786', '0786', '0787', '0900', '0901'].map(mk), tth: [] }).dien_giai_ct;
-  assert.match(t, /5 hóa đơn số 0785–0787, 0900–0901 \(ngày 20\/11\/2026\)/);
+  const t = DOCX.calc({}, { ct: ['0201', '0202', '0202', '0203', '0310', '0311'].map(mk), tth: [] }).dien_giai_ct;
+  assert.match(t, /5 hóa đơn số 0201–0203, 0310–0311 \(ngày 20\/11\/2026\)/);
   const t2 = DOCX.calc({}, { ct: ['1', '5', '9', '13', '17', '21', '25', '29'].map(mk), tth: [] }).dien_giai_ct;
   assert.match(t2, /8 hóa đơn số 1, 5, 9, 13, 17, 21, 25, 29/);
 });
