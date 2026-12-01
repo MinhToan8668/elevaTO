@@ -710,7 +710,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     if (/Tra soát bộ chứng từ giải ngân/.test(body)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ tom_tat: 'Hóa đơn 830 mua hạt nhựa đúng mục đích.', issues: [{ muc_do: 'dat', van_de: 'Hóa đơn 830 đúng mục đích vay', chi_tiet: '', so_chung_tu: '830' }, { muc_do: 'can_xem', van_de: 'Chưa có HĐMB để đối chiếu điều khoản thanh toán', chi_tiet: 'Bổ sung HĐMB', so_chung_tu: '' }] }) }] }, finishReason: 'STOP' }] }) });
     sent = JSON.parse(body);
     const docs = { docs: [
-      { loai: 'hoa_don', trang: '1', conf: 0.95, f: { so: '830', ngay: '04/11/2026', ben_ban: 'Công ty TNHH Hóa Dầu Mẫu', mst_mua: '0303640880', tien: '1116900000' } },
+      { loai: 'hoa_don', trang: '1', conf: 0.95, f: { so: '830', ngay: '04/11/2026', ben_ban: 'Công ty TNHH Hóa Dầu Mẫu', ben_mua: 'Công ty Cổ phần An Bình Thử Nghiệm Mẫu', mst_mua: '0303640880', tien: '1116900000' } },
       { loai: 'tien_dien', trang: '2', conf: 0.9, f: { so: 'PA0001', ngay: '13/11/2026', ben_ban: 'Điện lực Mẫu', tien: '303166541', tk_nhan: '118000048033', ngan_hang: 'VietinBank' } },
       { loai: 'unc', trang: '3', conf: 0.9, f: { ngay: '25/11/2026', ben_ban: 'Điện lực Mẫu', tien: '303166541', tk_nhan: '0351000998999', ngan_hang: 'VCB' } },
       { loai: 'cic', trang: '4', conf: 0.5, f: { ngay: '24/11/2026', nhom_no: '1' } }] };
@@ -1175,9 +1175,13 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await page.click('[data-ctab="hoso"]');
   await page.locator('.hsrow').first().click();
   // soạn KUNN & PDGN → lưu: hồ sơ lấy lãi suất / số ngày vay theo văn bản
+  // hồ sơ công ty lỡ lưu tên KH = tên gọn đặt trong tool → khi soạn phải lấy tên đầy đủ
+  await page.evaluate(async () => { const B = window.BKAPP, c = B.cust(B.S.cid); await B.S.store.putCustomer({ ...c, hs: { ...(c.hs || {}), ten_kh: c.name } }); });
   await page.click('#hsSoan');
   await page.locator('[data-v="lai_suat"]').waitFor({ state: 'attached' });
   await page.evaluate(() => document.querySelectorAll('details.hg').forEach((d) => { d.open = true; }));
+  // tên KH đầy đủ: lấy tên bên mua trên hóa đơn (cùng MST), không lấy tên gọn đặt trong tool
+  assert.equal(await page.inputValue('[data-v="ten_kh"]'), 'CÔNG TY CỔ PHẦN AN BÌNH THỬ NGHIỆM MẪU');
   // bên thụ hưởng: số TK / ngân hàng tự điền từ chứng từ AI đã đọc (bảng kê không có TK), khung trái dạng thẻ
   assert.ok(await page.locator('.lcard').count() >= 2, 'danh sách dạng thẻ');
   if (SHOTS) { await page.evaluate(() => { document.getElementById('toast').innerHTML = ''; document.querySelector('.lcards').scrollIntoView({ block: 'start' }); }); await shot(page, '10d-soan-side'); }
