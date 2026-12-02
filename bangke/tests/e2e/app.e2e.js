@@ -856,6 +856,21 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
     await page.locator('.fline', { hasText: nm }).waitFor({ state: 'detached' });
   }
   assert.doesNotMatch(await page.locator('.rcard').innerText(), /ngoài bảng kê/);
+  // ủy nhiệm chi dạng Excel: đọc thẳng là UNC (không thành bảng kê), bắt số tiền bằng chữ ≠ bằng số
+  { const fu = join(rdir, 'UNC_mau.xlsx');
+    await writeFile(fu, toXlsx({ UNC: [['ỦY NHIỆM CHI (PAYMENT ORDER)'], ['THÔNG TIN TÀI KHOẢN GHI NỢ (DEBIT ACCOUNT INFORMATION)', '', '', 'THÔNG TIN CHUYỂN TIỀN (TRANSFER INFORMATION)'],
+      ['Tên bên trả tiền (Payer Name)', 'CTCP AN BÌNH THỬ', '', 'Số tiền bằng số (Amount in figures)', 1116900000],
+      ['Số tài khoản (Account Number)', '880000111', '', 'Số tiền bằng chữ (Amount in words)', 'Một tỷ một trăm mười sáu triệu chín trăm nghìn không trăm linh năm đồng'],
+      ['THÔNG TIN TÀI KHOẢN GHI CÓ (CREDIT ACCOUNT INFORMATION)', '', '', 'Nội dung chuyển tiền (Details of payment)'],
+      ['Tên bên thụ hưởng (Ben Name)', 'CÔNG TY TNHH HÓA DẦU MẪU', '', 'TT TIEN HANG HD 830'], ['Số tài khoản (Account Number)', '1140000999']] }));
+    const nLines = await page.evaluate(() => window.BKAPP.S.store.hosoOf(window.BKAPP.S.cid)[0].lines.length);
+    await page.setInputFiles('#dzAdd input', fu);
+    await page.locator('.rcard .rccat', { hasText: 'UNC / số tiền bằng chữ' }).waitFor();
+    assert.equal(await page.evaluate(() => window.BKAPP.S.store.hosoOf(window.BKAPP.S.cid)[0].lines.length), nLines, 'UNC không thay bảng kê');
+    assert.ok(await page.evaluate(() => window.BKAPP.S.store.hosoOf(window.BKAPP.S.cid)[0].docs.some((d) => d.loai === 'unc' && d.f.tien === '1116900000' && /linh năm đồng/.test(d.f.tien_chu))));
+    await page.locator('details.dgrp', { hasText: 'Tất cả file' }).evaluate((e) => { e.open = true; });
+    await page.locator('.fline', { hasText: 'UNC_mau.xlsx' }).locator('[data-fdel]').click();
+    await page.locator('.fline', { hasText: 'UNC_mau.xlsx' }).waitFor({ state: 'detached' }); }
   // TestKey: nạp file HTML công cụ TestKey cũ (bảng key GIẢ) → xem trước, thử tính → dùng → ô TestKey của hồ sơ tự tính
   const fakeT = { day: Object.fromEntries([...Array(31)].map((_, i) => [i + 1, 10 + i])), mon: Object.fromEntries([...Array(12)].map((_, i) => [i + 1, 200 + i])), cur: { VND: 5 },
     dig: Object.fromEntries('ABCDEFGHIKMN'.split('').flatMap((ch, p) => [...Array(10)].map((_, d) => [ch + d, d ? p * 10 + d : 0]))) };
