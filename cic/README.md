@@ -1,6 +1,6 @@
 # AI CIC Analyzer v8.1 — Diễn biến tín dụng theo thời gian
 
-File chạy độc lập: `cic/AI_CIC_Analyzer_v8.1.html` (mở trực tiếp trong trình duyệt, không cần server).
+File chạy độc lập: `cic/AI_CIC_Analyzer_v8.2.html` (mở trực tiếp trong trình duyệt, không cần server).
 Toàn bộ tính năng của bản 4.1 (1 KH · Nhóm KH · Theo thời kỳ · Lịch sử · Quản lý dữ liệu) giữ nguyên;
 bản 5.0 thêm chế độ thứ tư **Diễn biến**.
 
@@ -343,3 +343,10 @@ nhận). Nút "Thư mục chung" ghi "Đồng bộ · N tệp lỗi". Sửa thê
 ## Lưu ý dữ liệu
 Dữ liệu CIC là dữ liệu khách hàng — **không commit** tệp JSON xuất ra vào repo này (repo công khai).
 File mẫu để thử được gửi riêng ngoài repo.
+
+## v8.2 — Tìm khách hàng ở 1 KH · Nhóm KH · Theo thời kỳ
+- Mỗi tab có một ô tìm (Ctrl/Cmd + K): gõ tên không dấu, MST hoặc mã CIC; tìm trong mọi khách hàng của kho, hiện số bản tra, ngày tra mới nhất, nhóm đang theo dõi.
+- 1 KH: chọn là mở bản tra mới nhất của công ty đó.
+- Nhóm KH: công ty đã trong danh sách → "Tới" (cuộn và đánh dấu) / "Chi tiết"; công ty ngoài danh sách → "Thêm vào nhóm" (bản tra mới nhất kèm R20 cùng kỳ) / "Xem".
+- Theo thời kỳ: chọn là dựng các kỳ của công ty từ mọi bản tra thật trong kho.
+- Ô tìm ẩn khi kho chưa có S10A; không tìm thấy thì báo rõ để dán S10A.

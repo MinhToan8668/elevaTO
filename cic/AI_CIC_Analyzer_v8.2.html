@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CIC Analyzer v8.1 — VIB Wholesale Banking</title>
+<title>CIC Analyzer v8.2 — VIB Wholesale Banking</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
@@ -1229,6 +1229,25 @@ body.tl-printing .tl-grid2>*{margin-bottom:.8rem}
   setTimeout(check,800);setTimeout(check,2500);
 })();
 </script>
+<style>
+/* ô tìm khách hàng */
+.cic-srch{position:relative;margin:.6rem 0 .3rem;z-index:30}
+#cicSrch_single{box-sizing:border-box;width:calc(100% - 4rem);max-width:1376px;margin:.7rem auto .1rem}
+.cic-srch-in{display:flex;align-items:center;gap:.45rem;padding:.35rem .6rem;border:1px solid var(--bd);border-radius:8px;background:var(--sf)}
+.cic-srch-in:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px rgba(42,120,214,.15)}
+.cic-srch-in svg{width:15px;height:15px;fill:none;stroke:var(--tx3);stroke-width:2;flex-shrink:0}
+.cic-srch-in input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:.78rem;color:var(--tx);min-width:0}
+.cic-srch-in kbd{font-size:.6rem;color:var(--tx3);border:1px solid var(--bd);border-radius:4px;padding:0 .3rem;font-family:inherit}
+.cic-srch-res{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--sf);border:1px solid var(--bd);border-radius:8px;box-shadow:0 8px 24px rgba(11,26,51,.12);max-height:420px;overflow:auto}
+.cic-srch-it{display:flex;align-items:center;gap:.6rem;padding:.45rem .65rem;cursor:pointer;border-top:1px solid var(--bd);font-size:.76rem}
+.cic-srch-it:first-child{border-top:0}.cic-srch-it.on,.cic-srch-it:hover{background:var(--bg)}
+.cic-srch-it .t{flex:1;min-width:0}.cic-srch-it .t b{color:var(--tx)}
+.cic-srch-it .tag{margin-left:.4rem;font-size:.6rem;font-weight:600;color:var(--ac);border:1px solid var(--bd);border-radius:999px;padding:0 .35rem}
+.cic-srch-it .a{display:flex;gap:.3rem}.cic-srch-it .a .btn{padding:.15rem .5rem;font-size:.66rem}
+.cic-srch-none{padding:.6rem .7rem;font-size:.74rem;color:var(--tx3)}
+.cic-hl{outline:2px solid var(--ac)!important;outline-offset:2px;transition:outline-color .3s}
+@media print{.cic-srch{display:none!important}}
+</style>
 </head>
 <body>
 <script>/* ?datamgr=1 (hoặc __CIC_PARAMS__.datamgr do srcdoc tiêm): bật chế độ chỉ hiện modal Quản lý dữ liệu. */
@@ -7473,7 +7492,7 @@ function doMergeGroup(){
 // Đọc một tệp JSON đặt ngoài (schema 7 khoá: active · id · title · type · content · latestVersion ·
 // downloadUrl). Bản nào thấp hơn latestVersion thì bị CHẶN; còn lại chỉ hiện thông báo đóng được.
 // Mất mạng hoặc tệp lỗi → KHÔNG chặn (fail-open), vì khoá người dùng vì sự cố mạng là tệ hơn.
-const APP_VERSION='8.1';
+const APP_VERSION='8.2';
 const ANNOUNCEMENT_URL='https://gist.githubusercontent.com/iamnga/3a875fab979de7f9f35a46523618fdf4/raw/cic-announcement.json';
 const DOWNLOAD_URL='https://vibonline.sharepoint.com/sites/WB-DS/Shared%20Documents/1.%20Product%20Development/6.%20WB%20Tools/AI%20CIC%20Analyzer';
 // So phiên bản theo TỪNG SỐ. Bản v3.1 so bằng chuỗi nên '3.1' < '10' cho kết quả SAI — đến phiên bản 10
@@ -8428,7 +8447,7 @@ function _syncPrimaryBtn(m){
    (khác với Lịch sử: cùng MST chỉ giữ bản mới nhất). "Nhóm theo dõi" chỉ là danh sách MST cố định →
    diễn biến của nhóm dựng thẳng từ kho, không cần người dùng sắp xếp hay dán lại gì.
    ═══════════════════════════════════════════════════════════════════════════════════════ */
-const TL_VER='8.1';
+const TL_VER='8.2';
 // ─────────── 1. KHO BẢN TRA THEO THỜI GIAN (IndexedDB riêng, dự phòng localStorage) ───────────
 const _TL_DB='cic_timeline_db',_TL_STORE='snapshots',_TL_LS='cic_tl_snaps_v1';
 let _TL_CACHE=[],_TL_IDX=new Map(),_tlDBP=null,_TL_USE_LS=false,_TL_LOI='';
@@ -11712,6 +11731,59 @@ function cicChartPick(ci){const M=tlModelCache;if(!M||!M.cols[ci])return;const c
 (function(){const _rp=tlsRenderPane;tlsRenderPane=function(){_rp();try{const L=TLS.stat&&TLS.stat.legacy;const el=document.getElementById('tlsProg');if(L&&L.length&&el&&!document.getElementById('tlsLegacy'))el.insertAdjacentHTML('afterend','<div id="tlsLegacy" class="tl-mini" style="margin-top:.35rem;color:var(--st-warn-tx)">⚠ Máy chưa cập nhật bản mới: <b>'+L.map(_dmEsc).join(', ')+'</b> — tệp của các máy này chỉ được quét khi bấm "Đồng bộ ngay" (tối đa 1 lần/ngày tự động). Cài bản mới cho các máy đó để đồng bộ nhanh.</div>');}catch(e){}};})();
 // xem 1 công ty: trục thời gian tới tháng mới nhất trong kho → các tháng còn thiếu hiện ô trống để bấm chọn / dán bản tra
 (function(){const _bm=tlBuildModel;tlBuildModel=function(opt){try{if(TL.scope&&TL.scope.kind==='co'&&!TL.to&&!(opt&&opt.to)){let mx='';_TL_CACHE.forEach(s=>{if(s.S10A){const b=_tlB(s);if(b>mx)mx=b;}});if(mx)opt=Object.assign({},opt||{},{to:mx});}}catch(e){}return _bm(opt);};})();
+
+</script>
+<script>
+
+/* ═══════════ v8.2 — TÌM KHÁCH HÀNG Ở 1 KH · NHÓM KH · THEO THỜI KỲ ═══════════
+   Một ô tìm chung (tên không dấu / MST / mã CIC) trên mỗi tab, tìm trong mọi khách hàng của kho.
+   1 KH → mở bản tra mới nhất · Nhóm KH → tới công ty trong danh sách đang mở (hoặc thêm vào nhóm) · Theo thời kỳ → dựng các kỳ của công ty. */
+function _srchIndex(){const by=new Map();
+  _TL_CACHE.forEach(s=>{if(!s.S10A)return;const o=by.get(s.mst)||{mst:s.mst,name:'',cic:'',n:0,last:null};o.n++;if(!o.last||s.ts>o.last.ts){o.last=s;o.name=(s.S10A.customer&&s.S10A.customer.name)||s.name||o.name;o.cic=String((s.S10A.customer&&s.S10A.customer.cicCode)||'').trim();}by.set(s.mst,o);});
+  return [...by.values()];}
+function _srchFind(q,tab){q=String(q||'').trim();if(!q)return [];const nq=_mgNorm(q).replace(/\s+/g,' ').trim();const dq=q.replace(/\D/g,'');
+  const open=new Set(tab==='group'?(companies||[]).map(c=>_coMst(c)):[]);
+  const L=_srchIndex().map(o=>{const nm=_mgNorm(_nameNoOld(o.name)).replace(/\s+/g,' '),sh=_mgNorm(shortName(o.name)).replace(/\s+/g,' ');let sc=0;
+    if(dq.length>=3&&(o.mst.startsWith(dq)||o.cic.startsWith(dq)))sc=100;else if(dq.length>=3&&(o.mst.includes(dq)||o.cic.includes(dq)))sc=80;
+    else if(nq&&(sh.startsWith(nq)||nm.startsWith(nq)))sc=70;else if(nq&&(sh.includes(nq)||nm.includes(nq)))sc=50;
+    else if(nq){const w=nq.split(' ').filter(Boolean);if(w.length>1&&w.every(x=>nm.includes(x)))sc=40;}
+    if(sc&&open.has(o.mst))sc+=200;return Object.assign({},o,{sc,inOpen:open.has(o.mst)});}).filter(o=>o.sc).sort((a,b)=>b.sc-a.sc||b.last.ts-a.last.ts);
+  return L.slice(0,10);}
+const _SRCH_HINT={single:'Tìm khách hàng (tên không dấu, MST, mã CIC) để mở ở 1 KH',group:'Tìm công ty trong danh sách đang mở hoặc trong kho để thêm vào nhóm',period:'Tìm khách hàng để dựng Theo thời kỳ từ mọi bản tra trong kho'};
+function _srchBox(tab){const id='cicSrch_'+tab;let b=document.getElementById(id);if(b)return b;b=document.createElement('div');b.id=id;b.className='cic-srch';
+  b.innerHTML='<div class="cic-srch-in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" autocomplete="off" placeholder="'+_SRCH_HINT[tab]+'" oninput="_srchRun(\''+tab+'\')" onkeydown="_srchKey(event,\''+tab+'\')" onfocus="_srchRun(\''+tab+'\')"><kbd>Ctrl K</kbd></div><div class="cic-srch-res"></div>';
+  return b;}
+function _srchPlace(){try{const P=[['single','#singleUI #statusA','lnkSingle','after'],['group','#groupUI #grpResult','lnkGroup','before'],['period','#periodUI #perResult','lnkPeriod','before']];
+  P.forEach(([tab,sel,lnk,where])=>{const a=document.querySelector(sel);if(!a)return;const b=_srchBox(tab);const l=document.getElementById(lnk);
+    if(l&&l.parentNode){if(b.nextSibling!==l)l.parentNode.insertBefore(b,l);}else if(!b.parentNode){if(where==='before')a.parentNode.insertBefore(b,a);else a.insertAdjacentElement('afterend',b);}
+    b.style.display=_TL_CACHE.some(s=>s.S10A)?'':'none';});}catch(e){console.warn('Ô tìm:',e&&e.message);}}
+function _srchRun(tab){const b=document.getElementById('cicSrch_'+tab);if(!b)return;const q=b.querySelector('input').value;const res=b.querySelector('.cic-srch-res');const L=_srchFind(q,tab);b._L=L;b._sel=0;
+  if(!q.trim()){res.innerHTML='';res.style.display='none';return;}
+  if(!L.length){res.innerHTML='<div class="cic-srch-none">Không tìm thấy "'+_dmEsc(q)+'" trong kho ('+_srchIndex().length+' khách hàng). Chưa tra thì dán S10A ở "Dán dữ liệu".</div>';res.style.display='';return;}
+  const cur=tab==='single'?_normMstCic(((S10A&&S10A.customer)||(R20&&R20.customer)||{}).taxCode):tab==='period'?(_kyMstHoSo&&_kyMstHoSo()):'';
+  res.innerHTML=L.map((o,i)=>{const gs=_tlGroupsOfMst(o.mst).map(g=>g.name);
+    const acts=tab==='group'?(o.inOpen?'<button class="btn btn-o" onclick="_srchPick(\'group\','+i+',\'go\')">Tới</button><button class="btn btn-o" onclick="_srchPick(\'group\','+i+',\'detail\')">Chi tiết</button>':'<button class="btn btn-p" onclick="_srchPick(\'group\','+i+',\'add\')">Thêm vào nhóm</button><button class="btn btn-o" onclick="_srchPick(\'group\','+i+',\'detail\')">Xem</button>'):'';
+    return '<div class="cic-srch-it'+(i===0?' on':'')+'" data-i="'+i+'" onmousedown="if(event.target.tagName!==\'BUTTON\'){event.preventDefault();_srchPick(\''+tab+'\','+i+')}"><div class="t"><b>'+_dmEsc(shortName(_nameNoOld(o.name)).substring(0,60))+'</b>'+(o.mst===cur?'<span class="tag">đang mở</span>':'')+(o.inOpen?'<span class="tag">trong danh sách</span>':'')
+      +'<div class="tl-mini">MST '+o.mst+(o.cic?' · CIC '+_dmEsc(o.cic):'')+' · '+o.n+' bản tra · mới nhất '+_tlDayLbl(o.last.day)+(gs.length?' · nhóm '+_dmEsc(gs.slice(0,2).join(', ')):'')+'</div></div>'+(acts?'<div class="a">'+acts+'</div>':'')+'</div>';}).join('');res.style.display='';}
+function _srchKey(ev,tab){const b=document.getElementById('cicSrch_'+tab);if(!b||!b._L)return;const its=b.querySelectorAll('.cic-srch-it');
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();b._sel=Math.max(0,Math.min(its.length-1,(b._sel||0)+(ev.key==='ArrowDown'?1:-1)));its.forEach((x,i)=>x.classList.toggle('on',i===b._sel));}
+  else if(ev.key==='Enter'){ev.preventDefault();if(b._L.length)_srchPick(tab,b._sel||0);}
+  else if(ev.key==='Escape'){b.querySelector('input').value='';_srchRun(tab);b.querySelector('input').blur();}}
+function _srchClose(tab){const b=document.getElementById('cicSrch_'+tab);if(!b)return;b.querySelector('input').value='';const r=b.querySelector('.cic-srch-res');r.innerHTML='';r.style.display='none';}
+function _srchPick(tab,i,act){const b=document.getElementById('cicSrch_'+tab);const o=b&&b._L&&b._L[i];if(!o)return;_srchClose(tab);
+  if(tab==='single'){cicOpenSingleLatest(o.mst);return;}
+  if(tab==='period'){cicBuildPeriodsFromKho(o.mst);return;}
+  // Nhóm KH
+  const co=(companies||[]).find(c=>_coMst(c)===o.mst);
+  if(act==='detail'){if(co)grpDrillCoId(co.id);else cicOpenSingleLatest(o.mst);return;}
+  if(!co||act==='add'){const s=_tlWithOwnR20(o.last);_pushCompany(s.S10A,s.R20);renderChips();updateGrpHero();if(document.getElementById('grpResult')&&document.getElementById('grpResult').innerHTML)analyzeGroup();saveState();toast('Nhóm KH: thêm '+shortName(o.name).substring(0,36)+' · bản tra '+_tlDayLbl(o.last.day));}
+  const ix=(companies||[]).findIndex(c=>_coMst(c)===o.mst);const ch=document.querySelectorAll('#coChips .co-chip')[ix];
+  if(ch){ch.scrollIntoView({behavior:'smooth',block:'center'});ch.classList.add('cic-hl');setTimeout(()=>ch.classList.remove('cic-hl'),2400);}
+  else{const n=_dmEsc(shortName(o.name)).slice(0,24);const el=[...document.querySelectorAll('#grpResult td, #grpResult .cname, #grpResult span')].find(x=>x.textContent.includes(shortName(o.name).slice(0,24)));if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const row=el.closest('tr')||el;row.classList.add('cic-hl');setTimeout(()=>row.classList.remove('cic-hl'),2400);}else toast(shortName(o.name)+' đang trong danh sách — bấm "Chi tiết" để xem riêng');}}
+(function(){const _l=_cicLinkAll;_cicLinkAll=function(){const r=_l.apply(this,arguments);_srchPlace();return r;};
+  _tlReady.then(()=>setTimeout(_srchPlace,300));
+  document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&(ev.key==='k'||ev.key==='K')){const tab=MODE==='single'?'single':MODE==='group'?'group':MODE==='period'?'period':null;if(!tab)return;_srchPlace();const b=document.getElementById('cicSrch_'+tab);if(b&&b.style.display!=='none'){ev.preventDefault();b.scrollIntoView({block:'center'});b.querySelector('input').focus();}}});
+  document.addEventListener('click',ev=>{document.querySelectorAll('.cic-srch').forEach(b=>{if(!b.contains(ev.target)){const r=b.querySelector('.cic-srch-res');if(r)r.style.display='none';}});});})();
 
 </script>
 </body>
