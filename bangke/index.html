@@ -217,7 +217,7 @@ svg .hit.go{cursor:pointer}svg .hit.go:hover{fill:rgba(0,91,170,.06)}
 .dpage td .dp.ed{box-shadow:none}
 .dpage .dn{display:inline-block;min-width:26px;padding-right:6px;text-indent:0;user-select:none}
 .dpage .dp[data-num]::before{content:attr(data-num);display:inline-block;min-width:var(--nw,18pt);padding-right:4px;box-sizing:border-box;text-indent:0;white-space:pre}
-.dpage table.dt{border-collapse:collapse;table-layout:auto;margin:2px 0}.dpage td{padding:0 7.2px;overflow-wrap:break-word;box-sizing:border-box}.dpage .dp:has(> .dxa){position:relative}.dpage td .dx:not(.dxa) img{max-width:100%;height:auto!important;object-fit:contain}.dpage td:has(.dxa){position:relative}
+.dpage table.dt{border-collapse:collapse;table-layout:auto;margin:2px 0}.dpage td{padding:0 7.2px;overflow-wrap:anywhere;box-sizing:border-box}.dbrkm{display:inline-block;width:0;height:1em;border-right:2px dashed #94a3b8;margin-left:2px;vertical-align:middle}.dpage .dp:has(> .dxa){position:relative}.dpage td .dx:not(.dxa) img{max-width:100%;height:auto!important;object-fit:contain}.dpage td:has(.dxa){position:relative}
 .dpage td .dp{margin-right:0!important}
 .df{color:#d40000;font-weight:inherit;cursor:pointer;border-bottom:1px dashed #e88;white-space:pre-wrap}
 .df:hover{background:#ffe8e8}.df.empty{border-bottom:0}.df.empty::before{content:attr(data-ph);color:#c0392b;font-style:italic;font-size:.85em;padding:0 2px;border-bottom:1px dashed #e88;white-space:normal}
@@ -6080,7 +6080,11 @@ function makeRenderer(ctx) {
         }
         return `<span class="dx${pos ? ' dxa' : ''}" contenteditable="false" data-i="${put({ xml: it.xml })}"><img src="${ctx.img(blip[1])}" style="width:${w}px;height:${h}px;${pos}" alt=""></span>`;
       }
-      if (/<w:br\b[^>]*w:type="page"/.test(it.xml)) return `<span class="dx dbrk" contenteditable="false" data-i="${put({ xml: it.xml })}" title="Ngắt trang"></span>`;
+      if (/<w:br\b[^>]*w:type="page"/.test(it.xml)) {
+        const only = !it.xml.replace(/<w:rPr>[\s\S]*?<\/w:rPr>|<w:rPr\/>|<w:lastRenderedPageBreak\/>|<w:br\b[^>]*w:type="page"[^>]*\/>|<\/?w:r\b[^>]*>/g, '').trim();
+        return only ? `<span class="dx dbrk" contenteditable="false" data-i="${put({ xml: it.xml })}" title="Ngắt trang"></span>`
+          : `<span class="dx dbrkt" contenteditable="false" data-i="${put({ xml: it.xml })}" title="Có ngắt trang trong đoạn chữ này">${esc(it.text || '')}<i class="dbrkm"></i></span>`;
+      }
       return `<span class="dx" contenteditable="false" data-i="${put({ xml: it.xml })}">${esc(it.text || '')}</span>`;
     }).join('');
     const mark = (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(p.pPr || '') || [])[0] || lastR;
@@ -6182,7 +6186,7 @@ function pgLayout(K) {
           });
         } else if (y > topC() + 1) newPageBefore(el);
       }
-      if (el.querySelector && el.querySelector(':scope .dbrk')) {   // ngắt trang trong đoạn → đoạn sau sang tờ mới
+      if (el.querySelector && el.querySelector(':scope .dbrk, :scope .dbrkt')) {   // ngắt trang trong đoạn → đoạn sau sang tờ mới
         const nx = el.nextElementSibling; const ey = yOf(el) + hOf(el);
         if (nx) { el.after(pad(topC(n + 1) - ey)); n++; }
       }
@@ -6200,8 +6204,9 @@ function pgLayout(K) {
 function pgCur(K) { const sc = HE && HE.m && $('#hsScroll', HE.m); if (!sc || !K || !K.P) return 1; const z = (HE.zoom || 100) / 100, y = (sc.getBoundingClientRect().top + sc.clientHeight / 3 - K.el.getBoundingClientRect().top) / z; return Math.max(1, Math.min(K.pages || 1, Math.floor(y / K.P) + 1)); }
 function pgWatch(K) {   // sửa chữ / bảng → phân trang lại (chờ ngừng gõ)
   if (!K || !K.el || K.pgObs) return;
-  K.pgObs = new MutationObserver((ms) => { if (K.pgBusy || HE.restoring) return; if (ms.every((m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.dataset && x.dataset.pg) && m.type === 'childList')) return; pgSchedule(K); });
-  K.pgObs.observe(K.el, { childList: true, subtree: true, characterData: true });
+  const own = (m) => (m.type === 'childList' ? [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.dataset && x.dataset.pg) : m.type === 'attributes' && (m.target === K.el || (m.target.closest && m.target.closest('[data-pg]'))));
+  K.pgObs = new MutationObserver((ms) => { if (K.pgBusy || !HE || HE.restoring) return; if (ms.every(own)) return; pgSchedule(K); });
+  K.pgObs.observe(K.el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'colspan', 'rowspan'] });
   K.el.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', () => pgSchedule(K), { once: true }); });
 }
 
@@ -6611,8 +6616,9 @@ function hsBindDoc(sc) {
       return;
     }
     if (e.key === 'Backspace' && atStart()) {
-      const prev = p.previousElementSibling;
+      let prev = p.previousElementSibling; while (prev && prev.dataset.pg) prev = prev.previousElementSibling;
       if (!prev || !prev.classList.contains('dp')) return;
+      if (prev.querySelector(':scope > .dbrk:last-child')) { e.preventDefault(); wSnap(HE.kinds[HE.cur], true); prev.querySelector(':scope > .dbrk:last-child').remove(); hsMarkEd(prev, true); return; }
       e.preventDefault();
       wSnap(HE.kinds[HE.cur], true);
       const c = document.createRange(); c.selectNodeContents(prev); c.collapse(false);
@@ -6620,8 +6626,8 @@ function hsBindDoc(sc) {
       p.remove(); wRenumber(HE.kinds[HE.cur]); hsMarkEd(prev, true); prev.focus(); sel.removeAllRanges(); sel.addRange(c);
       return;
     }
-    if (e.key === 'ArrowDown' && atEnd()) { const all = $$('.dp', sc).filter((x) => x.offsetParent); const n = all[all.indexOf(p) + 1]; if (n) { e.preventDefault(); n.focus(); const c = document.createRange(); c.setStart(n, 0); c.collapse(true); sel.removeAllRanges(); sel.addRange(c); } }
-    if (e.key === 'ArrowUp' && atStart()) { const all = $$('.dp', sc).filter((x) => x.offsetParent); const n = all[all.indexOf(p) - 1]; if (n) { e.preventDefault(); n.focus(); const c = document.createRange(); c.selectNodeContents(n); c.collapse(false); sel.removeAllRanges(); sel.addRange(c); } }
+    if (e.key === 'ArrowDown' && atEnd()) { const all = $$('.dp', sc).filter((x) => x.offsetParent && !x.closest('[data-pg]')); const n = all[all.indexOf(p) + 1]; if (n) { e.preventDefault(); n.focus(); const c = document.createRange(); c.setStart(n, 0); c.collapse(true); sel.removeAllRanges(); sel.addRange(c); } }
+    if (e.key === 'ArrowUp' && atStart()) { const all = $$('.dp', sc).filter((x) => x.offsetParent && !x.closest('[data-pg]')); const n = all[all.indexOf(p) - 1]; if (n) { e.preventDefault(); n.focus(); const c = document.createRange(); c.selectNodeContents(n); c.collapse(false); sel.removeAllRanges(); sel.addRange(c); } }
   });
   // ── thanh thêm / xóa dòng bảng: hiện ở lề trái ngoài trang, không đè lên chữ
   const bar = document.createElement('div'); bar.className = 'rowbar';
@@ -6655,7 +6661,7 @@ function hsBindDoc(sc) {
     wRowOp(tr, b.dataset.rb);
   });
 }
-function wRowOp(tr, act) { pgClear(HE.kinds[HE.cur]);
+function wRowOp(tr, act) {
   const K = HE.kinds[HE.cur]; if (!K || !tr) return;
   wSnap(K, true);
   if (act === 'del') { if (tr.parentNode.rows.length <= 1) return toast('Bảng phải còn ít nhất 1 dòng'); tr.remove(); }
@@ -6761,7 +6767,7 @@ function wApplyCells(fn, toggle) {
   sel.removeAllRanges(); wSnap(K, true); wState();
 }
 /** Gộp vùng ô đã quét thành một ô (gộp ngang từng dòng, rồi gộp dọc). */
-function wMergeSel() { pgClear(HE.kinds[HE.cur]);
+function wMergeSel() {
   const K = HE.kinds[HE.cur], store = K.store, { cells, rows, r0, r1, g0, g1 } = HE.csel;
   const setPre = (c, set) => { store.push({ ...store[c.dataset.i], pre: DOCX.patchTcPr(store[c.dataset.i].pre, set) }); c.dataset.i = store.length - 1; };
   const per = []; for (let r = r0; r <= r1; r++) { const cs = cells.filter((c) => c.parentNode === rows[r]); if (!cs.length) return toast('Vùng chọn không liền — quét lại', 'err'); const a = wStart(cs[0]), b = wStart(cs[cs.length - 1]) + wSpan(cs[cs.length - 1]) - 1; if (a !== g0 || b !== g1) return toast('Vùng chọn không thành hình chữ nhật đều (có ô gộp lệch) — quét lại vùng khác', 'err'); per.push(cs); }
@@ -6774,7 +6780,7 @@ function wMergeSel() { pgClear(HE.kinds[HE.cur]);
   toast(`Đã gộp ${cells.length} ô`, 'ok');
 }
 /** Công cụ ô bảng: gộp phải / gộp dưới / tách ô / căn dọc / tô nền / chia đều cột / xóa bảng. */
-function wCell(act, arg) { pgClear(HE.kinds[HE.cur]);
+function wCell(act, arg) {
   if (wSelOn() && act === 'merge') return wMergeSel();
   if (wSelOn() && (act === 'va' || act === 'shd')) {
     const K = HE.kinds[HE.cur], store = K.store; wSnap(K, true);
@@ -6848,7 +6854,7 @@ function wCell(act, arg) { pgClear(HE.kinds[HE.cur]);
   if (act !== 'tbldel') hsMarkEd(p, true); else wSnap(K, true);
 }
 /** Kẻ / bỏ khung: ghi w:tcBorders cho từng ô (Word hiểu đúng, không phụ thuộc kiểu bảng). */
-function wBorders(mode) { pgClear(HE.kinds[HE.cur]);
+function wBorders(mode) {
   const sel = wSelOn() ? HE.csel : null;
   const p = sel ? sel.cells[0].querySelector(':scope > .dp') : wCurPara(); const td = sel ? sel.cells[0] : p && p.closest('td');
   if (!td) return toast('Đặt con trỏ vào một ô của bảng trước', 'err');
@@ -6887,7 +6893,7 @@ function wBorders(mode) { pgClear(HE.kinds[HE.cur]);
   K.dirty = true; HE.dirty = true; hsMarkEd(p, true);
 }
 /** Thêm / xóa cột: sửa cả lưới cột (tblGrid), gộp ô ngang (gridSpan) và độ rộng ô. */
-function wColOp(td, act) { pgClear(HE.kinds[HE.cur]);
+function wColOp(td, act) {
   const K = HE.kinds[HE.cur], table = td.closest('table'), store = K.store;
   const rows = tRows(table);
   const span = (c) => c.colSpan || 1;
@@ -7068,7 +7074,10 @@ function wCmd(w) {
   if (w === 'pgbreak') {   // ngắt trang Word: <w:br w:type="page"/> ở cuối đoạn đang chọn
     const sl = getSelection(), rg = sl.rangeCount && K && K.el.contains(sl.anchorNode) ? sl.getRangeAt(0) : HE.lr;
     const p = rg ? wPara(rg.startContainer) : null; if (!p || !K || !K.el.contains(p) || p.closest('td')) return toast('Đặt con trỏ vào một đoạn văn (ngoài bảng) rồi bấm Ngắt trang', 'warn');
-    if (p.querySelector('.dbrk')) { p.querySelectorAll('.dbrk').forEach((x) => x.remove()); toast('Đã bỏ ngắt trang', '', 1500); }
+    if (p.querySelector('.dbrk, .dbrkt')) {   // bỏ ngắt trang — chữ cùng run giữ nguyên
+      p.querySelectorAll('.dbrk').forEach((x) => x.remove());
+      p.querySelectorAll('.dbrkt').forEach((x) => { const i = K.store.push({ xml: K.store[x.dataset.i].xml.replace(/<w:br\b[^>]*w:type="page"[^>]*\/>/g, '') }) - 1; x.dataset.i = i; x.classList.remove('dbrkt'); x.querySelectorAll('.dbrkm').forEach((m) => m.remove()); });
+      toast('Đã bỏ ngắt trang', '', 1500); }
     else { const i = K.store.push({ xml: '<w:r><w:br w:type="page"/></w:r>' }) - 1; p.insertAdjacentHTML('beforeend', `<span class="dx dbrk" contenteditable="false" data-i="${i}" title="Ngắt trang"></span>`); }
     hsMarkEd(p, true); K.dirty = true; HE.dirty = true; wSnap(K, true); return pgSchedule(K, true);
   }

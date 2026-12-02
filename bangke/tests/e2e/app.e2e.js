@@ -492,7 +492,7 @@ test('soạn KUNN & PDGN: nạp Word cũ của KH → tự nhận trường → 
     ['CÔNG TY TNHH MỚI Y', '', '7', '03/11/2026', 100000000, 100000000, 100000000],
   ] }) }));
   const fk = join(dir, 'KUNN_lan_truoc.docx'), fp = join(dir, 'PDGN_lan_truoc.docx');
-  await writeFile(fk, await docx(KUNN_BODY)); await writeFile(fp, await docx(PDGN_BODY));
+  await writeFile(fk, await docx(KUNN_BODY + '<w:p><w:r><w:t xml:space="preserve">CHU_CUNG_RUN_NGAT </w:t><w:br w:type="page"/></w:r></w:p>')); await writeFile(fp, await docx(PDGN_BODY));
   const { ctx, page } = await newPage();
   await page.goto(base + 'index.html');
   await page.click('#bImport');
@@ -526,15 +526,26 @@ test('soạn KUNN & PDGN: nạp Word cũ của KH → tự nhận trường → 
   await kunn.evaluate((el) => el.querySelectorAll('.tmpx').forEach((x) => x.remove()));
   await page.waitForFunction(() => document.querySelectorAll('.dpage[data-kind="kunn"] .pgsheet').length === 1);
   assert.equal(await kunn.locator('tr.pgsp, .pgsp').count(), 0);
+  // chữ nằm chung run với ngắt trang vẫn hiện; bỏ ngắt trang ở đó không mất chữ
+  assert.match(await kunn.innerText(), /CHU_CUNG_RUN_NGAT/);
+  await kunn.locator('.dbrkt').click(); await page.keyboard.press('Control+Enter');
+  await kunn.locator('.dbrkt').waitFor({ state: 'detached' });
+  assert.match(await kunn.innerText(), /CHU_CUNG_RUN_NGAT/, 'bỏ ngắt trang không xóa chữ cùng run');
+  // công cụ bảng chỉ đổi định dạng → vẫn còn tờ giấy
+  await kunn.locator('table.lt td').first().click(); await page.locator('#wTbl').waitFor();
+  await page.locator('#wBd').selectOption({ index: 1 });
+  await page.waitForTimeout(700); assert.ok(await kunn.locator('.pgsheet').count() >= 1, 'tờ giấy không mất sau thao tác bảng');
   // Ctrl+Enter = ngắt trang: đoạn sau sang tờ mới; bấm lại = bỏ
   await kunn.locator(':scope > .dp').nth(1).click();
   await page.keyboard.press('Control+Enter');
   await page.waitForFunction(() => document.querySelectorAll('.dpage[data-kind="kunn"] .pgsheet').length === 2);
   assert.equal(await kunn.locator('.dbrk').count(), 1);
   { const t = await kunn.evaluate((el) => { const br = el.querySelector('.dbrk').closest('.dp'), nx = br.nextElementSibling.matches('.pgsp') ? br.nextElementSibling.nextElementSibling : null; const b = el.getBoundingClientRect().top, P = el.querySelector('.pgsheet').offsetHeight + 24; return nx ? Math.floor((nx.getBoundingClientRect().top - b) / P) : -1; }); assert.equal(t, 1, 'đoạn sau ngắt trang nằm ở tờ 2'); }
-  await kunn.locator(':scope > .dp').nth(1).click();
-  await page.keyboard.press('Control+Enter');
+  // Backspace ở đầu tờ mới = bỏ ngắt trang (như Word)
+  await kunn.evaluate((el) => { const br = el.querySelector('.dbrk').closest('.dp'); let nx = br.nextElementSibling; while (nx && nx.dataset.pg) nx = nx.nextElementSibling; const r = document.createRange(); r.setStart(nx, 0); r.collapse(true); nx.focus(); getSelection().removeAllRanges(); getSelection().addRange(r); });
+  await page.keyboard.press('Backspace');
   await page.waitForFunction(() => document.querySelectorAll('.dpage[data-kind="kunn"] .pgsheet').length === 1);
+  assert.equal(await kunn.locator('.dbrk').count(), 0);
   assert.match(await page.locator('.hs-ck').innerText(), /“CÔNG TY TNHH MỚI X” chưa có số tài khoản/);
   // nhập dư nợ trước → tổng dư nợ + bằng chữ tự tính
   await page.fill('[data-v="du_no_truoc"]', '4,000,000,000'); await page.press('[data-v="du_no_truoc"]', 'Tab');
