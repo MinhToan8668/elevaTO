@@ -318,3 +318,33 @@ test('PDGN — diễn giải: số trùng đếm một lần, giữ số 0 đầ
   const t2 = DOCX.calc({}, { ct: ['1', '5', '9', '13', '17', '21', '25', '29'].map(mk), tth: [] }).dien_giai_ct;
   assert.match(t2, /8 hóa đơn số 1, 5, 9, 13, 17, 21, 25, 29/);
 });
+
+test('PDGN — bảng hạn mức 2 nhóm (HMTD 1, HMTD 2): nhóm 2 có trường riêng, ngày số dư / thu nợ / hết hạn thành trường; mẫu cũ được đổi', () => {
+  const H = TR('Hình thức cấp tín dụng (Phê duyệt số 1/2026)', '', 'HMTD được cấp', 'Số dư tại 05/10/2026', 'Thu nợ 05/10/2026', 'Hạn mức khả dụng');
+  const body = (g2) => [TBL(H,
+    TR('HMTD vay VNĐ thông thường (HMTD 1)', 'Cho vay', '500,000', '400,000', '-', '100,000'), TR('', 'Bảo lãnh', '500,000', '-', '-', '100,000'), TR('', 'L/C (*)', '500,000', '-', '-', '100,000'),
+    TR('Tổng HMTD 1', '', '500,000', '400,000', '-', '100,000'),
+    TR('HMTD vay VNĐ cầm cố (HMTD 2)', 'Cho vay', ...g2), TR('', 'Bảo lãnh', '60,000', '-', '-', '-'), TR('', 'L/C', '60,000', '-', '-', '-'),
+    TR('Tổng HMTD 2', '', '60,000', '-', '-', '-'), TR('', 'Ngày hết hạn 2 HMTD: 01/09/2027', '', '', '', ''))];
+  const r = DOCX.learn(DOCX.parse(docXml(body(['60,000', '-', '-', '-']))), 'pdgn');
+  const f = DOCX.fieldsIn(r.doc);
+  for (const k of ['hm_vay', 'kd_tong', 'hm_vay2', 'sd_bl2', 'kd_tong2', 'hm_tong2', 'ngay_cltf', 'han_hm']) assert.ok(f.includes(k), k);
+  assert.deepEqual([r.values.hm_vay, r.values.sd_vay, r.values.hm_tong, r.values.hm_vay2, r.values.hm_tong2, r.values.han_hm, r.values.ngay_cltf], ['500,000', '400,000', '500,000', '60,000', '60,000', '01/09/2027', '05/10/2026']);
+  const c = DOCX.calc({ hm_tong: '500,000', sd_vay: '410,000', sd_lc: '0', hm_tong2: '60,000', ngay_gn: '26/11/2026' }, { ct: [], tth: [] });
+  assert.deepEqual([c.kd_tong, c.kd_vay, c.kd_tong2, c.kd_vay2, c.sd_tong2, c.hm_bl2, c.ngay_cltf], ['90,000', '90,000', '60,000', '60,000', '0', '60,000', '26/11/2026']);
+  // mẫu đã học từ trước: nhóm 2 còn dùng trường nhóm 1 → mở là đổi
+  const old = DOCX.parse(docXml([TBL(H, TR('HMTD 1', 'Cho vay', '{{hm_vay}}', '{{sd_vay}}', '{{tn_vay}}', '{{kd_vay}}'), TR('Tổng HMTD 1', '', '{{hm_tong}}', '{{sd_tong}}', '{{tn_tong}}', '{{kd_tong}}'),
+    TR('HMTD 2', 'Cho vay', '{{hm_vay}}', '{{sd_vay}}', '{{tn_vay}}', '{{kd_vay}}'), TR('Tổng HMTD 2', '', '{{hm_tong}}', '{{sd_tong}}', '{{tn_tong}}', '{{kd_tong}}'))]));
+  assert.ok(DOCX.learnCltfAll(old) > 0);
+  const f2 = DOCX.fieldsIn(old); assert.ok(f2.includes('kd_vay2') && f2.includes('hm_tong2') && f2.includes('kd_vay'));
+  // bảng 1 nhóm cũ (PDGN_BODY) giữ nguyên trường nhóm 1
+  assert.ok(!DOCX.fieldsIn(learnOf(PDGN_BODY).doc).some((k) => /2$/.test(k) && /^(hm|sd|tn|kd)_/.test(k)));
+});
+
+test('KUNN — “Ngày:   /   /2026” để trống và “Số: … Ngày: …” cùng đoạn đều học thành trường', () => {
+  const r = learnOf([P('Số:\t'), P('Ngày:      /      /2026'), P('ĐƠN ĐỀ NGHỊ GIẢI NGÂN KIÊM KHẾ ƯỚC NHẬN NỢ'), P('Căn cứ Hợp đồng tín dụng số 1000001.26 ngày 01/10/2026')]);
+  assert.ok(DOCX.fieldsIn(r.doc).includes('ngay_kunn'));
+  const r2 = learnOf([P('Số: 5500777(2).26    Ngày: 05/10/2026'), P('ĐƠN ĐỀ NGHỊ GIẢI NGÂN KIÊM KHẾ ƯỚC NHẬN NỢ'), P('Căn cứ Hợp đồng tín dụng số 1000001.26 ngày 01/10/2026')]);
+  assert.deepEqual([r2.values.so_kunn, r2.values.ngay_kunn], ['5500777(2).26', '05/10/2026']);
+  assert.match(texts(r2.doc).join('|'), /Số: \{\{so_kunn\}\}\s+Ngày: \{\{ngay_kunn\}\}/);
+});

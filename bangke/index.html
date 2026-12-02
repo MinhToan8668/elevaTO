@@ -217,7 +217,7 @@ svg .hit.go{cursor:pointer}svg .hit.go:hover{fill:rgba(0,91,170,.06)}
 .dpage td .dp.ed{box-shadow:none}
 .dpage .dn{display:inline-block;min-width:26px;padding-right:6px;text-indent:0;user-select:none}
 .dpage .dp[data-num]::before{content:attr(data-num);display:inline-block;min-width:var(--nw,18pt);padding-right:4px;box-sizing:border-box;text-indent:0;white-space:pre}
-.dpage table.dt{border-collapse:collapse;table-layout:auto;margin:2px 0}.dpage td{padding:1px 6px;overflow-wrap:break-word}
+.dpage table.dt{border-collapse:collapse;table-layout:auto;margin:2px 0}.dpage td{padding:0 7.2px;overflow-wrap:break-word;box-sizing:border-box}.dpage .dp:has(> .dxa){position:relative}.dpage td:has(.dxa){position:relative}
 .dpage td .dp{margin-right:0!important}
 .df{color:#d40000;font-weight:inherit;cursor:pointer;border-bottom:1px dashed #e88;white-space:pre-wrap}
 .df:hover{background:#ffe8e8}.df.empty{border-bottom:0}.df.empty::before{content:attr(data-ph);color:#c0392b;font-style:italic;font-size:.85em;padding:0 2px;border-bottom:1px dashed #e88;white-space:normal}
@@ -1978,8 +1978,8 @@ const DOCX = (() => {
   ];
   // câu trong đoạn văn → trường (nhóm bắt được thay bằng {{trường}})
   const SENT = [
-    { re: /^Số\s*:\s*([^\s].*?)\s*$/, keys: ['so_kunn'], head: true },
-    { re: new RegExp('^Ngày\\s*:\\s*' + D), keys: ['ngay_kunn'], head: true },
+    { re: /^Số\s*:\s*([^\s\t].*?)(?=\s*(?:\t|\s{2,}|Ngày\s*:|$))/, keys: ['so_kunn'], head: true },
+    { re: new RegExp('(?:^|\\s)Ngày\\s*:\\s*((?:\\d{1,2}|[\\s._…]*)\\/(?:\\d{1,2}|[\\s._…]*)\\/\\d{4})'), keys: ['ngay_kunn'], head: true },
     { re: new RegExp('Hợp đồng tín dụng số\\s+(\\S+?)\\s+ngày\\s+' + D), keys: ['so_hdtd', 'ngay_hdtd'] },
     { re: /Bằng số\s*:\s*([\d.,]+)/, keys: ['so_tien'], alt: ['tong_du_no'] },
     { re: /Bằng chữ\s*:\s*(.+?)\.?\s*$/, keys: ['so_tien_chu'], alt: ['tong_du_no_chu'] },
@@ -2087,18 +2087,31 @@ const DOCX = (() => {
     f(doc.blocks); return n;
   }
   /** Mẫu đã học từ trước: bảng hạn mức còn ô số chữ cũ (dòng Bảo lãnh trước đây chưa nhận) → đổi thành {{trường}}; ô đã là {{…}} giữ nguyên. */
-  function learnCltfAll(doc) { let n = 0; const f = (bs) => bs.forEach((b) => { if (b.t === 'tbl') { const v = {}; learnCltf(b, v); n += Object.keys(v).length; b.rows.forEach((r) => r.cells.forEach((c) => f(c.blocks))); } }); f(doc.blocks); return n; }
+  function learnCltfAll(doc) { const f0 = fieldsIn(doc).join(); let n = 0; const f = (bs) => bs.forEach((b) => { if (b.t === 'tbl') { const v = {}; learnCltf(b, v); n += Object.keys(v).length; b.rows.forEach((r) => r.cells.forEach((c) => f(c.blocks))); } }); f(doc.blocks); return n || (fieldsIn(doc).join() !== f0 ? 1 : 0); }
   function learnBsAll(doc) { learnDienGiai(doc); const v = {}; const f = (bs) => bs.forEach((b) => { if (b.t === 'tbl') { learnBs(b, v); b.rows.forEach((r) => r.cells.forEach((c) => f(c.blocks))); } }); f(doc.blocks); return v; }
+  /** Bảng hạn mức (CLTF): hàng tiêu đề “Hạn mức được cấp”; các dòng Cho vay / Bảo lãnh / L/C / Tổng theo từng nhóm (HMTD 1, HMTD 2…).
+   *  Nhóm 1 giữ trường cũ (hm_vay…), nhóm 2 có hậu tố 2 (hm_vay2…). Ngày “Số dư tại / Thu nợ <ngày>” → {{ngay_cltf}}, “Ngày hết hạn … : <ngày>” → {{han_hm}}.
+   *  Mẫu đã học từ trước (nhóm 2 còn {{hm_vay}}…) → đổi sang trường nhóm 2. */
   function learnCltf(t, values, kind) {
-    const hi = t.rows.findIndex((r) => r.cells.some((c) => /han muc duoc cap/.test(fold(ctext(c)))));
+    const hi = t.rows.findIndex((r) => r.cells.some((c) => /han muc duoc cap|hmtd duoc cap/.test(fold(ctext(c)))));
     if (hi < 0) return false;
-    const KS = ['hm', 'sd', 'tn', 'kd'];
+    const KS = ['hm', 'sd', 'tn', 'kd'], DT = '(?<dt>\\d{1,2}\\/\\d{1,2}\\/\\d{4})';
+    const dateIn = (c, re, key) => c.blocks.forEach((b) => { if (b.t !== 'p') return; const tx = ptext(b); const m = new RegExp(re.source + '\\s*' + DT, 'di').exec(fold(tx)); if (!m || tx.includes('{{' + key)) return; if (values[key] == null) values[key] = m.groups.dt; pReplace(b, [{ s: m.indices.groups.dt[0], e: m.indices.groups.dt[1], str: `{{${key}}}` }]); });
+    t.rows[hi].cells.forEach((c) => { dateIn(c, /so du (tai|ngay)/, 'ngay_cltf'); dateIn(c, /thu no( ngay| tai)?/, 'ngay_cltf'); });
+    let grp = 1, rowsIn = 0;
     for (const r of t.rows.slice(hi + 1)) {
-      const lab = fold(r.cells.slice(0, 2).map(ctext).join(' '));
-      const g = /^tong/.test(lab) ? 'tong' : /cho vay/.test(lab) ? 'vay' : /bao lanh/.test(lab) ? 'bl' : /l\/c|\blc\b/.test(lab) ? 'lc' : '';
+      const c0 = fold(ctext(r.cells[0] || { blocks: [] })).trim(), lab = fold(r.cells.slice(0, 2).map(ctext).join(' '));
+      r.cells.forEach((c) => dateIn(c, /ngay het han[^:]*:/, 'han_hm'));
+      const mg = /hmtd\s*(\d)/.exec(lab), isT = /^tong/.test(lab.trim());
+      if (!isT && mg && +mg[1] > 0) { grp = +mg[1]; rowsIn = 0; }
+      else if (!isT && c0 && rowsIn && !/^(cho vay|bao lanh|l\/c|lc)\b/.test(c0)) { grp++; rowsIn = 0; }
+      const g = isT ? 'tong' : /cho vay/.test(lab) ? 'vay' : /bao lanh/.test(lab) ? 'bl' : /l\/c|\blc\b/.test(lab) ? 'lc' : '';
       if (!g || r.cells.length < 5) continue;
-      const last = r.cells.slice(-4);
-      last.forEach((c, i) => { const v = ctext(c); if (v && !/^[\d.,\s-]+$/.test(v)) return; const k = `${KS[i]}_${g}`; values[k] = v; setCellText(c, `{{${k}}}`); });
+      const tg = isT && mg ? +mg[1] : grp, suf = tg > 1 ? String(tg) : '';
+      r.cells.slice(-4).forEach((c, i) => { const v = ctext(c).trim(), k = `${KS[i]}_${g}${suf}`;
+        const old = /^\{\{(\w+)\}\}$/.exec(v); if (old) { if (suf && old[1] === `${KS[i]}_${g}`) setCellText(c, `{{${k}}}`); return; }   // mẫu cũ: nhóm 2 đang dùng trường nhóm 1
+        if (v && !/^[\d.,\s-]+$/.test(v)) return; if (values[k] == null) values[k] = v; setCellText(c, `{{${k}}}`); });
+      rowsIn++; if (isT) { rowsIn = 0; grp = tg + 1; }
     }
     return true;
   }
@@ -2136,12 +2149,13 @@ const DOCX = (() => {
     // đoạn văn
     const used = {}; let np = 0;
     walk(doc.blocks, (p) => {
-      const tx = ptext(p);
+      let tx = ptext(p);
       if (!tx.trim()) return;
       np++;
       if (tx.includes('{{')) return;
       for (const s of SENT) {
         if (s.head && np > 12) continue;
+        tx = ptext(p);
         const m = new RegExp(s.re.source, 'd' + (s.re.flags || '')).exec(tx);
         if (!m) continue;
         let keys = s.keys;
@@ -2149,7 +2163,7 @@ const DOCX = (() => {
         if (keys.some((k) => used[k])) continue;
         keys.forEach((k, j) => { used[k] = 1; put(k, m[j + 1]); });
         pReplace(p, keys.map((k, j) => ({ s: m.indices[j + 1][0], e: m.indices[j + 1][1], str: `{{${k}}}` })));
-        break;
+        if (!s.head) break;   // “Số: … Ngày: …” cùng một đoạn → học tiếp
       }
     });
     // giá trị nhận diện chắc chắn còn sót ở chỗ khác (ngày GN ở chữ ký, tên QLKH…) → cũng thành trường
@@ -2349,7 +2363,12 @@ const DOCX = (() => {
     F('tong_hd', 'Tổng tiền HĐ/chứng từ', 'gn', 'k', 'money', true), F('tong_tt', 'Tổng tiền thanh toán', 'gn', 'k', 'money', true),
     F('dien_giai_ct', 'Diễn giải chứng từ giải ngân (PDGN)', 'gn', 'k', '', true),
   ];
-  const HS_GROUPS = { kh: 'Khách hàng & hợp đồng tín dụng', vay: 'Khoản vay', gn: 'Lần giải ngân này', hm: 'Hạn mức (CLTF) — triệu đồng' };
+  HS_FIELDS.push(F('ngay_cltf', 'Ngày số dư / thu nợ trên bảng hạn mức', 'hm', 'k', 'date', true),
+    F('hm_tong2', 'HMTD 2 — hạn mức (triệu)', 'hm2', 'c', 'money'), F('hm_vay2', 'HMTD 2 — hạn mức cho vay', 'hm2', 'c', 'money', true), F('hm_bl2', 'HMTD 2 — hạn mức bảo lãnh', 'hm2', 'c', 'money', true), F('hm_lc2', 'HMTD 2 — hạn mức L/C', 'hm2', 'c', 'money', true),
+    F('sd_vay2', 'HMTD 2 — số dư cho vay', 'hm2', 'k', 'money'), F('sd_bl2', 'HMTD 2 — số dư bảo lãnh', 'hm2', 'k', 'money'), F('sd_lc2', 'HMTD 2 — số dư L/C', 'hm2', 'k', 'money'), F('sd_tong2', 'HMTD 2 — tổng số dư', 'hm2', 'k', 'money', true),
+    F('tn_vay2', 'HMTD 2 — thu nợ cho vay', 'hm2', 'k', 'money'), F('tn_bl2', 'HMTD 2 — thu nợ bảo lãnh', 'hm2', 'k', 'money'), F('tn_lc2', 'HMTD 2 — thu nợ L/C', 'hm2', 'k', 'money'), F('tn_tong2', 'HMTD 2 — tổng thu nợ', 'hm2', 'k', 'money', true),
+    F('kd_vay2', 'HMTD 2 — khả dụng cho vay', 'hm2', 'k', 'money', true), F('kd_bl2', 'HMTD 2 — khả dụng bảo lãnh', 'hm2', 'k', 'money', true), F('kd_lc2', 'HMTD 2 — khả dụng L/C', 'hm2', 'k', 'money', true), F('kd_tong2', 'HMTD 2 — tổng khả dụng', 'hm2', 'k', 'money', true));
+  const HS_GROUPS = { kh: 'Khách hàng & hợp đồng tín dụng', vay: 'Khoản vay', gn: 'Lần giải ngân này', hm: 'Hạn mức (CLTF) — triệu đồng', hm2: 'Hạn mức 2 (HMTD 2) — triệu đồng' };
   const HS = Object.fromEntries(HS_FIELDS.map((f) => [f.k, f]));
   const LIST_COLS = {
     ct: [['ben', 'Bên thụ hưởng'], ['hd', 'Hợp đồng / diễn giải'], ['so', 'Số chứng từ'], ['ngay', 'Ngày'], ['tien_hd', 'Tiền HĐ/CT'], ['gn', 'Giải ngân']],
@@ -2425,20 +2444,24 @@ const DOCX = (() => {
     const tl = num(v.ngay_tra_lai);
     set('ngay_tra_lai_dau', gn && tl ? dmy(nextPayDay(gn, tl)) : '');
     set('ten_kh_ngan', shortName(v.ten_kh));
-    const hm = num(v.hm_tong);
-    set('hm_vay', hm != null ? fmtN(hm) : ''); set('hm_lc', hm != null ? fmtN(hm) : ''); set('hm_bl', hm != null ? fmtN(hm) : '');
-    // thu nợ / thanh toán L/C, số dư bảo lãnh chưa nhập → 0 (như PDGN thường ghi); nhập rồi thì giữ
-    for (const k of ['tn_vay', 'tn_lc', 'tn_bl', 'sd_bl']) if (v[k] == null || String(v[k]).trim() === '') set(k, '0');
-    const z = (k) => num(out[k] != null && (v[k] == null || String(v[k]).trim() === '') ? out[k] : v[k]);
-    const sv = num(v.sd_vay), sl = num(v.sd_lc), sb = z('sd_bl'), tv = z('tn_vay'), tlc = z('tn_lc'), tb = z('tn_bl');
-    const sd = sv == null && sl == null ? null : (sv || 0) + (sl || 0) + (sb || 0), tn = (tv || 0) + (tlc || 0) + (tb || 0);
-    set('sd_tong', fmtN(sd)); set('tn_tong', tn == null && sd != null ? '0' : fmtN(tn));
-    const kd = hm != null && sd != null ? hm - sd + (tn || 0) : null;
-    set('kd_tong', fmtN(kd));
-    // có hạn mức con (cho vay / L/C nhập riêng) → khả dụng từng dòng theo hạn mức của dòng đó, không vượt khả dụng tổng
-    const hv2 = ov.has('hm_vay') ? num(g('hm_vay')) : null, hl2 = ov.has('hm_lc') ? num(g('hm_lc')) : null;
-    set('kd_vay', fmtN(hv2 != null && kd != null ? Math.min(kd, hv2 - (sv || 0) + (tv || 0)) : kd)); set('kd_lc', fmtN(hl2 != null && kd != null ? Math.min(kd, hl2 - (sl || 0) + (tlc || 0)) : kd));
-    const hb2 = ov.has('hm_bl') ? num(g('hm_bl')) : null; set('kd_bl', fmtN(hb2 != null && kd != null ? Math.min(kd, hb2 - (sb || 0) + (tb || 0)) : kd));
+    if (v.ngay_gn) set('ngay_cltf', dmy(isoOf(v.ngay_gn)) || v.ngay_gn);   // “Số dư tại / Thu nợ <ngày>” trên bảng hạn mức
+    for (const q of ['', '2']) {   // từng nhóm hạn mức: HMTD 1 (không hậu tố), HMTD 2
+      const K = (k) => k + q, blank = (k) => v[K(k)] == null || String(v[K(k)]).trim() === '';
+      const hm = num(v[K('hm_tong')]);
+      if (q && hm == null && ['sd_vay', 'sd_lc', 'sd_bl'].every(blank)) continue;   // không có nhóm 2
+      for (const k of ['hm_vay', 'hm_lc', 'hm_bl']) set(K(k), hm != null ? fmtN(hm) : '');
+      // thu nợ / thanh toán L/C, số dư bảo lãnh (nhóm 2: mọi số dư) chưa nhập → 0 như PDGN thường ghi; nhập rồi thì giữ
+      for (const k of ['tn_vay', 'tn_lc', 'tn_bl', 'sd_bl', ...(q ? ['sd_vay', 'sd_lc'] : [])]) if (blank(k)) set(K(k), '0');
+      const z = (k) => num(out[K(k)] != null && blank(k) ? out[K(k)] : v[K(k)]);
+      const sv = z('sd_vay'), sl = z('sd_lc'), sb = z('sd_bl'), tv = z('tn_vay'), tlc = z('tn_lc'), tb = z('tn_bl');
+      const sd = sv == null && sl == null ? null : (sv || 0) + (sl || 0) + (sb || 0), tn = (tv || 0) + (tlc || 0) + (tb || 0);
+      set(K('sd_tong'), fmtN(sd)); set(K('tn_tong'), tn == null && sd != null ? '0' : fmtN(tn));
+      const kd = hm != null && sd != null ? hm - sd + (tn || 0) : null;
+      set(K('kd_tong'), fmtN(kd));
+      // có hạn mức con (cho vay / L/C / bảo lãnh nhập riêng) → khả dụng từng dòng theo hạn mức của dòng đó, không vượt khả dụng tổng
+      const sub = (k, sdx, tnx) => { const h = ov.has(K('hm_' + k)) ? num(g(K('hm_' + k))) : null; set(K('kd_' + k), fmtN(h != null && kd != null ? Math.min(kd, h - (sdx || 0) + (tnx || 0)) : kd)); };
+      sub('vay', sv, tv); sub('lc', sl, tlc); sub('bl', sb, tb);
+    }
     return out;
   }
   /** Kiểm tra logic hồ sơ trước khi xuất. sev 3 = lỗi, 2 = cần xem. */
@@ -2479,9 +2502,9 @@ const DOCX = (() => {
     const ls = num(v.lai_suat), ftp = num(v.ftp);
     if (ls != null && ftp != null && ls < ftp) add(2, `Lãi suất ${v.lai_suat}% thấp hơn FTP ${v.ftp}% — cần phê duyệt UBG`, 'lai_suat');
     const DEP = { tong_du_no: ['du_no_truoc'], tong_du_no_chu: ['du_no_truoc'], ngay_dao_han: ['ngay_gn', 'so_ngay_vay'], ngay_tra_lai_dau: ['ngay_gn', 'ngay_tra_lai'], ngay_kunn: ['ngay_gn'],
-      so_tien: ['so_tien'], so_tien_chu: ['so_tien'], hm_vay: ['hm_tong'], hm_lc: ['hm_tong'], hm_bl: ['hm_tong'], kd_bl: ['hm_tong', 'sd_vay'], sd_tong: ['sd_vay'], tn_tong: ['sd_vay'], kd_tong: ['hm_tong', 'sd_vay'], kd_vay: ['hm_tong', 'sd_vay'], kd_lc: ['hm_tong', 'sd_vay'], ten_kh_ngan: ['ten_kh'], tong_hd: [], tong_tt: [] };
+      so_tien: ['so_tien'], so_tien_chu: ['so_tien'], hm_vay: ['hm_tong'], hm_lc: ['hm_tong'], hm_bl: ['hm_tong'], kd_bl: ['hm_tong', 'sd_vay'], hm_vay2: ['hm_tong2'], hm_lc2: ['hm_tong2'], hm_bl2: ['hm_tong2'], sd_tong2: [], tn_tong2: [], kd_tong2: ['hm_tong2'], kd_vay2: ['hm_tong2'], kd_lc2: ['hm_tong2'], kd_bl2: ['hm_tong2'], ngay_cltf: ['ngay_gn'], sd_tong: ['sd_vay'], tn_tong: ['sd_vay'], kd_tong: ['hm_tong', 'sd_vay'], kd_vay: ['hm_tong', 'sd_vay'], kd_lc: ['hm_tong', 'sd_vay'], ten_kh_ngan: ['ten_kh'], tong_hd: [], tong_tt: [] };
     const blank = (k) => v[k] == null || String(v[k]).trim() === '';
-    const empty = [...new Set(used.filter((k) => !/\.\d+\./.test(k) && !/^(tn_(vay|lc|bl)|sd_bl)$/.test(k) && blank(k)).flatMap((k) => (DEP[k] ? DEP[k].filter(blank) : [k])))];
+    const empty = [...new Set(used.filter((k) => !/\.\d+\./.test(k) && !/^(tn_(vay|lc|bl)2?|sd_bl|(sd|tn)_(vay|lc|bl)2)$/.test(k) && blank(k)).flatMap((k) => (DEP[k] ? DEP[k].filter(blank) : [k])))];
     if (empty.length) add(2, `Chưa điền: ${empty.map((k) => (HS[k] ? HS[k].l : k)).join(', ')}`, empty[0]);
     return out.sort((a, b) => b.sev - a.sev);
   }
@@ -6049,7 +6072,13 @@ function makeRenderer(ctx) {
       if (blip && ctx.img(blip[1])) {
         const ex = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(it.xml);
         const w = ex ? Math.round(+ex[1] / 9525) : 80, h = ex ? Math.round(+ex[2] / 9525) : 40;
-        return `<span class="dx" contenteditable="false" data-i="${put({ xml: it.xml })}"><img src="${ctx.img(blip[1])}" style="width:${w}px;height:${h}px;${/<wp:anchor/.test(it.xml) ? 'float:right;margin-left:8px' : ''}" alt=""></span>`;
+        let pos = '';
+        if (/<wp:anchor/.test(it.xml)) {
+          const ax = (k) => { const m = new RegExp(`<wp:position${k}[^>]*>([\\s\\S]*?)</wp:position${k}>`).exec(it.xml); if (!m) return null; const al = /<wp:align>(\w+)<\/wp:align>/.exec(m[1]), of = /<wp:posOffset>(-?\d+)<\/wp:posOffset>/.exec(m[1]); return al ? { al: al[1] } : of ? { px: Math.round(+of[1] / 9525) } : null; };
+          const H = ax('H'), V = ax('V'), behind = /behindDoc="1"/.test(it.xml);
+          pos = `position:absolute;z-index:${behind ? 0 : 2};${H && H.al === 'right' ? 'right:0' : H && H.al === 'center' ? 'left:50%;transform:translateX(-50%)' : H && H.px != null ? `left:${H.px}px` : 'right:0'};top:${V && V.px != null ? V.px : 0}px`;
+        }
+        return `<span class="dx${pos ? ' dxa' : ''}" contenteditable="false" data-i="${put({ xml: it.xml })}"><img src="${ctx.img(blip[1])}" style="width:${w}px;height:${h}px;${pos}" alt=""></span>`;
       }
       return `<span class="dx" contenteditable="false" data-i="${put({ xml: it.xml })}">${esc(it.text || '')}</span>`;
     }).join('');
@@ -6066,6 +6095,8 @@ function makeRenderer(ctx) {
     const width = cols.reduce((a, b) => a + b, 0);
     const jc = (/<w:jc w:val="(\w+)"/.exec(tpx) || [])[1];
     const nR = t.rows.length;
+    const marOf = (x, d) => { const o = { ...d }; const m = /<w:(?:tblCellMar|tcMar)>([\s\S]*?)<\/w:(?:tblCellMar|tcMar)>/.exec(x || ''); if (m) for (const [, sd, w] of m[1].matchAll(/<w:(top|left|start|bottom|right|end) w:w="(\d+)"/g)) o[sd === 'start' ? 'left' : sd === 'end' ? 'right' : sd] = +w / 15; return o; };
+    const tMar = marOf(tpx, marOf((sid && st.s[sid] && st.s[sid].tblPr) || '', { top: 0, right: 7.2, bottom: 0, left: 7.2 }));
     const rows = t.rows.map((r, ri) => {
       let col = 0;
       const nC = r.cells.length;
@@ -6080,13 +6111,15 @@ function makeRenderer(ctx) {
         const tw0 = /<w:tcW w:w="(\d+)" w:type="(dxa|pct)"/.exec(c.pre);
         const wcss = tw0 && +tw0[1] > 0 ? `width:${tw0[2] === 'pct' ? +tw0[1] / 50 + '%' : +tw0[1] / 15 + 'px'}` : '';
         col += span;
-        return `<td data-i="${put({ pre: c.pre })}"${span > 1 ? ` colspan="${span}"` : ''}${vm === 'continue' ? ' class="vm"' : ''} style="${bd.join(';')};${fill && !/^auto$/i.test(fill) ? 'background:#' + fill + ';' : ''}${va ? `vertical-align:${va === 'center' ? 'middle' : va}` : 'vertical-align:top'};${wcss}">${blocks(c.blocks)}</td>`;
+        const pm = marOf(c.pre, tMar);
+        return `<td data-i="${put({ pre: c.pre })}"${span > 1 ? ` colspan="${span}"` : ''}${vm === 'continue' ? ' class="vm"' : ''} style="${bd.join(';')};padding:${pm.top}px ${pm.right}px ${pm.bottom}px ${pm.left}px;${fill && !/^auto$/i.test(fill) ? 'background:#' + fill + ';' : ''}${va ? `vertical-align:${va === 'center' ? 'middle' : va}` : 'vertical-align:top'};${wcss}">${blocks(c.blocks)}</td>`;
       }).join('');
       const th = /<w:trHeight w:val="(\d+)"/.exec(r.pre || '');
       return `<tr data-i="${put({ pre: r.pre })}"${th && +th[1] > 0 ? ` style="height:${+th[1] / 15}px"` : ''}>${cells}</tr>`;
     }).join('');
     const tW = /<w:tblW w:w="(\d+)" w:type="(\w+)"/.exec(tpx), tInd = /<w:tblInd w:w="(-?\d+)" w:type="dxa"/.exec(tpx);
-    const fixed = /<w:tblLayout w:type="fixed"/.test(tpx) && cols.length && cols.every((w) => w >= 25);
+    const tWpx = tW && tW[2] === 'dxa' ? +tW[1] / 15 : 0;
+    const fixed = cols.length && cols.every((w) => w >= 4) && (/<w:tblLayout w:type="fixed"/.test(tpx) ? cols.every((w) => w >= 25) : !(tW && tW[2] === 'pct' && +tW[1] > 0) && (!tWpx || Math.abs(tWpx - width) <= Math.max(8, width * 0.05)));
     const wcss = fixed ? `table-layout:fixed;width:${width}px;` : tW && tW[2] === 'pct' && +tW[1] > 0 ? `width:${Math.min(100, +tW[1] / 50)}%;` : tW && tW[2] === 'dxa' && +tW[1] > 0 ? `width:${+tW[1] / 15}px;` : width ? `width:${width}px;` : 'width:100%;';
     return `<div class="dtw"><table class="dt${t.list ? ' lt' : ''}" data-i="${put({ pre: t.pre, list: t.list || '' })}" style="${wcss}max-width:none;${jc === 'center' ? 'margin:0 auto' : tInd && +tInd[1] ? `margin-left:${+tInd[1] / 15}px` : ''}"><colgroup>${cols.map((w) => `<col style="width:${w}px">`).join('')}</colgroup><tbody>${rows}</tbody></table></div>`;
   }
@@ -6388,7 +6421,7 @@ function hsSide() {
     const syn = HE.hsId && /^(ngay_gn|so_ngay_vay|ngay_dao_han|so_kunn|lai_suat)$/.test(x.k) ? '<em class="sync" title="Dùng chung với hồ sơ giải ngân — Lưu / Xuất Word là hồ sơ cập nhật">↔ hồ sơ</em>' : '';
     return `<label class="hf${used.has(x.k) ? ' used' : ''}${auto ? ' auto' : ''}" data-hf="${x.k}"><span>${esc(x.l)}${syn}${x.calc ? (auto ? ' <em>tự tính</em>' : ' <em class="ov">sửa tay <button class="lnk" data-reset="${x.k}">↺ tự tính</button></em>') : ''}</span>${big ? `<textarea class="inp" rows="${x.k === 'dien_giai_ct' ? 4 : 2}" data-v="${x.k}">${esc(val)}</textarea>` : `<input class="inp" data-v="${x.k}" value="${esc(val)}">`}${x.k === 'dien_giai_ct' ? '<button type="button" class="lnk" id="hsDgAI">🤖 AI viết lại câu này</button>' : ''}</label>`;
   };
-  const grp = Object.entries(DOCX.HS_GROUPS).map(([g, l]) => `<details class="hg" ${g !== 'vay' ? 'open' : ''}><summary>${l}</summary>${DOCX.HS_FIELDS.filter((x) => x.g === g).map(f).join('')}</details>`).join('');
+  const grp = Object.entries(DOCX.HS_GROUPS).filter(([g]) => g !== 'hm2' || DOCX.HS_FIELDS.some((x) => x.g === 'hm2' && used.has(x.k))).map(([g, l]) => `<details class="hg" ${g !== 'vay' ? 'open' : ''}><summary>${l}</summary>${DOCX.HS_FIELDS.filter((x) => x.g === g).map(f).join('')}</details>`).join('');
   const extra = [...used].filter((k) => !DOCX.HS[k] && !/^(ct|tth)$/.test(k));
   const WIDE = { ct: ['ben', 'hd'], tth: ['ten', 'nh'], bs: ['ten', 'han'] }, LONG = { ct: ['hd'], tth: [], bs: [] };
   const lcell = (L, i, c, l, it) => { const v = esc(it[c] != null ? it[c] : ''), ro = L === 'tth' && c === 'tien' && !it._m ? ' readonly' : '', w = WIDE[L].includes(c);
