@@ -350,3 +350,5 @@ File mẫu để thử được gửi riêng ngoài repo.
 - Nhóm KH: công ty đã trong danh sách → "Tới" (cuộn và đánh dấu) / "Chi tiết"; công ty ngoài danh sách → "Thêm vào nhóm" (bản tra mới nhất kèm R20 cùng kỳ) / "Xem".
 - Theo thời kỳ: chọn là dựng các kỳ của công ty từ mọi bản tra thật trong kho.
 - Ô tìm ẩn khi kho chưa có S10A; không tìm thấy thì báo rõ để dán S10A.
+- Diễn biến › Dư nợ theo TCTD: mỗi TCTD tách dòng **Ngắn hạn (NH)** và **Trung–dài hạn (TDH)** (thêm "Nợ vay khác", "Ngoại bảng + Trái phiếu" khi có, để các dòng con cộng đúng bằng dòng TCTD), kèm dòng Tổng NH / Tổng TDH; Δ vẫn chỉ tính trên công ty có bản tra ở cả hai kỳ. Nút "Ẩn NH / TDH" để gọn bảng; Excel "TCTD x Ky" có cùng các dòng.
+- "Số TCTD có …" đếm theo đúng chỉ tiêu đang xem (trước đây đếm cả TCTD chỉ có ngoại bảng/trái phiếu nên lệch với số dòng trong bảng).

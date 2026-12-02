@@ -944,6 +944,15 @@ body.dm-only #_toast{top:16px!important}
 .tl-mtx table.tl-stk thead th.fx{background:var(--sf2);z-index:4}
 .tl-mtx table.tl-stk tr.tot td.fx{background:var(--sf2)}
 .tl-mtx table.tl-stk tr.hi td.fx{background:#FFF4EC!important}
+.tl-mtx tr.tl-sub td{padding-top:.18rem;padding-bottom:.18rem;font-size:.92em;color:var(--tx2);border-top:1px dashed var(--bd)}
+.tl-mtx tr.tl-sub td .d1{font-weight:400}
+.tl-mtx tr.tl-sub .tl-subn{padding-left:1.1rem;position:relative}
+.tl-mtx tr.tl-sub .tl-subn:before{content:'';position:absolute;left:.35rem;top:.1em;bottom:.45em;width:.45rem;border-left:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.tl-mtx tr.tl-sub-nh .tl-subn,.tl-mtx tr.tl-subtot .tl-subn{color:var(--tx)}
+.tl-mtx tr.tl-subtot td{background:var(--sf2)}
+.tl-mtx table.tl-stk tr.tl-subtot td.fx{background:var(--sf2)}
+.tl-termbtn{font-size:.66rem;padding:.12rem .5rem;margin-right:.4rem}
+.tl-termbtn.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .tl-mtx table.tl-stk .fxl{box-shadow:6px 0 8px -6px rgba(15,23,42,.18);border-right:1px solid var(--bd)}
 .tl-mtx table.tl-stk thead th{cursor:pointer;white-space:normal;line-height:1.25}
 .tl-mtx table.tl-stk td.c svg{display:block;margin-left:auto}
@@ -8768,15 +8777,15 @@ function tlBuildModel(opt){
       if(x.kind==='cic'){a.unk+=x.dn||0;}else{a.nh+=x.nh;a.th+=x.th;a.dh+=x.dh;a.kh+=x.kh;}
       // chi tiết TCTD: bản thật / kéo → có; ô CIC chỉ có TSBĐ + ngoại bảng/TP (kéo từ bản gần nhất)
       const mg=x.snap?_tlMergedOf(x.snap):[];
-      mg.forEach(b=>{const k=bankKey(b.name);const o=a.banks.get(k)||{key:k,name:b.name,dn:0,ob:0,tp:0,total:0,coll:0,cos:new Set(),worst:'01'};o.name=pickDisplay(o.name,b.name);
-        if(x.kind!=='cic'){o.dn+=b.nh+b.th+b.dh+b.kh;}
+      mg.forEach(b=>{const k=bankKey(b.name);const o=a.banks.get(k)||{key:k,name:b.name,dn:0,ob:0,tp:0,total:0,coll:0,nh:0,th:0,dh:0,kh:0,cos:new Set(),worst:'01'};o.name=pickDisplay(o.name,b.name);
+        if(x.kind!=='cic'){o.dn+=b.nh+b.th+b.dh+b.kh;o.nh+=b.nh||0;o.th+=b.th||0;o.dh+=b.dh||0;o.kh+=b.kh||0;}
         o.ob+=b.ob;o.tp+=b.tp;o.coll+=b.collValue||0;
         if(parseInt(b.debtGroup)>parseInt(o.worst))o.worst=b.debtGroup;
         o.total=o.dn+o.ob+o.tp;if(b.total>0||(b.collValue||0)>0)o.cos.add(r.mst);a.banks.set(k,o);});
       if(x.snap&&x.snap.R20){a.hasAnyR20=true;(x.snap.R20.assets||[]).forEach(as=>{const g=ct(as.assetType);const t=a.types.get(g.t)||{t:g.t,n:0,value:0};t.n++;t.value+=as.value||0;a.types.set(g.t,t);
         a.assets.push({id:(as.assetId||'').trim()||(_mgNorm(as.description||'').slice(0,40)+'|'+(as.value||0)),bank:bankKey(as.bankName),bankName:as.bankName,type:as.assetType,desc:as.description,value:as.value||0,owner:as.owner,mst:r.mst,co:r.name,pledge:as.pledgeDate,release:as.releaseDate});});}
     });
-    a.banks.forEach(b=>{if(b.total>0)a.nBankSet.add(b.key);});a.nBank=a.nBankSet.size;
+    a.banks.forEach(b=>{if(b.total>0)a.nBankSet.add(b.key);});a.nBank=a.nBankSet.size;a.nBankM=m=>{let n=0;a.banks.forEach(b=>{if((b[m||TL.metric]||0)>0)n++;});return n;};
     a.vayTotal=a.dn;return a;
   });
   res.firstIdx=res.agg.findIndex(a=>a.has);res.firstRealIdx=res.agg.findIndex(a=>a.cov.real>0);if(res.firstRealIdx<0)res.firstRealIdx=res.firstIdx;let li=-1;res.agg.forEach((a,i)=>{if(a.has)li=i;});res.lastIdx=li;
@@ -9234,10 +9243,13 @@ function tlExportXlsx(){
     const hdr=['TCTD','Big4'].concat(cols.map(c=>c.label)).concat(['Δ đầu→cuối (cùng công ty)','% thay đổi','Tỷ trọng cuối kỳ','Số cty']);
     const SR=f!==l?_tlSameRows(M,f,l):[];const sd=fn=>{if(f===l||!SR.length)return ['',''];const v1=SR.reduce((s,r)=>s+(fn(r.cells[l])||0),0),v0=SR.reduce((s,r)=>s+(fn(r.cells[f])||0),0);const p=_tlPct(v1,v0);return [xv(v1-v0),p!=null&&isFinite(p)?Math.round(p*10)/10:''];};
     const tot1=_tlMv(A[l])||1;
-    const rows=brows.map(o=>{const cells=A.map(a=>{const b=a.banks.get(o.key);return a.has?(b?_tlMv(b):0):null;});const d=sd(c=>_tlBankVal(c,o.key));return [tctdLabel(o.name),_tlIsBig4(o.name)?'Big4':''].concat(cells.map(xv)).concat([d[0],d[1],Math.round(o.last/tot1*1000)/10,o.cos.size]);});
+    const xparts=_tlTermOn()?_tlTermParts():[];
+    const rows=brows.map(o=>{const cells=A.map(a=>{const b=a.banks.get(o.key);return a.has?(b?_tlMv(b):0):null;});const d=sd(c=>_tlBankVal(c,o.key));const R=[[tctdLabel(o.name),_tlIsBig4(o.name)?'Big4':''].concat(cells.map(xv)).concat([d[0],d[1],Math.round(o.last/tot1*1000)/10,o.cos.size])];
+      xparts.forEach(P=>{const pc=A.map(a=>{const b=a.banks.get(o.key);return a.has?(b?P.f(b):0):null;});if(!pc.some(v=>v>0))return;const dp=sd(c=>_tlBankPart(c,o.key,P.k));R.push(['   '+P.l,''].concat(pc.map(xv)).concat([dp[0],dp[1],o.last>0?Math.round((pc[l]||0)/o.last*1000)/10:'','']));});return R;}).flat();
     if(A.some(a=>a.unk))rows.push(['Không rõ TCTD (CIC 12T)',''].concat(A.map(a=>a.has?xv(a.unk):'')).concat(['','','','']));
     const tc=A.map(a=>a.has?_tlMv(a):null);const dT=sd(c=>_tlMv(c));rows.push(['TỔNG',''].concat(tc.map(xv)).concat([dT[0],dT[1],100,A[l].cos.length]));
-    rows.push(['Ghi chú: Δ đầu→cuối chỉ tính trên '+SR.length+'/'+M.rows.length+' công ty có bản tra thật ở cả kỳ '+(A[f]?A[f].label:'')+' và '+(A[l]?A[l].label:'')+'; ô trống = chưa tra, không cộng vào tổng kỳ.']);
+    xparts.forEach(P=>{const pc=A.map(a=>{if(!a.has)return null;let v=0;a.banks.forEach(b=>{v+=P.f(b);});return v;});if(!pc.some(v=>v>0))return;const dp=sd(c=>_tlAggPart(c,P.k));rows.push(['   Tổng '+P.l,''].concat(pc.map(xv)).concat([dp[0],dp[1],(tc[l]||0)>0?Math.round((pc[l]||0)/tc[l]*1000)/10:'','']));});
+    rows.push(['Ghi chú: Δ đầu→cuối chỉ tính trên '+SR.length+'/'+M.rows.length+' công ty có bản tra thật ở cả kỳ '+(A[f]?A[f].label:'')+' và '+(A[l]?A[l].label:'')+'; ô trống = chưa tra, không cộng vào tổng kỳ.'+(xparts.length?' Dòng Ngắn hạn / Trung–dài hạn dưới mỗi TCTD: tỷ trọng = % trong dư nợ của chính TCTD đó (theo bản tra S10A).':'')]);
     table(ws,3,hdr,rows,2,rows.length-1);ws['!cols']=[{wch:28},{wch:6}].concat(cols.map(()=>({wch:12}))).concat([{wch:12},{wch:10},{wch:10},{wch:7}]);ws['!freeze']={xSplit:2,ySplit:4};
     XLSX.utils.book_append_sheet(wb,ws,'TCTD x Ky');}
   if(inc(3)&&M.scope.kind!=='co'){const ws={};const w=cols.length+6;head(ws,_tlMetricLbl().toUpperCase()+' THEO CÔNG TY × KỲ',sub,w);
@@ -9459,15 +9471,15 @@ function tlBuildModel(opt){
       a.cos.push({mst:r.mst,name:r.name,cell:x});
       if(x.kind==='cic'){a.unk+=x.dn||0;}else{a.nh+=x.nh;a.th+=x.th;a.dh+=x.dh;a.kh+=x.kh;}
       const mg=x.snap?_tlMergedOf(x.snap):[];
-      mg.forEach(b=>{const k=bankKey(b.name);const o=a.banks.get(k)||{key:k,name:b.name,dn:0,ob:0,tp:0,total:0,coll:0,cos:new Set(),worst:'01'};o.name=pickDisplay(o.name,b.name);
-        if(x.kind!=='cic'){o.dn+=b.nh+b.th+b.dh+b.kh;}
+      mg.forEach(b=>{const k=bankKey(b.name);const o=a.banks.get(k)||{key:k,name:b.name,dn:0,ob:0,tp:0,total:0,coll:0,nh:0,th:0,dh:0,kh:0,cos:new Set(),worst:'01'};o.name=pickDisplay(o.name,b.name);
+        if(x.kind!=='cic'){o.dn+=b.nh+b.th+b.dh+b.kh;o.nh+=b.nh||0;o.th+=b.th||0;o.dh+=b.dh||0;o.kh+=b.kh||0;}
         o.ob+=b.ob;o.tp+=b.tp;o.coll+=b.collValue||0;
         if(parseInt(b.debtGroup)>parseInt(o.worst))o.worst=b.debtGroup;
         o.total=o.dn+o.ob+o.tp;if(b.total>0||(b.collValue||0)>0)o.cos.add(r.mst);a.banks.set(k,o);});
       if(x.snap&&x.snap.R20){a.hasAnyR20=true;(x.snap.R20.assets||[]).forEach(as=>{const g=ct(as.assetType);const t=a.types.get(g.t)||{t:g.t,n:0,value:0};t.n++;t.value+=as.value||0;a.types.set(g.t,t);
         a.assets.push({id:(as.assetId||'').trim()||(_mgNorm(as.description||'').slice(0,40)+'|'+(as.value||0)),bank:bankKey(as.bankName),bankName:as.bankName,type:as.assetType,desc:as.description,value:as.value||0,owner:as.owner,mst:r.mst,co:r.name,pledge:as.pledgeDate,release:as.releaseDate});});}
     });
-    a.banks.forEach(b=>{if(b.total>0)a.nBankSet.add(b.key);});a.nBank=a.nBankSet.size;
+    a.banks.forEach(b=>{if(b.total>0)a.nBankSet.add(b.key);});a.nBank=a.nBankSet.size;a.nBankM=m=>{let n=0;a.banks.forEach(b=>{if((b[m||TL.metric]||0)>0)n++;});return n;};
     return a;
   });
   res.firstIdx=res.agg.findIndex(a=>a.has);res.firstRealIdx=res.agg.findIndex(a=>a.cov.real>0);if(res.firstRealIdx<0)res.firstRealIdx=res.firstIdx;
@@ -9506,6 +9518,12 @@ const _tlPrevNN=(cells,i)=>{for(let j=i-1;j>=0;j--)if(cells[j]!=null)return cell
 function _tlNumCell(v,prev,cls,title,bold){return {h:'<span class="d1">'+(v==null?'·':(bold?fm(v):fmD(v)))+'</span>'+(v!=null&&prev!=null?_tlDeltaS(v,prev):''),cls:(v==null?'none ':'')+(cls||''),title};}
 // ═══ So sánh 2 kỳ chỉ trên công ty có bản tra THẬT ở CẢ HAI kỳ — độ phủ khác nhau thì tổng kỳ không so được ═══
 function _tlSameRows(M,i,j){return M.rows.filter(r=>r.cells[i]&&r.cells[i].kind==='real'&&r.cells[j]&&r.cells[j].kind==='real');}
+const _TL_TERM=[{k:'nh',l:'Ngắn hạn (NH)',f:b=>b.nh||0},{k:'mlt',l:'Trung–dài hạn (TDH)',f:b=>(b.th||0)+(b.dh||0)},{k:'kh',l:'Nợ vay khác',f:b=>b.kh||0},{k:'obtp',l:'Ngoại bảng + Trái phiếu',f:b=>(b.ob||0)+(b.tp||0)}];
+function _tlTermOn(){try{return localStorage.getItem('cic_tl_term')!=='0';}catch(e){return true;}}
+function tlToggleTerm(){try{localStorage.setItem('cic_tl_term',_tlTermOn()?'0':'1');}catch(e){}tlRenderBody(true);}
+function _tlTermParts(){return TL.metric==='dn'?_TL_TERM.slice(0,3):TL.metric==='total'?_TL_TERM:[];}
+function _tlBankPart(cell,key,pk){if(!cell||!cell.snap||cell.kind==='cic')return 0;const P=_TL_TERM.find(x=>x.k===pk);let v=0;_tlMergedOf(cell.snap).forEach(b=>{if(bankKey(b.name)===key)v+=P.f(b);});return v;}
+function _tlAggPart(cell,pk){if(!cell||!cell.snap||cell.kind==='cic')return 0;const P=_TL_TERM.find(x=>x.k===pk);return _tlMergedOf(cell.snap).reduce((s,b)=>s+P.f(b),0);}
 function _tlBankVal(cell,key,m){if(!cell||!cell.snap)return 0;let v=0;const mm=m||TL.metric;_tlMergedOf(cell.snap).forEach(b=>{if(bankKey(b.name)!==key)return;v+=mm==='dn'?b.nh+b.th+b.dh+b.kh:mm==='ob'?b.ob:mm==='tp'?b.tp:b.total;});return v;}
 function _tlSameNote(n,N){return n<N?'<span class="tl-mini" title="Chỉ so '+n+' công ty có bản tra ở cả 2 kỳ — các công ty khác thiếu bản tra một trong hai kỳ"> · '+n+'/'+N+' cty</span>':'';}
 function _tlSameDelta(M,i,j,fn){if(i==null||j==null||i<0||j<0||i===j)return '—';const S=_tlSameRows(M,i,j);if(!S.length)return '<span class="tl-mini" title="Không công ty nào có bản tra ở cả 2 kỳ">không so được</span>';
@@ -9528,20 +9546,30 @@ function tlHtmlBankMatrix(M){
   const list=[...keys.values()].filter(o=>o.sum>0||o.last>0).sort((x,y)=>y.last-x.last||y.sum-x.sum);
   const tot1=_tlMv(A[l])||1;const grp=M.scope.kind!=='co';
   const fix=[{t:'Xu hướng',w:76},{t:'Δ '+(f>=0?A[f].label:'')+'→'+A[l].label,w:150},{t:'Tỷ trọng',w:62}];if(grp)fix.push({t:'Số cty',w:52});
+  const parts=_tlTermParts(),termOn=_tlTermOn()&&parts.length>0;
   const rows=list.map(o=>{
     const cells=A.map(a=>{const b=a.banks.get(o.key);return a.has?(b?_tlMv(b):0):null;});const share=o.last/tot1*100;
     const fx=[_spark(cells,TL.hiBank===o.key?'#F37021':'#0A3A8C'),f!==l?_tlSameDelta(M,f,l,c=>_tlBankVal(c,o.key)):'—',share.toFixed(1).replace('.',',')+'%'];if(grp)fx.push(o.cos.size);
-    return {cls:'rowbtn'+(TL.hiBank===o.key?' hi':''),click:"tlHiBank('"+_dmEsc(o.key)+"')",title:o.name,
+    const main={cls:'rowbtn'+(TL.hiBank===o.key?' hi':''),click:"tlHiBank('"+_dmEsc(o.key)+"')",title:o.name,
       name:_dmEsc(tctdLabel(o.name))+(_tlIsBig4(o.name)?'<span class="tl-b4">BIG4</span>':'')+(share>=10?'<span class="tl-big">lớn</span>':''),fix:fx,
       cells:cells.map((v,i)=>_tlCellSame(M,i,v,c=>_tlBankVal(c,o.key),A[i].cov.cic>0&&(TL.metric==='total'||TL.metric==='dn')?'est':'',A[i].cov.cic>0?'Kỳ có công ty chỉ có số CIC 12 tháng: phần đó nằm ở dòng "Không rõ TCTD"':''))};
-  });
+    if(!termOn)return [main];
+    const subs=parts.map(P=>{const pc=A.map(a=>{const b=a.banks.get(o.key);return a.has?(b?P.f(b):0):null;});if(!pc.some(v=>v>0))return null;
+      const pl=pc[l]||0,sh=o.last>0?Math.round(pl/o.last*1000)/10:null;
+      const sx=['',f!==l?_tlSameDelta(M,f,l,c=>_tlBankPart(c,o.key,P.k)):'—',sh==null?'':'<span class="tl-mini" title="Tỷ trọng trong '+_tlMetricLbl().toLowerCase()+' của '+_dmEsc(tctdLabel(o.name))+' kỳ '+A[l].label+'">'+String(sh).replace('.',',')+'%</span>'];if(grp)sx.push('');
+      return {cls:'tl-sub tl-sub-'+P.k+(TL.hiBank===o.key?' hi':''),name:'<span class="tl-subn">'+P.l+'</span>',title:tctdLabel(o.name)+' · '+P.l,fix:sx,cells:pc.map((v,i)=>_tlCellSame(M,i,v,c=>_tlBankPart(c,o.key,P.k)))};}).filter(Boolean);
+    return [main].concat(subs);
+  }).flat();
   if(A.some(a=>a.unk))rows.push({name:'<i>Không rõ TCTD (CIC 12T)</i>',fix:fix.map(()=>''),cells:A.map(a=>({h:'<span class="d1">'+(a.has?fmD(a.unk):'·')+'</span>',cls:'est'}))});
   const tc=A.map(a=>a.has?_tlMv(a):null);const tf=[_spark(tc,'#0A3A8C'),f!==l?_tlSameDelta(M,f,l,c=>_tlMv(c)):'—','100%'];if(grp)tf.push(A[l].cos.length);
   rows.push({cls:'tot',name:'Tổng',fix:tf,cells:tc.map((v,i)=>_tlCellSame(M,i,v,c=>_tlMv(c),'','',true))});
-  rows.push({name:'Số TCTD có dư nợ',fix:fix.map(()=>''),cells:A.map(a=>({h:'<span class="d1">'+(a.has?a.nBank:'·')+'</span>'}))});
+  if(termOn){const tl1=tc[l]||0;parts.forEach(P=>{const pc=A.map(a=>{if(!a.has)return null;let v=0;a.banks.forEach(b=>{v+=P.f(b);});return v;});if(!pc.some(v=>v>0))return;
+    const sh=tl1>0?Math.round((pc[l]||0)/tl1*1000)/10:null;const sx=[_spark(pc,P.k==='nh'?'#2a78d6':'#eb6834'),f!==l?_tlSameDelta(M,f,l,c=>_tlAggPart(c,P.k)):'—',sh==null?'':String(sh).replace('.',',')+'%'];if(grp)sx.push('');
+    rows.push({cls:'tl-sub tl-subtot',name:'<span class="tl-subn">Tổng '+P.l+'</span>',fix:sx,cells:pc.map((v,i)=>_tlCellSame(M,i,v,c=>_tlAggPart(c,P.k)))});});}
+  rows.push({name:'Số TCTD có '+_tlMetricLbl().toLowerCase(),fix:fix.map(()=>''),cells:A.map(a=>({h:'<span class="d1">'+(a.has?a.nBankM():'·')+'</span>'}))});
   rows.push({name:'Nhóm nợ xấu nhất <span class="tl-mini">(bản tra thật)</span>',fix:fix.map(()=>''),cells:A.map(a=>({h:a.has?(a.worst?'<span class="tg tg-'+a.worst+'">N'+(+a.worst)+'</span>':'<span class="tl-mini" title="Không công ty nào có bản tra thật trong kỳ'+(a.worstEst&&+a.worstEst>=2?' · bản trước ghi N'+(+a.worstEst):'')+'">chưa tra</span>'):'·'}))});
   rows.push({name:'Ngày số liệu (bản thật)',fix:fix.map(()=>''),cells:A.map(a=>({h:'<span class="d2 tl-flat">'+(a.ddMin?(a.ddMin===a.ddMax?_tlDM(a.ddMin):_tlDM(a.ddMin)+'–'+_tlDM(a.ddMax)):'—')+'</span>'}))});
-  return _tlMtx(M,{title:_tlMetricLbl()+' theo TCTD × kỳ',sub:'('+unitLabel()+') · bấm tên TCTD để tô sáng trên biểu đồ · bấm tiêu đề kỳ để xem chi tiết · kéo ngang để xem kỳ cũ',right:list.length+' TCTD',nameHead:'TCTD',fix,rows,foot:_tlKindLegend()});
+  return _tlMtx(M,{title:_tlMetricLbl()+' theo TCTD × kỳ',sub:'('+unitLabel()+') · bấm tên TCTD để tô sáng trên biểu đồ · bấm tiêu đề kỳ để xem chi tiết · kéo ngang để xem kỳ cũ',right:(parts.length?'<button class="btn btn-o tl-termbtn'+(termOn?' on':'')+'" onclick="event.stopPropagation();tlToggleTerm()" title="Tách mỗi TCTD thành nợ ngắn hạn (NH) và trung–dài hạn (TDH) theo bản tra S10A">'+(termOn?'Ẩn NH / TDH':'Tách NH / TDH')+'</button> ':'')+list.length+' TCTD',nameHead:'TCTD',fix,rows,foot:_tlKindLegend()});
 }
 function tlHtmlCoMatrix(M){
   const A=M.agg,l=M.lastIdx,f=M.firstRealIdx>=0?M.firstRealIdx:M.firstIdx;if(l<0)return '<div class="na">Không có dữ liệu</div>';
