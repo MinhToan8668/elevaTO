@@ -1232,6 +1232,7 @@ body.tl-printing .tl-grid2>*{margin-bottom:.8rem}
 <style>
 /* ô tìm khách hàng */
 .cic-srch{position:relative;margin:.6rem 0 .3rem;z-index:30}
+.cic-srch.open{z-index:95}
 #cicSrch_single{box-sizing:border-box;width:calc(100% - 4rem);max-width:1376px;margin:.7rem auto .1rem}
 .cic-srch-in{display:flex;align-items:center;gap:.45rem;padding:.35rem .6rem;border:1px solid var(--bd);border-radius:8px;background:var(--sf)}
 .cic-srch-in:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px rgba(42,120,214,.15)}
@@ -11758,7 +11759,7 @@ function _srchPlace(){try{const P=[['single','#singleUI #statusA','lnkSingle','a
     if(l&&l.parentNode){if(b.nextSibling!==l)l.parentNode.insertBefore(b,l);}else if(!b.parentNode){if(where==='before')a.parentNode.insertBefore(b,a);else a.insertAdjacentElement('afterend',b);}
     b.style.display=_TL_CACHE.some(s=>s.S10A)?'':'none';});}catch(e){console.warn('Ô tìm:',e&&e.message);}}
 function _srchRun(tab){const b=document.getElementById('cicSrch_'+tab);if(!b)return;const q=b.querySelector('input').value;const res=b.querySelector('.cic-srch-res');const L=_srchFind(q,tab);b._L=L;b._sel=0;
-  if(!q.trim()){res.innerHTML='';res.style.display='none';return;}
+  if(!q.trim()){res.innerHTML='';res.style.display='none';b.classList.remove('open');return;}b.classList.add('open');
   if(!L.length){res.innerHTML='<div class="cic-srch-none">Không tìm thấy "'+_dmEsc(q)+'" trong kho ('+_srchIndex().length+' khách hàng). Chưa tra thì dán S10A ở "Dán dữ liệu".</div>';res.style.display='';return;}
   const cur=tab==='single'?_normMstCic(((S10A&&S10A.customer)||(R20&&R20.customer)||{}).taxCode):tab==='period'?(_kyMstHoSo&&_kyMstHoSo()):'';
   res.innerHTML=L.map((o,i)=>{const gs=_tlGroupsOfMst(o.mst).map(g=>g.name);
@@ -11769,7 +11770,7 @@ function _srchKey(ev,tab){const b=document.getElementById('cicSrch_'+tab);if(!b|
   if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();b._sel=Math.max(0,Math.min(its.length-1,(b._sel||0)+(ev.key==='ArrowDown'?1:-1)));its.forEach((x,i)=>x.classList.toggle('on',i===b._sel));}
   else if(ev.key==='Enter'){ev.preventDefault();if(b._L.length)_srchPick(tab,b._sel||0);}
   else if(ev.key==='Escape'){b.querySelector('input').value='';_srchRun(tab);b.querySelector('input').blur();}}
-function _srchClose(tab){const b=document.getElementById('cicSrch_'+tab);if(!b)return;b.querySelector('input').value='';const r=b.querySelector('.cic-srch-res');r.innerHTML='';r.style.display='none';}
+function _srchClose(tab){const b=document.getElementById('cicSrch_'+tab);if(!b)return;b.querySelector('input').value='';const r=b.querySelector('.cic-srch-res');r.innerHTML='';r.style.display='none';b.classList.remove('open');}
 function _srchPick(tab,i,act){const b=document.getElementById('cicSrch_'+tab);const o=b&&b._L&&b._L[i];if(!o)return;_srchClose(tab);
   if(tab==='single'){cicOpenSingleLatest(o.mst);return;}
   if(tab==='period'){cicBuildPeriodsFromKho(o.mst);return;}
@@ -11783,7 +11784,7 @@ function _srchPick(tab,i,act){const b=document.getElementById('cicSrch_'+tab);co
 (function(){const _l=_cicLinkAll;_cicLinkAll=function(){const r=_l.apply(this,arguments);_srchPlace();return r;};
   _tlReady.then(()=>setTimeout(_srchPlace,300));
   document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&(ev.key==='k'||ev.key==='K')){const tab=MODE==='single'?'single':MODE==='group'?'group':MODE==='period'?'period':null;if(!tab)return;_srchPlace();const b=document.getElementById('cicSrch_'+tab);if(b&&b.style.display!=='none'){ev.preventDefault();b.scrollIntoView({block:'center'});b.querySelector('input').focus();}}});
-  document.addEventListener('click',ev=>{document.querySelectorAll('.cic-srch').forEach(b=>{if(!b.contains(ev.target)){const r=b.querySelector('.cic-srch-res');if(r)r.style.display='none';}});});})();
+  document.addEventListener('click',ev=>{document.querySelectorAll('.cic-srch').forEach(b=>{if(!b.contains(ev.target)){const r=b.querySelector('.cic-srch-res');if(r)r.style.display='none';b.classList.remove('open');}});});})();
 
 </script>
 </body>
