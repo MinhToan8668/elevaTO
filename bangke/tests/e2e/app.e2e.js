@@ -513,6 +513,28 @@ test('soạn KUNN & PDGN: nạp Word cũ của KH → tự nhận trường → 
   assert.match(await kunn.innerText(), /Một tỷ đồng/);
   assert.doesNotMatch(await kunn.innerText(), /Công ty Cũ B/, 'bảng thụ hưởng theo bảng kê mới');
   assert.equal(await kunn.locator('table.lt tbody tr').count(), 3, 'tiêu đề + 2 bên thụ hưởng');
+  // trang như Word: chia tờ theo khổ giấy; văn bản dài / bảng dài → nhiều tờ, bảng tách theo hàng; bớt lại → về 1 tờ
+  await kunn.locator('.pgsheet').first().waitFor({ state: 'attached' });
+  assert.match(await page.locator('#hsStat').innerText(), /Trang 1 \/ 1/);
+  await kunn.evaluate((el) => { const p = el.querySelector(':scope > .dp'); for (let i = 0; i < 90; i++) { const c = p.cloneNode(true); c.classList.add('tmpx'); el.querySelector('.dtw').before(c); } const tr = el.querySelector('table.lt tbody tr:last-child'); for (let i = 0; i < 60; i++) { const c = tr.cloneNode(true); c.classList.add('tmpx'); tr.after(c); } });
+  await page.waitForFunction(() => document.querySelectorAll('.dpage[data-kind="kunn"] .pgsheet').length >= 3);
+  assert.ok(await kunn.locator('tr.pgsp').count() >= 1, 'bảng dài tách sang tờ sau bằng hàng đệm');
+  if (SHOTS) { await kunn.evaluate((el) => el.querySelector('tr.pgsp').scrollIntoView({ block: 'center' })); await page.evaluate(() => { document.getElementById('toast').innerHTML = ''; }); await shot(page, '9b-trang-bang'); await kunn.evaluate((el) => el.querySelectorAll('.pgsheet')[1].scrollIntoView({ block: 'start' })); await page.locator('#hsScroll').evaluate((s) => { s.scrollTop -= 120; }); await shot(page, '9c-trang-doan'); }
+  assert.match(await page.locator('#hsStat').innerText(), /Trang \d+ \/ [3-9]/);
+  { const bad = await kunn.evaluate((el) => { const z = 1, b = el.getBoundingClientRect().top, P = el.querySelector('.pgsheet').offsetHeight + 24, H = el.querySelector('.pgsheet').offsetHeight; return [...el.querySelectorAll(':scope > .dp, table.lt tbody tr:not(.pgsp)')].filter((x) => { const r = x.getBoundingClientRect(), y0 = (r.top - b) / z, y1 = (r.bottom - b) / z, pg = Math.floor(y0 / P); return r.height < H * 0.5 && y1 > pg * P + H + 1; }).length; });
+    assert.equal(bad, 0, 'không đoạn / hàng nào vắt qua mép tờ'); }
+  await kunn.evaluate((el) => el.querySelectorAll('.tmpx').forEach((x) => x.remove()));
+  await page.waitForFunction(() => document.querySelectorAll('.dpage[data-kind="kunn"] .pgsheet').length === 1);
+  assert.equal(await kunn.locator('tr.pgsp, .pgsp').count(), 0);
+  // Ctrl+Enter = ngắt trang: đoạn sau sang tờ mới; bấm lại = bỏ
+  await kunn.locator(':scope > .dp').nth(1).click();
+  await page.keyboard.press('Control+Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.dpage[data-kind="kunn"] .pgsheet').length === 2);
+  assert.equal(await kunn.locator('.dbrk').count(), 1);
+  { const t = await kunn.evaluate((el) => { const br = el.querySelector('.dbrk').closest('.dp'), nx = br.nextElementSibling.matches('.pgsp') ? br.nextElementSibling.nextElementSibling : null; const b = el.getBoundingClientRect().top, P = el.querySelector('.pgsheet').offsetHeight + 24; return nx ? Math.floor((nx.getBoundingClientRect().top - b) / P) : -1; }); assert.equal(t, 1, 'đoạn sau ngắt trang nằm ở tờ 2'); }
+  await kunn.locator(':scope > .dp').nth(1).click();
+  await page.keyboard.press('Control+Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.dpage[data-kind="kunn"] .pgsheet').length === 1);
   assert.match(await page.locator('.hs-ck').innerText(), /“CÔNG TY TNHH MỚI X” chưa có số tài khoản/);
   // nhập dư nợ trước → tổng dư nợ + bằng chữ tự tính
   await page.fill('[data-v="du_no_truoc"]', '4,000,000,000'); await page.press('[data-v="du_no_truoc"]', 'Tab');
