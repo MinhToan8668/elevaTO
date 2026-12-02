@@ -2707,53 +2707,71 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
   /** Số hợp đồng của dòng bảng kê — bỏ nếu chỉ là chép lại số hóa đơn (“1C26THY.00003706” ở cả hai cột). */
   const hdmbOf = (l) => { const h = String((l && l.so_hdmb) || '').trim(); if (!h) return ''; const a = (x) => normNo(splitSo(x).no || x).replace(/[^A-Z0-9]/g, '').replace(/^0+/, ''); return a(h) && a(h) === a(l.so_hd || '') ? '' : h; };
   /** Đọc số tiền bằng chữ tiếng Việt → số (để so với bằng số): “ba mươi bốn tỷ … ba mươi ba đồng” → 34…033. Không đọc được → null. */
+  /** Đọc số tiền bằng chữ tiếng Việt → số (để so với bằng số): “ba mươi bốn tỷ … ba mươi ba đồng” → 34…033.
+   *  Dừng ở “đồng / VND / chẵn”, dấu “(” hoặc “bằng chữ” lặp lại; hiểu “nghìn tỷ”, mốt / lăm / nhăm / tư, linh / lẻ. Không đọc được → null. */
   function chuToSo(t) {
-    const w = fold(String(t || '')).toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
-    const D = { khong: 0, mot: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, lam: 5, sau: 6, bay: 7, tam: 8, chin: 9 };
-    const SC = { ty: 1e9, ti: 1e9, trieu: 1e6, nghin: 1e3, ngan: 1e3 };
-    let total = 0, grp = 0, pend = null, seen = false;
-    for (const x of w) {
-      if (x in D) { if (pend != null) grp += pend; pend = D[x]; seen = true; }
-      else if (x === 'muoi' || x === 'chuc') { grp += (pend != null ? pend : 1) * 10; pend = null; seen = true; }
-      else if (x === 'tram') { grp += (pend != null ? pend : 1) * 100; pend = null; seen = true; }
-      else if (x === 'linh' || x === 'le') { /* hàng chục = 0 */ }
-      else if (x in SC) { const g = grp + (pend || 0); grp = 0; pend = null;
-        total += (g || 1) * SC[x]; seen = true; }
-      
+    let x = fold(String(t || '')).toLowerCase().replace(/^\s*(so tien\s*)?bang chu\s*[:.]?/, '');
+    x = x.split(/\(|bang chu|amount in words/)[0];
+    const w = x.replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
+    const D = { khong: 0, mot: 1, mott: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, lam: 5, nham: 5, sau: 6, bay: 7, tam: 8, chin: 9 };
+    let ty = 0, res = 0, grp = 0, pend = null, seen = false;
+    for (const k of w) {
+      if (/^(dong|vnd|chan|usd|eur|do|la)$/.test(k)) break;
+      if ((k === 'nham' || k === 'lam') && pend != null) { grp += pend * 10; pend = 5; seen = true; }   // “hai nhăm” = 25
+      else if (k in D) { if (pend != null) grp += pend; pend = D[k]; seen = true; }
+      else if (k === 'muoi' || k === 'chuc') { grp += (pend != null ? pend : 1) * 10; pend = null; seen = true; }
+      else if (k === 'tram') { grp += (pend != null ? pend : 1) * 100; pend = null; seen = true; }
+      else if (k === 'linh' || k === 'le') { /* hàng chục = 0 */ }
+      else if (k === 'nghin' || k === 'ngan') { res += (grp + (pend || 0) || 1) * 1e3; grp = 0; pend = null; seen = true; }
+      else if (k === 'trieu') { res += (grp + (pend || 0) || 1) * 1e6; grp = 0; pend = null; seen = true; }
+      else if (k === 'ty' || k === 'ti') { ty += res + grp + (pend || 0) || 1; res = 0; grp = 0; pend = null; seen = true; }
+      else if (seen && !/^(va|le)$/.test(k)) break;   // gặp chữ lạ sau khi đã đọc số → hết phần số tiền
     }
-    if (!seen) return null;
-    return total + grp + (pend || 0);
+    return seen ? ty * 1e9 + res + grp + (pend || 0) : null;
   }
-  /** Ủy nhiệm chi / lệnh chuyển tiền dạng Excel (mẫu ngân hàng: nhãn “Tên bên thụ hưởng (Ben Name)” … giá trị bên phải hoặc ngay dưới). → chứng từ unc, không phải bảng kê. */
+  /** Ủy nhiệm chi / lệnh chuyển tiền dạng Excel (mẫu ngân hàng: nhãn “Tên bên thụ hưởng (Ben Name)” … giá trị bên phải, ngay dưới, hoặc sau dấu “:” trong cùng ô).
+   *  → chứng từ unc, không phải bảng kê. Bảng kê có nhắc chữ “ủy nhiệm chi” vẫn là bảng kê (có hàng tiêu đề số HĐ + số tiền). */
   function uncFromGrid(grid) {
     const g = (grid || []).map((r) => (r || []).map((x) => (x == null ? '' : x)));
     const top = g.slice(0, 25).map((r) => fold(r.join(' ')).toLowerCase()).join(' ');
-    if (!/uy nhiem chi|payment order|lenh chuyen tien|lenh chi\b/.test(top)) return null;
-    const L = { ben_tra: /ten ben tra tien|payer name|ten don vi tra tien|nguoi tra tien/, tk: /so tai khoan|account number|account no/, ngan_hang: /tai ngan hang|with bank|^ngan hang\s*[(:]/,
-      ben_ban: /ten ben thu huong|ben name|beneficiary|nguoi thu huong|don vi thu huong/, tien: /so tien bang so|amount in figures/, tien_chu: /so tien bang chu|amount in words/,
-      noi_dung: /noi dung( chuyen tien)?|details of payment|remark/, ngay: /ngay lap|document date/, loai_tien: /loai tien|curr?ency/, dia_chi: /dia chi|address/, phi: /^phi|bank charges/, ngay_hl: /ngay hieu luc|value date/, hinh_thuc: /hinh thuc chuyen|transfer type/, so: /^so \(number\)|^so chung tu|^number$/ };
-    const isLab = (v) => { const f = fold(String(v)).toLowerCase().trim(); return !!f && (Object.values(L).some((re) => re.test(f)) || /\((debit|credit|transfer|customer)/.test(f) || /^thong tin tai khoan|^xac nhan/.test(f)); };
-    let credit = -1; g.forEach((r, i) => { if (credit < 0 && r.some((v) => /ghi co|credit account/.test(fold(String(v)).toLowerCase()))) credit = i; });
+    if (!/uy nhiem chi|payment order|lenh chuyen tien|lenh chi\b|giay bao no/.test(top)) return null;
+    try { const ap = BK.autoParseSheet(g); if (ap.ok && ap.groups.some((x) => x.lines.length >= 1)) return null; } catch (e) { /* không phải bảng kê */ }
+    const L = { ben_tra: /ten ben tra tien|payer name|ten don vi tra tien|don vi tra tien|ben tra tien|nguoi tra tien/, tk: /so tai khoan|account number|account no|^so tk\b/, ngan_hang: /tai ngan hang|with bank|^ngan hang\s*[(:]|^tai nh\b/,
+      ben_ban: /ten ben thu huong|ben name|beneficiary|nguoi thu huong|don vi thu huong|don vi nhan tien|ben nhan tien|ten nguoi nhan/, tien: /so tien bang so|amount in figures|^so tien\s*[(:]?\s*$|^so tien\s*:/, tien_chu: /so tien bang chu|amount in words|^bang chu/,
+      noi_dung: /^noi dung( chuyen tien| thanh toan)?|details of payment|^remark/, ngay: /ngay lap|document date/, loai_tien: /loai tien|curr?ency/, dia_chi: /dia chi|address/, phi: /^phi\b|bank charges/, ngay_hl: /ngay hieu luc|value date/, hinh_thuc: /hinh thuc chuyen|transfer type/ };
+    const HD = [[/thong tin tai khoan ghi no|debit account information|^ben tra tien$|^don vi tra tien$/, 'no'], [/thong tin tai khoan ghi co|credit account information|^ben (nhan|thu huong)( tien)?$|^don vi (nhan|thu huong)( tien)?$/, 'co']];
+    const fl = (v) => fold(String(v)).toLowerCase().trim();
+    const isLab = (v) => { const f = fl(v); return !!f && (Object.values(L).some((re) => re.test(f)) || HD.some(([re]) => re.test(f)) || /\((debit|credit|transfer|customer)/.test(f) || /^thong tin |^xac nhan/.test(f)); };
+    const heads = []; g.forEach((r, i) => r.forEach((v, j) => { const f = fl(v); const h = HD.find(([re]) => re.test(f)); if (h) heads.push({ i, j, k: h[1] }); }));
+    const sec = (i, j) => { const c = heads.filter((h) => h.i <= i).sort((a, b) => Math.abs(a.j - j) - Math.abs(b.j - j) || b.i - a.i)[0]; return c ? c.k : 'no'; };
     const f = { ben_tra: '', tk_tra: '', ngan_hang_tra: '', ben_ban: '', tk_nhan: '', ngan_hang: '', tien: '', tien_chu: '', noi_dung: '', ngay: '', loai_tien: '' };
     const valAt = (i, j) => { const r = g[i]; for (let c = j + 1; c < r.length; c++) { const v = String(r[c]).trim(); if (!v) continue; return isLab(v) ? '' : r[c]; } return ''; };
-    const below = (i, j) => { for (let k = i + 1; k <= i + 2 && k < g.length; k++) for (let c = Math.max(0, j - 1); c < Math.min(g[k].length, j + 4); c++) { const v = String(g[k][c]).trim(); if (v && !isLab(v)) return g[k][c]; if (v && isLab(v)) break; } return ''; };
+    const below = (i, j) => { for (let k = i + 1; k <= i + 2 && k < g.length; k++) for (let c = Math.max(0, j - 1); c < Math.min(g[k].length, j + 4); c++) { const v = String(g[k][c]).trim(); if (v && !isLab(v)) return g[k][c]; if (v && isLab(v)) return ''; } return ''; };
     g.forEach((r, i) => r.forEach((cell, j) => {
-      const t = fold(String(cell)).toLowerCase().trim(); if (!t) return;
+      const raw = String(cell).trim(), t = fl(cell); if (!t) return;
       const k = Object.keys(L).find((q) => L[q].test(t)); if (!k) return;
-      let v = valAt(i, j); if ((v === '' || v == null) && (k === 'noi_dung' || k === 'tien_chu')) v = below(i, j);
+      const ci = raw.indexOf(':'); let v = ci > 0 && raw.slice(ci + 1).trim() && !/\)\s*$/.test(raw.slice(0, ci)) ? raw.slice(ci + 1).trim() : '';
+      if (v === '') v = valAt(i, j); if (v === '' || v == null) v = below(i, j);
       const sv = typeof v === 'number' ? v : String(v || '').trim(); if (sv === '') return;
-      const cr = credit >= 0 && i > credit;
+      const cr = sec(i, j) === 'co';
       if (k === 'tk') { if (cr) f.tk_nhan = f.tk_nhan || String(sv).replace(/\s/g, ''); else f.tk_tra = f.tk_tra || String(sv).replace(/\s/g, ''); }
       else if (k === 'ngan_hang') { if (cr) f.ngan_hang = f.ngan_hang || String(sv); else f.ngan_hang_tra = f.ngan_hang_tra || String(sv); }
       else if (k === 'tien') f.tien = f.tien || String(num(sv) ?? sv);
       else if (k === 'ngay') f.ngay = f.ngay || (typeof sv === 'number' || sv instanceof Date ? dmy(iso(sv)) : String(sv));
       else if (k in f && !f[k]) f[k] = String(sv);
     }));
-    if (!f.tien && !f.ben_ban) return null;
+    if (!f.tien || !f.ben_ban) return null;
     return { loai: 'unc', conf: 1, src: 'excel', f: { so: '', ngay: f.ngay, ben_ban: f.ben_ban, tk_nhan: f.tk_nhan, ngan_hang: f.ngan_hang, tien: f.tien, tien_chu: f.tien_chu, noi_dung: f.noi_dung, ben_tra: f.ben_tra, tk_tra: f.tk_tra } };
   }
-  /** Số hóa đơn nêu trong nội dung chuyển tiền: “TT TIEN HANG HD 1C26THY.00003706, HD 123” → ['00003706', '123']. */
-  const invRefs = (t) => [...String(t || '').matchAll(/(?:^|[^A-Z0-9])(?:HD|HĐ|HOA DON|HÓA ĐƠN|INV(?:OICE)?|SO)\s*[:.#]?\s*((?:\d?[CK]\d{2}[A-Z]{2,3}[.\-\/ ]?)?\d{1,10})/gi)].map((m) => splitSo(m[1]).no.replace(/\D/g, '').replace(/^0+/, '')).filter(Boolean);
+  /** Số hóa đơn nêu trong nội dung chuyển tiền: “TT TIEN HANG HD 1C26THY.00003706, 123 VA 124” → ['3706', '123', '124'].
+   *  Chỉ sau HD / HĐ / HÓA ĐƠN / INV (+ “SO”); bỏ số hợp đồng (“HD SO 01/2026/HDMB”), HDMB / PO / TK. */
+  const invRefs = (t) => { const out = [], u = fold(String(t || '')).toUpperCase();
+    for (const m of u.matchAll(/(?:^|[^A-Z0-9])(?:HD|HOA DON|INV(?:OICE)?)(?:\s*SO)?\s*[:.#]?\s*((?:\d?[CK]\d{2}[A-Z]{2,3}[.\-\/ ]?)?\d{1,10})(?![\d\/.\-]*\d)((?:\s*[,;&]\s*\d{1,10}(?!\d)|\s+VA\s+\d{1,10}(?!\d))*)/g)) {
+      const after = u.slice(m.index + m[0].length); if (/^\s*\/\s*20\d{2}/.test(after) || /^[\/\-]?[A-Z]/.test(after.trim()) && /^[\/\-]/.test(after)) continue;
+      out.push(splitSo(m[1]).no.replace(/\D/g, '').replace(/^0+/, ''));
+      for (const n of (m[2] || '').match(/\d{1,10}/g) || []) out.push(n.replace(/^0+/, ''));
+    }
+    return [...new Set(out.filter(Boolean))]; };
   /** Số hóa đơn trên bảng kê có kèm ký hiệu: “1C26TAA-0000123”, “0000123/1C26TAA”, “AB/26E-0000123” → {no, ky}. */
   function splitSo(v) {
     const t0 = String(v == null ? '' : v).trim(); if (!t0) return { no: '', ky: '' };
@@ -3168,24 +3186,32 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       if (hdOk.length) add('hdmb_ok', 0, `${hdOk.length} HĐMB còn hiệu lực đến ngày giải ngân`);
     }
     // UNC / lệnh chi: số tiền bằng chữ ↔ bằng số; tiền chuyển ↔ số đề nghị giải ngân trên bảng kê; bên nhận; hóa đơn ghi trong nội dung
-    { const uncs = docs.filter((x) => x.loai === 'unc'), invs = docs.filter((x) => INV_T.includes(x.loai));
+    { const rk = (d) => (d.src === 'excel' || d.src === 'xml' ? 2 : d.ok ? 1 : 0), seenU = [], uncs = [];
+      for (const d of docs.filter((x) => x.loai === 'unc').sort((a, b) => rk(b) - rk(a))) {   // cùng một lệnh đọc 2 lần (Excel + PDF) → tính 1 lần
+        const dup = seenU.find((u) => num(u.f.tien) === num(d.f.tien) && (!u.f.tk_nhan || !d.f.tk_nhan || digits(u.f.tk_nhan) === digits(d.f.tk_nhan)) && (!u.f.ben_ban || !d.f.ben_ban || sameName(u.f.ben_ban, d.f.ben_ban)) && (!iso(u.f.ngay) || !iso(d.f.ngay) || iso(u.f.ngay) === iso(d.f.ngay)));
+        if (!dup) { seenU.push(d); uncs.push(d); } }
+      const invs = docs.filter((x) => INV_T.includes(x.loai));
       for (const d of [...uncs, ...invs.filter((x) => x.f.tien_chu)]) {
         const so = num(d.f.tien), chu = d.f.tien_chu ? chuToSo(d.f.tien_chu) : null; if (so == null || !d.f.tien_chu) continue;
-        if (chu == null || Math.abs(chu - so) > 0.5) add('chu_' + d.id, 3, `${TYPES[d.loai].l}${d.f.so ? ' ' + d.f.so : ''}: số tiền bằng chữ không khớp bằng số`, `Bằng số ${fmtN(so)} đ, bằng chữ ghi “${d.f.tien_chu}”${chu != null ? ` = ${fmtN(chu)} đ (lệch ${fmtN(Math.abs(chu - so))} đ)` : ''}. Đúng phải là: “${typeof DOCX !== 'undefined' ? DOCX.bangChu(so) : ''}” — yêu cầu KH lập lại${d.loai === 'unc' ? ' UNC' : ''}.`, [d.id]);
+        const nm = `${TYPES[d.loai].l}${d.f.so ? ' ' + d.f.so : ''}`;
+        if (chu == null) add('chuz_' + d.id, 2, `${nm}: chưa đọc được số tiền bằng chữ — tự so với bằng số`, `Bằng số ${fmtN(so)} đ, bằng chữ ghi “${d.f.tien_chu}”.`, [d.id]);
+        else if (Math.abs(chu - so) > 0.5) add('chu_' + d.id, 3, `${nm}: số tiền bằng chữ không khớp bằng số`, `Bằng số ${fmtN(so)} đ, bằng chữ ghi “${d.f.tien_chu}” = ${fmtN(chu)} đ (lệch ${fmtN(Math.abs(chu - so))} đ). Đúng phải là: “${typeof DOCX !== 'undefined' ? DOCX.bangChu(so) : ''}” — yêu cầu KH lập lại${d.loai === 'unc' ? ' UNC' : ''}.`, [d.id]);
       }
       if (uncs.length && lines.length) {
         const sup = (l, u) => (l.mst_ncc && u.f.mst_ban ? mst10(l.mst_ncc) === mst10(u.f.mst_ban) : !!l.ncc && !!u.f.ben_ban && sameName(l.ncc, u.f.ben_ban));
-        const byU = new Map(); for (const u of uncs) { const k = BK.supKey(u.f.ben_ban || '') || u.id; byU.set(k, [...(byU.get(k) || []), u]); }
-        for (const us of byU.values()) {
-          const u0 = us[0], ls = lines.filter((l) => sup(l, u0)), tU = BK.sum(us.map((u) => num(u.f.tien) || 0)), tG = BK.sum(ls.map((l) => l.tien_gn || 0));
+        const cl = []; for (const u of uncs) { const c = cl.find((x) => sameName(x[0].f.ben_ban || '', u.f.ben_ban || '')); if (c) c.push(u); else cl.push([u]); }   // gom theo bên nhận (tên gần đúng)
+        const lnNo = (l) => (manySo(l.so_hd) || [l.so_hd]).map((x) => String(splitSo(x).no || x || '').replace(/\D/g, '').replace(/^0+/, ''));
+        for (const us of cl) {
+          const u0 = us[0], ls = lines.filter((l) => us.some((u) => sup(l, u))), tU = BK.sum(us.map((u) => num(u.f.tien) || 0)), tG = BK.sum(ls.map((l) => l.tien_gn || 0));
           if (!ls.length) { add('unc_ncc_' + u0.id, 3, `UNC chuyển cho “${u0.f.ben_ban || '?'}” — không có NCC này trên bảng kê`, `UNC ${fmtN(tU)} đ. Kiểm tra tên bên thụ hưởng hoặc bảng kê.`, us.map((u) => u.id)); continue; }
+          const refs = [...new Set(us.flatMap((u) => invRefs(u.f.noi_dung)))];
           if (Math.abs(tU - tG) > 1) {
-            const refs = [...new Set(us.flatMap((u) => invRefs(u.f.noi_dung)))], hdT = BK.sum(invs.filter((x) => refs.includes(String(x.f.so || '').replace(/\D/g, '').replace(/^0+/, '')) && sameName(x.f.ben_ban || '', u0.f.ben_ban || '')).map((x) => num(x.f.tien) || 0));
+            const hdT = BK.sum(invs.filter((x) => refs.includes(String(dSo(x) || '').replace(/\D/g, '').replace(/^0+/, '')) && sameName(x.f.ben_ban || '', u0.f.ben_ban || '')).map((x) => num(x.f.tien) || 0));
             add('unc_tien_' + u0.id, 3, `UNC chuyển ${fmtN(tU)} đ cho ${u0.f.ben_ban} ≠ bảng kê đề nghị giải ngân ${fmtN(tG)} đ (chênh ${tU > tG ? '+' : '−'}${fmtN(Math.abs(tU - tG))})`,
-              `${hdT && Math.abs(hdT - tU) <= 1 ? `UNC chuyển đủ tiền hóa đơn (${fmtN(hdT)} đ) — nếu KH giải ngân đủ thì bảng kê ghi sai số tiền; nếu chỉ giải ngân một phần thì UNC phải ghi đúng ${fmtN(tG)} đ.` : 'Tiền trên UNC phải bằng số tiền giải ngân cho NCC này trên bảng kê.'}`, [...us.map((u) => u.id), ...ls.map((l) => l.id)]);
+              `${hdT && Math.abs(hdT - tU) <= 1 ? `UNC chuyển đủ tiền hóa đơn (${fmtN(hdT)} đ) — nếu KH giải ngân đủ thì bảng kê ghi sai số tiền; nếu chỉ giải ngân một phần thì UNC phải ghi đúng ${fmtN(tG)} đ.` : 'Tiền trên UNC phải bằng số tiền giải ngân cho NCC này trên bảng kê.'}${us.length > 1 ? ` (${us.length} UNC)` : ''}`, [...us.map((u) => u.id), ...ls.map((l) => l.id)]);
           } else add('unc_ok_' + u0.id, 0, `UNC ${u0.f.ben_ban}: ${fmtN(tU)} đ khớp bảng kê`);
-          for (const u of us) { const refs = invRefs(u.f.noi_dung); const miss = refs.filter((r) => !ls.some((l) => String(splitSo(l.so_hd).no || l.so_hd || '').replace(/\D/g, '').replace(/^0+/, '') === r));
-            if (miss.length) add('unc_hd_' + u.id, 2, `Nội dung UNC nêu hóa đơn ${miss.join(', ')} — không thấy trên bảng kê của ${u.f.ben_ban}`, `Nội dung: “${u.f.noi_dung}”`, [u.id]); }
+          const have = new Set(ls.flatMap(lnNo)), miss = refs.filter((r) => !have.has(r));
+          if (miss.length) add('unc_hd_' + u0.id, 2, `Nội dung UNC nêu hóa đơn ${miss.join(', ')} — không thấy trên bảng kê của ${u0.f.ben_ban}`, `Nội dung: “${us.map((u) => u.f.noi_dung).filter(Boolean).join(' | ')}”`, us.map((u) => u.id));
         }
       }
     }
@@ -7389,7 +7415,7 @@ const RC_CAT = [
   { k: 'hdon', re: /^(mua_|hd_sau_|hd90_|md_)/, l: 'Hóa đơn: bên mua, ngày, mục đích', go: ['cb', 'hdon'] },
   { k: 'file', re: /^ct_dup$/, l: 'Một hóa đơn nhiều file', go: ['cb', 'file'] },
   { k: 'tc', re: /^tc_(?!ok)/, l: 'Tra cứu cơ quan thuế', go: ['hd', 'tc'] },
-  { k: 'unc', re: /^(unc_(?!ok)|chu_)/, l: 'UNC / số tiền bằng chữ', go: ['cb', 'unc'] },
+  { k: 'unc', re: /^(unc_(?!ok)|chuz?_)/, l: 'UNC / số tiền bằng chữ', go: ['cb', 'unc'] },
 ];
 const rcCatOf = (key) => RC_CAT.find((c) => c.re.test(key)) || null;
 function goTask(t) {
@@ -8874,7 +8900,7 @@ async function addFiles(hsId, files, opt = {}) {
   toast(`Đã thêm ${added.length} file — đang đọc…`);
   const forced = [], toAi = [], lst = [];
   for (const a of added) {
-    if ((/\.xml$/i.test(a.name) || isExcel(a.file)) && opt.loai !== 'bang_ke') { const n = await readListFile(hsId, a).catch(() => 0); if (n) { lst.push(`${a.name}: ${n}`); continue; } }
+    if ((/\.xml$/i.test(a.name) || isExcel(a.file)) && opt.loai !== 'bang_ke') { const n = await readListFile(hsId, a).catch(() => 0); if (n) { lst.push(`${a.name}: ${n}`); if (!a.bkToo) continue; } }
     if (isExcel(a.file) && (!opt.loai || opt.loai === 'bang_ke')) { await readBangKeFile(hsId, a).catch((e) => toast(`${a.name}: ${errMsg(e)}`, 'err', 7000)); continue; }
     if (!opt.loai || opt.loai === 'tra_cuu') { const n = await readLookupPdf(hsId, a).catch(() => 0); if (n) { lst.push(`${a.name}: ${n} kết quả tra cứu`); continue; } }
     if (!opt.loai) { toAi.push(a.id); continue; }
@@ -8969,7 +8995,7 @@ async function readBangKeFile(hsId, meta0, opt = {}) {
   }
   const taken = kunnTakenOther(cust(cur0.customerId) || {}, cur0);
   await hsPatch(hsId, (x) => {
-    x.docs = x.docs.filter((d) => d.fileId !== meta0.id && d.loai !== 'bang_ke');
+    x.docs = x.docs.filter((d) => (d.fileId !== meta0.id || d.loai === 'unc') && d.loai !== 'bang_ke');
     x.docs.push({ id: meta0.id + '_0', fileId: meta0.id, loai: 'bang_ke', f: { sheet, dong: String(lines.length), tong: String(BK.sum(lines.map((l) => l.tien_gn))) }, conf: 1, ok: true });
     x.lines = lines.map((l) => { const c = { ...BK.cleanLine(l), id: BK.uid(10), goc: 'chua' }; if (c.so_hdmb && !HSC.hdmbOf(c)) c.so_hdmb = ''; return c; });
     if (!x.ngay_gn && g.ngay_gn) x.ngay_gn = g.ngay_gn;
@@ -9021,7 +9047,8 @@ async function readListFile(hsId, fm) {
   if (/\.xml$/i.test(fm.name)) { docs = HSC.parseInvoiceXml(await rec.blob.text()); what = 'hóa đơn điện tử XML'; }
   else if (isExcel(fm)) {
     const grids = await readWorkbook(rec.blob);
-    for (const [shn, g] of Object.entries(grids)) { const u = HSC.uncFromGrid(g); if (u) { docs.push({ ...u, loc: { sheet: shn } }); what = 'ủy nhiệm chi'; } }   /* UNC Excel → chứng từ UNC, không phải bảng kê */
+    const uSh = new Set(); for (const [shn, g] of Object.entries(grids)) { const u = HSC.uncFromGrid(g); if (u) { docs.push({ ...u, loc: { sheet: shn } }); uSh.add(shn); what = 'ủy nhiệm chi'; } }   /* UNC Excel → chứng từ UNC, không phải bảng kê */
+    if (uSh.size) fm.bkToo = Object.entries(grids).some(([n, g]) => !uSh.has(n) && (() => { try { const r = BK.autoParseSheet(g); return r.ok && r.groups.some((x) => x.lines.length); } catch (e) { return false; } })());   /* cùng file còn sheet bảng kê → đọc tiếp */
     if (!docs.length) for (const g of Object.values(grids)) {
       const r = HSC.gridDocs(g); if (!r) continue;
       const ap = BK.autoParseSheet(g); if (ap.ok && ap.groups.some((x) => x.lines.length) && !r.strong) return 0;   /* trông như bảng kê giải ngân → đọc là bảng kê */
@@ -9030,7 +9057,7 @@ async function readListFile(hsId, fm) {
     const sk = new Set(); docs = docs.filter((d) => { if (d.loai === 'unc') return true; const k = `${HSC.invKey(d.f.so)}|${d.f.ky_hieu || ''}|${d.f.mst_ban || d.f.ben_ban || ''}`; if (sk.has(k)) return false; sk.add(k); return true; });
   }
   if (!docs.length) return 0;
-  await hsPatchQ(hsId, (x) => { x.docs = x.docs.filter((d) => d.fileId !== fm.id).concat(docs.map((d, i) => ({ ...d, id: `${fm.id}_${i}`, fileId: fm.id, ok: false }))); }, `Đọc ${what}: ${fm.name}`);
+  await hsPatchQ(hsId, (x) => { x.docs = x.docs.filter((d) => d.fileId !== fm.id).concat(docs.map((d, i) => ({ ...d, id: d.loai === 'unc' ? `${fm.id}_u${i}` : `${fm.id}_${i}`, fileId: fm.id, ok: false }))); }, `Đọc ${what}: ${fm.name}`);
   return docs.length;
 }
 /** PDF bảng kết quả tra cứu hóa đơn (vd “Bảng kê hóa đơn điện tử — kết quả tra cứu trên hoadondientu.gdt.gov.vn”) → đọc thẳng bảng chữ. */

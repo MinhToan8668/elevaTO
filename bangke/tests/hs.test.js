@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BK, HSC, XLSX } from './load.js';
+import { BK, HSC, XLSX, DOCX } from './load.js';
 
 const L = (id, ncc, so_hd, ngay_hd, tien_hd, tien_gn, so_hdmb = '') => ({ id, ncc, so_hd, ngay_hd, tien_hd, tien_gn, so_hdmb });
 const D = (id, loai, f) => ({ id, fileId: 'f1', loai, f, conf: 0.9 });
@@ -746,4 +746,26 @@ test('UNC Excel + bảng kê chỉ có “Số tiền” + hóa đơn: đọc đ
   assert.match(by(/^unc_tien_/)[0].detail, /UNC chuyển đủ tiền hóa đơn/);
   assert.equal(by(/^unc_hd_/).length, 0);
   assert.equal(by(/^hdmb_/).length, 0);
+});
+
+test('UNC — đọc số tiền bằng chữ chắc chắn (≥ nghìn tỷ, “Việt Nam”, lặp “bằng chữ”, nhăm); số hóa đơn trong nội dung; nhiều mẫu UNC', () => {
+  for (const n of [0, 5, 15, 21, 105, 1005, 15021000, 1e12, 1.2e12, 123456789012345, 999999999999]) assert.equal(HSC.chuToSo(DOCX.bangChu(n)), n, String(n));
+  assert.equal(HSC.chuToSo('Một triệu đồng Việt Nam'), 1e6);
+  assert.equal(HSC.chuToSo('Một tỷ đồng, năm 2026'), 1e9);
+  assert.equal(HSC.chuToSo('Một trăm triệu đồng ( Bằng chữ: Một trăm triệu đồng)'), 1e8);
+  assert.equal(HSC.chuToSo('Hai nhăm triệu đồng'), 25e6);
+  assert.equal(HSC.chuToSo('One million dong'), null);
+  assert.deepEqual(['TT TIEN HANG THEO HD SO 01/2026/HDMB', 'TT HDMB SO 15/2026', 'TT theo PO SO 4500012', 'CK DEN TK SO 0123456789012 TT HD 123', 'TT TIEN HANG HD 1C26TMB.00001234, 123 VA 124'].map(HSC.invRefs), [[], [], [], ['123'], ['1234', '123', '124']]);
+  const side = [['ỦY NHIỆM CHI'], ['THÔNG TIN TÀI KHOẢN GHI NỢ', '', '', 'THÔNG TIN TÀI KHOẢN GHI CÓ'], ['Tên bên trả tiền', 'CTY A MẪU', '', 'Tên bên thụ hưởng', 'CTY B MẪU'],
+    ['Số tài khoản', '111', '', 'Số tài khoản', '222'], ['Tại ngân hàng', 'NH X', '', 'Tại ngân hàng', 'NH Y'], ['Số tiền bằng số', 1000000], ['Số tiền bằng chữ', 'Một triệu đồng'], ['Nội dung', 'TT HD 55']];
+  const u1 = HSC.uncFromGrid(side).f; assert.deepEqual([u1.ben_tra, u1.tk_tra, u1.ben_ban, u1.tk_nhan, u1.ngan_hang], ['CTY A MẪU', '111', 'CTY B MẪU', '222', 'NH Y']);
+  const vn = [['ỦY NHIỆM CHI'], ['Đơn vị trả tiền'], ['CTY A MẪU'], ['Số tài khoản: 111'], ['Đơn vị nhận tiền'], ['CTY B MẪU'], ['Số tài khoản: 222'], ['Số tiền: 2.000.000'], ['Bằng chữ: Hai triệu đồng'], ['Nội dung thanh toán'], ['TT HD 77']];
+  const u2 = HSC.uncFromGrid(vn).f; assert.deepEqual([u2.ben_ban, u2.tk_nhan, u2.tien, u2.tien_chu, u2.noi_dung], ['CTY B MẪU', '222', '2000000', 'Hai triệu đồng', 'TT HD 77']);
+  assert.equal(HSC.uncFromGrid([['BẢNG KÊ CHỨNG TỪ — thanh toán bằng ủy nhiệm chi'], ['STT', 'Tên NCC (đơn vị thụ hưởng)', 'Số hóa đơn', 'Ngày hóa đơn', 'Số tiền HĐ', 'Số tiền giải ngân'], [1, 'CTY B MẪU', '123', '01/11/2026', 1000, 1000]]), null, 'bảng kê có nhắc UNC vẫn là bảng kê');
+  // một NCC nhiều UNC (tên ghi hơi khác) + cùng UNC đọc 2 lần → gộp, không báo sai
+  const lines = [L('l1', 'Công ty TNHH Thép Mẫu', '55', '01/11/2026', 600, 600), L('l2', 'Công ty TNHH Thép Mẫu', '56', '01/11/2026', 400, 400)];
+  const U = (id, src, tien, ben) => ({ id, fileId: 'f' + id, loai: 'unc', src, f: { ben_ban: ben, tien: String(tien), tk_nhan: '999', noi_dung: 'TT HD 55, 56' } });
+  const cs = HSC.checks({ lines, docs: [U('a', 'excel', 600, 'CÔNG TY TNHH THÉP MẪU'), U('b', '', 600, 'Cty TNHH Thép Mẫu'), U('c', 'excel', 400, 'Thép Mẫu')], ngay_gn: '2026-11-26' }, { kh: KH });
+  assert.deepEqual(cs.filter((x) => /^unc_(?!ok)/.test(x.key)).map((x) => x.title), [], 'UNC 600 (đọc 2 lần) + 400 = bảng kê 1.000');
+  assert.ok(cs.some((x) => /^unc_ok_/.test(x.key)));
 });
