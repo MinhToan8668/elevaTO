@@ -832,6 +832,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await rm.locator('.rct', { hasText: '0000777' }).waitFor();
   await rm.locator('[data-rf=""]').click();
   { const t = await rm.innerText(); assert.match(t, /Khớp[\s\S]{0,6}2\/2[\s\S]*Ngoài bảng kê[\s\S]{0,6}2/, t.slice(0, 400)); }
+  assert.match(await rm.locator('.rcsum').innerText(), /Bảng kê[\s\S]*tiền HĐ[\s\S]*Đã có chứng từ[\s\S]*hóa đơn/, 'dòng tổng: tiền bảng kê ↔ hóa đơn, chênh');
   await rm.locator('[data-rt="con"]').click();
   await rm.locator('.rct tr[data-csel]', { hasText: '01/2026/HĐMB' }).click();
   await rm.locator('.rcd', { hasText: 'không dòng bảng kê nào dùng hợp đồng này' }).waitFor();
