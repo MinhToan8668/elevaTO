@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BK, HSC, XLSX } from './load.js';
+import { BK, HSC, XLSX, DOCX } from './load.js';
 
 const L = (id, ncc, so_hd, ngay_hd, tien_hd, tien_gn, so_hdmb = '') => ({ id, ncc, so_hd, ngay_hd, tien_hd, tien_gn, so_hdmb });
 const D = (id, loai, f) => ({ id, fileId: 'f1', loai, f, conf: 0.9 });
@@ -704,4 +704,68 @@ test('đối chiếu — ghép linh hoạt tắt được: giữ số 0 đầu, 
   assert.equal(st({ noSplit: true }), 'thieu,lech');
   assert.equal(st({ keepZero: true }), 'thieu,thieu', '00001234 ≠ 1234, 00808 ≠ 808');
   assert.ok(HSC.sameContract('01/2024/HĐMB', '01/2024/HDMB'));
+});
+
+test('UNC Excel + bảng kê chỉ có “Số tiền” + hóa đơn: đọc đúng từng loại, bắt chữ ≠ số, UNC ≠ bảng kê', () => {
+  assert.deepEqual(HSC.splitSo('1C26TMB.00001234'), { no: '00001234', ky: '1C26TMB' });
+  assert.equal(HSC.chuToSo('Năm tỷ năm trăm năm mươi sáu triệu bốn trăm lẻ ba ngàn ba trăm ba mươi ba đồng'), 5556403333);
+  assert.equal(HSC.chuToSo('Mười lăm triệu không trăm hai mươi mốt nghìn đồng chẵn'), 15021000);
+  assert.equal(HSC.chuToSo('Một trăm linh năm đồng'), 105);
+  const unc = [['', '', '', '', 'Ngày lập (Document date)', '03/12/2026'], ['ỦY NHIỆM CHI (PAYMENT ORDER)'],
+    ['THÔNG TIN TÀI KHOẢN GHI NỢ (DEBIT ACCOUNT INFORMATION)', '', '', 'THÔNG TIN CHUYỂN TIỀN (TRANSFER INFORMATION)'],
+    ['Tên bên trả tiền (Payer Name)', 'CÔNG TY CỔ PHẦN THÉP MẪU NAM', '', 'Loại tiền (curency)', 'VND'],
+    ['Số tài khoản (Account Number)', '880000111', '', 'Số tiền bằng số (Amount in figures)', 5556403330],
+    ['Địa chỉ (Address)', 'Tỉnh Mẫu', '', 'Số tiền bằng chữ (Amount in words)', 'Năm tỷ năm trăm năm mươi sáu triệu bốn trăm lẻ ba ngàn ba trăm ba mươi ba đồng'],
+    ['Tại ngân hàng (With bank)', 'VIB', '', 'Phí (Bank charges)', 'Phí trong (Including)'],
+    ['THÔNG TIN TÀI KHOẢN GHI CÓ (CREDIT ACCOUNT INFORMATION)', '', '', 'Nội dung chuyển tiền (Details of payment)'],
+    ['Tên bên thụ hưởng (Ben Name)', 'CÔNG TY CỔ PHẦN THÉP MẪU BẮC', '', 'THEP MAU NAM TT TIEN HANG HD 1C26TMB.00001234'],
+    ['Số tài khoản (Account Number)', '1140000999', '', 'Ngày hiệu lực (Value date)'],
+    ['Tại ngân hàng (With bank)', 'Ngân hàng TMCP Mẫu', '', 'Hình thức chuyển (Transfer Type)', 'Chuyển tiền LNH']];
+  const u = HSC.uncFromGrid(unc);
+  assert.equal(u.loai, 'unc');
+  assert.deepEqual([u.f.ben_ban, u.f.tk_nhan, u.f.tien, u.f.ben_tra, u.f.tk_tra, u.f.ngan_hang, u.f.noi_dung, u.f.ngay], ['CÔNG TY CỔ PHẦN THÉP MẪU BẮC', '1140000999', '5556403330', 'CÔNG TY CỔ PHẦN THÉP MẪU NAM', '880000111', 'Ngân hàng TMCP Mẫu', 'THEP MAU NAM TT TIEN HANG HD 1C26TMB.00001234', '03/12/2026']);
+  assert.match(u.f.tien_chu, /ba mươi ba đồng$/);
+  assert.deepEqual(HSC.invRefs(u.f.noi_dung), ['1234']);
+  const bk = [['', '', '', 'BẢNG KÊ ĐỀ NGHỊ GIẢI NGÂN VIB'], [], ['STT', 'MÃ NCC', 'TÊN NCC', 'Số Hóa đơn', 'Số tiền', 'Ngày Hóa đơn', 'Ngày Đề nghị', 'mặt hàng'],
+    ['', '9000001', 'Công Ty Cổ Phần Thép Mẫu Bắc', '1C26TMB.00001234', 5555403330, '29/10/2026', '03/12/2026', 'Thép']];
+  assert.equal(HSC.gridDocs(bk), null, 'bảng kê đề nghị giải ngân không phải danh sách hóa đơn');
+  assert.equal(HSC.uncFromGrid(bk), null);
+  const ap = BK.autoParseSheet(bk), l0 = ap.groups.flatMap((g) => g.lines)[0];
+  assert.deepEqual([l0.so_hd, l0.tien_hd, l0.tien_gn], ['1C26TMB.00001234', null, 5555403330]);
+  const lines = [{ ...l0, id: 'l1', so_hdmb: '1C26TMB.00001234' }];
+  assert.equal(HSC.hdmbOf(lines[0]), '', 'số HĐMB chỉ là chép lại số hóa đơn → bỏ');
+  const docs = [{ ...u, id: 'u1', fileId: 'f2' }, D('h1', 'hoa_don', { so: '00001234', ky_hieu: '1C26TMB', ngay: '29/10/2026', ben_ban: 'CÔNG TY CỔ PHẦN THÉP MẪU BẮC', tien: '5556403330', tien_chu: 'Năm tỷ năm trăm năm mươi sáu triệu bốn trăm linh ba nghìn ba trăm ba mươi đồng' })];
+  const rc = HSC.reconcile({ lines, docs });
+  assert.equal(rc.rows[0].doc.id, 'h1', 'bảng kê ghép với hóa đơn, không phải với UNC hay chính nó');
+  assert.deepEqual(rc.rows[0].diffs, [], 'giải ngân một phần không là lỗi dòng — UNC chuyển đủ mới là lỗi (kiểm tra dưới)');
+  assert.equal(rc.contracts.length, 0, 'không tạo hợp đồng từ số hóa đơn');
+  const cs = HSC.checks({ lines, docs, ngay_gn: '2026-12-03' }, { kh: KH }), by = (re) => cs.filter((c) => re.test(c.key));
+  assert.equal(by(/^chu_u1/).length, 1); assert.match(by(/^chu_u1/)[0].detail, /= 5,556,403,333 đ \(lệch 3 đ\)/);
+  assert.equal(by(/^chu_h1/).length, 0, 'hóa đơn ghi chữ đúng');
+  assert.equal(by(/^unc_tien_/).length, 1); assert.match(by(/^unc_tien_/)[0].title, /UNC chuyển 5,556,403,330 đ .* ≠ bảng kê đề nghị giải ngân 5,555,403,330 đ \(chênh \+1,000,000\)/);
+  assert.match(by(/^unc_tien_/)[0].detail, /UNC chuyển đủ tiền hóa đơn/);
+  assert.equal(by(/^unc_hd_/).length, 0);
+  assert.equal(by(/^hdmb_/).length, 0);
+});
+
+test('UNC — đọc số tiền bằng chữ chắc chắn (≥ nghìn tỷ, “Việt Nam”, lặp “bằng chữ”, nhăm); số hóa đơn trong nội dung; nhiều mẫu UNC', () => {
+  for (const n of [0, 5, 15, 21, 105, 1005, 15021000, 1e12, 1.2e12, 123456789012345, 999999999999]) assert.equal(HSC.chuToSo(DOCX.bangChu(n)), n, String(n));
+  assert.equal(HSC.chuToSo('Một triệu đồng Việt Nam'), 1e6);
+  assert.equal(HSC.chuToSo('Một tỷ đồng, năm 2026'), 1e9);
+  assert.equal(HSC.chuToSo('Một trăm triệu đồng ( Bằng chữ: Một trăm triệu đồng)'), 1e8);
+  assert.equal(HSC.chuToSo('Hai nhăm triệu đồng'), 25e6);
+  assert.equal(HSC.chuToSo('One million dong'), null);
+  assert.deepEqual(['TT TIEN HANG THEO HD SO 01/2026/HDMB', 'TT HDMB SO 15/2026', 'TT theo PO SO 4500012', 'CK DEN TK SO 0123456789012 TT HD 123', 'TT TIEN HANG HD 1C26TMB.00001234, 123 VA 124'].map(HSC.invRefs), [[], [], [], ['123'], ['1234', '123', '124']]);
+  const side = [['ỦY NHIỆM CHI'], ['THÔNG TIN TÀI KHOẢN GHI NỢ', '', '', 'THÔNG TIN TÀI KHOẢN GHI CÓ'], ['Tên bên trả tiền', 'CTY A MẪU', '', 'Tên bên thụ hưởng', 'CTY B MẪU'],
+    ['Số tài khoản', '111', '', 'Số tài khoản', '222'], ['Tại ngân hàng', 'NH X', '', 'Tại ngân hàng', 'NH Y'], ['Số tiền bằng số', 1000000], ['Số tiền bằng chữ', 'Một triệu đồng'], ['Nội dung', 'TT HD 55']];
+  const u1 = HSC.uncFromGrid(side).f; assert.deepEqual([u1.ben_tra, u1.tk_tra, u1.ben_ban, u1.tk_nhan, u1.ngan_hang], ['CTY A MẪU', '111', 'CTY B MẪU', '222', 'NH Y']);
+  const vn = [['ỦY NHIỆM CHI'], ['Đơn vị trả tiền'], ['CTY A MẪU'], ['Số tài khoản: 111'], ['Đơn vị nhận tiền'], ['CTY B MẪU'], ['Số tài khoản: 222'], ['Số tiền: 2.000.000'], ['Bằng chữ: Hai triệu đồng'], ['Nội dung thanh toán'], ['TT HD 77']];
+  const u2 = HSC.uncFromGrid(vn).f; assert.deepEqual([u2.ben_ban, u2.tk_nhan, u2.tien, u2.tien_chu, u2.noi_dung], ['CTY B MẪU', '222', '2000000', 'Hai triệu đồng', 'TT HD 77']);
+  assert.equal(HSC.uncFromGrid([['BẢNG KÊ CHỨNG TỪ — thanh toán bằng ủy nhiệm chi'], ['STT', 'Tên NCC (đơn vị thụ hưởng)', 'Số hóa đơn', 'Ngày hóa đơn', 'Số tiền HĐ', 'Số tiền giải ngân'], [1, 'CTY B MẪU', '123', '01/11/2026', 1000, 1000]]), null, 'bảng kê có nhắc UNC vẫn là bảng kê');
+  // một NCC nhiều UNC (tên ghi hơi khác) + cùng UNC đọc 2 lần → gộp, không báo sai
+  const lines = [L('l1', 'Công ty TNHH Thép Mẫu', '55', '01/11/2026', 600, 600), L('l2', 'Công ty TNHH Thép Mẫu', '56', '01/11/2026', 400, 400)];
+  const U = (id, src, tien, ben) => ({ id, fileId: 'f' + id, loai: 'unc', src, f: { ben_ban: ben, tien: String(tien), tk_nhan: '999', noi_dung: 'TT HD 55, 56' } });
+  const cs = HSC.checks({ lines, docs: [U('a', 'excel', 600, 'CÔNG TY TNHH THÉP MẪU'), U('b', '', 600, 'Cty TNHH Thép Mẫu'), U('c', 'excel', 400, 'Thép Mẫu')], ngay_gn: '2026-11-26' }, { kh: KH });
+  assert.deepEqual(cs.filter((x) => /^unc_(?!ok)/.test(x.key)).map((x) => x.title), [], 'UNC 600 (đọc 2 lần) + 400 = bảng kê 1.000');
+  assert.ok(cs.some((x) => /^unc_ok_/.test(x.key)));
 });
