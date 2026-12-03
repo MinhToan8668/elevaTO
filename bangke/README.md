@@ -286,3 +286,16 @@ cd bangke && node --test tests/*.test.js
 cd bangke && node --test --test-concurrency=1 tests/e2e/app.e2e.js
 ```
 Dữ liệu trong test là giả lập — **không** đưa bảng kê thật của khách hàng vào repo (repo công khai).
+
+## Mẫu Word theo mã của file Excel QUẢN LÝ GIẢI NGÂN (module VBA)
+- Mẫu Word soạn cho module VBA (`{{SO_KUNN}}`, `{{HM1}}`, `{{HD_NCC}}`, `{{TH_STK}}`, `{{TSBD_L1}}`, `{{TEN_TK_THU_HUONG}}`…) nạp thẳng vào tool:
+  tool đổi mã sang trường của mình (cả đầu / chân trang), điền đủ như macro — định dạng giống VBA (ngày dd/mm/yyyy, tiền #,##0,
+  lãi suất / FTP / tỷ lệ TSBĐ 2 chữ số lẻ, ô tick `[X]` / `[   ]`, TestKey in sau “Mã TTKD/”).
+- Bảng hạn mức: `HM1 / DUNO1 / KD1 / HM2` hiểu theo dòng (Cho vay / Bảo lãnh / L/C / Tổng) — đơn vị triệu; ô “-” của mẫu giữ nguyên.
+- Bảng chứng từ (`HD_*` / `BK_*`), bên thụ hưởng (`TH_*`), chứng từ bổ sung (`CT_BO_SUNG…`) là bảng danh sách; tùy chọn **Gộp bảng kê theo NCC**
+  (ô NCC gộp dọc + dòng “Tổng số tiền giải ngân <NCC>” như file Excel). Mục TSBĐ (`TSBD_L1 / L2`) = danh sách “Tài sản bảo đảm (KUNN)”, cấp 2 thụt vào.
+- Thêm 2 loại văn bản: **Bảng kê** (Word) và **UNC** — mỗi bên thụ hưởng một UNC (tiền, bằng chữ, ngân hàng đầy đủ, nội dung CK theo bên đó; chọn
+  bên đang xem ở tab UNC). **⬇ Xuất cả bộ** = mọi văn bản đã có mẫu. Mã tool chưa hiểu → báo, không lặng lẽ để trống.
+- Trường mới: số / ngày phê duyệt tín dụng, bên bảo lãnh, TK thu nợ / trích nợ, địa chỉ ngắn (UNC), mục đích trên KUNN, kỳ hạn FTP, mã lãi suất,
+  gói / phê duyệt UBG (số, ngày, tổng mức, hiệu lực, doanh số lũy kế — tự lấy theo gói của hồ sơ), giá trị / tỷ lệ TSBĐ, ngày sao kê GDBĐ,
+  TestKey UNC, phí / hình thức chuyển; đọc từ sheet DANH_MUC (mã mới) và sheet TSBD của file Excel.

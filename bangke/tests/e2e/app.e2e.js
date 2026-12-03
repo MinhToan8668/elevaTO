@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, extname, normalize } from 'node:path';
 import { execSync, execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { XLSX, JSZip, DOCX, bangKeVay, toXlsx, docx, KUNN_BODY, PDGN_BODY, simplePdf } from '../load.js';
+import { XLSX, JSZip, DOCX, bangKeVay, toXlsx, docx, KUNN_BODY, PDGN_BODY, simplePdf, P, TBL, TR } from '../load.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SHOTS = process.env.E2E_SHOTS || '';
@@ -724,6 +724,31 @@ test('soạn KUNN & PDGN: nạp Word cũ của KH → tự nhận trường → 
   assert.equal(await page.inputValue('[data-v="lai_suat"]'), '9.2');
   assert.match(await page.locator('.dpage[data-kind="kunn"]').innerText(), /0123456789/, 'TK thụ hưởng được nhớ');
   await shot(page, '9-soan-kunn');
+  // mẫu Word theo mã VBA của file Excel QUẢN LÝ GIẢI NGÂN ({{BK_NCC}}, {{TEN_TK_THU_HUONG}}…): Bảng kê (Word) + UNC mỗi bên thụ hưởng một file
+  { const fb = join(dir, 'TPL_BANGKE_MAU.docx'), fu = join(dir, 'TPL_UNC_MAU.docx');
+    await writeFile(fb, await docx(P('{{TEN_KH_NGAN}}') + P('BẢNG KÊ DANH MỤC HÓA ĐƠN ĐIỆN TỬ') + P('Theo KUNN {{SO_KUNN}}') + TBL(TR('STT', 'Tên NCC', 'Mã KH', 'Ngày', 'Số tiền HĐ', 'Số tiền GN', 'Hàng hóa'),
+      TR('{{BK_STT}}', '{{BK_NCC}}', '{{BK_MAKH}}', '{{BK_NGAY}}', '{{BK_TIEN_HD}}', '{{BK_TIEN_GN}}', '{{BK_HH}}'), TR('Tổng cộng', '', '', '', '{{BK_TONG_HD}}', '{{BK_TONG_GN}}', '')) + P('{{NGAY_GN_VN}}') + P('{{TEN_KH}}')));
+    await writeFile(fu, await docx(P('ỦY NHIỆM CHI (PAYMENT ORDER)') + P('Ngày lập {{NGAY_GN}}') + TBL(TR('Tên bên trả tiền', '{{TEN_KH}}'), TR('Số tài khoản', '{{TK_TRICH_NO}}'), TR('Tên bên thụ hưởng', '{{TEN_TK_THU_HUONG}}'), TR('Số tài khoản', '{{STK_THU_HUONG}}'),
+      TR('Tại ngân hàng', '{{NH_THU_HUONG_DD}}'), TR('Số tiền bằng số', '{{SO_TIEN}}'), TR('Số tiền bằng chữ', '{{SO_TIEN_CHU_UNC}}'), TR('Phí', '{{PHI_TRONG}} Phí trong {{PHI_NGOAI}} Phí ngoài'), TR('Nội dung', '{{NOI_DUNG_CT}}'), TR('Hình thức', '{{CK_LNH}} LNH {{CK_247}} 247'))));
+    for (const [k, f] of [['bangke', fb], ['unc', fu]]) { await page.click(`[data-hk="${k}"]`); const [fc2] = await Promise.all([page.waitForEvent('filechooser'), page.click('.hs-empty [data-tplload]')]); await fc2.setFiles(f); await page.locator(`.dpage[data-kind="${k}"] .df`).first().waitFor(); }
+    const bk = page.locator('.dpage[data-kind="bangke"]');
+    await page.click('[data-hk="bangke"]');
+    const tb = await bk.innerText();
+    assert.match(tb, /Theo KUNN 5500777\(3\)\.26/); assert.match(tb, /CÔNG TY TNHH MỚI X[\s\S]*CÔNG TY TNHH MỚI Y/); assert.match(tb, /1,000,000,000/, 'tổng giải ngân'); assert.match(tb, /Ngày 19 tháng 11 năm 2026/);
+    await page.check('#hsGop'); await bk.locator('tr', { hasText: 'Tổng số tiền giải ngân CÔNG TY TNHH MỚI X' }).waitFor();
+    assert.match(await bk.locator('tr', { hasText: 'Tổng số tiền giải ngân CÔNG TY TNHH MỚI X' }).innerText(), /900,000,000/, 'dòng tổng từng NCC như Excel');
+    await page.click('[data-hk="unc"]');
+    const un = page.locator('.dpage[data-kind="unc"]');
+    assert.match(await un.innerText(), /CÔNG TY TNHH MỚI X[\s\S]*900,000,000[\s\S]*Chín trăm triệu đồng[\s\S]*\[X\] Phí trong \[   \] Phí ngoài[\s\S]*TT TIEN HANG HD 101, 102[\s\S]*\[X\] LNH/);
+    await page.selectOption('#hsUncI', '1'); await un.locator('.df', { hasText: 'CÔNG TY TNHH MỚI Y' }).first().waitFor();
+    const dls = []; page.on('download', (d) => dls.push(d));
+    await page.click('#hsExpAll');
+    await page.waitForFunction(() => true); for (let i = 0; i < 50 && dls.length < 5; i++) await page.waitForTimeout(200);
+    const names = dls.map((d) => d.suggestedFilename());
+    assert.equal(names.length, 5, names.join(' | ')); assert.ok(names.some((n) => /^BangKe_/.test(n)) && names.filter((n) => /^UNC_\d_/.test(n)).length === 2, names.join(' | '));
+    for (const d of dls) { const x = await (await JSZip.loadAsync(await readFile(await d.path()))).file('word/document.xml').async('string'); assert.doesNotMatch(x, /\{\{/, d.suggestedFilename() + ' còn mã chưa điền'); }
+    const u2 = await (await JSZip.loadAsync(await readFile(await dls.find((d) => /^UNC_2_/.test(d.suggestedFilename())).path()))).file('word/document.xml').async('string');
+    assert.match(u2, /CÔNG TY TNHH MỚI Y/); assert.match(u2, /100,000,000/); assert.match(u2, /Một trăm triệu đồng/); }
   await ctx.close();
 });
 

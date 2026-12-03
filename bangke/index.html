@@ -1925,7 +1925,7 @@ const DOCX = (() => {
     walk(doc.blocks, (p) => { for (const it of p.items) if (it.k === 'r') { PH.lastIndex = 0; let m; while ((m = PH.exec(it.text))) keys.add(m[1]); } });
     return [...keys];
   }
-  const rowList = (r) => { const m = /\{\{\s*([a-z_]+)\.(?!\d)\w+/i.exec(r.cells.map((c) => c.blocks.map((b) => (b.t === 'p' ? ptext(b) : '')).join('')).join('')); return m ? m[1] : ''; };
+  const rowList = (r) => { const m = /\{\{\s*(?!u\.)([a-z_]+)\.(?!\d)\w+/i.exec(r.cells.map((c) => c.blocks.map((b) => (b.t === 'p' ? ptext(b) : '')).join('')).join('')); return m ? m[1] : ''; };
   /** Nhân dòng mẫu của bảng danh sách theo dữ liệu: {{ct.so}} → {{ct.0.so}}, {{ct.1.so}}…; ô :gop gộp dọc theo nhóm. */
   function expand(doc, lists) {
     const ex = (blocks) => blocks.forEach((b) => {
@@ -1944,22 +1944,99 @@ const DOCX = (() => {
             let gop = false;
             walk(c.blocks, (p) => p.items.forEach((it) => {
               if (it.k !== 'r') return;
-              it.text = it.text.replace(new RegExp('\\{\\{\\s*' + L + '\\.(\\w+)(?::(\\w+))?\\s*\\}\\}', 'g'), (m0, f, o) => { if (o === 'gop') gop = true; return `{{${L}.${i}.${f}}}`; });
+              it.text = it.text.replace(new RegExp('\\{\\{\\s*' + L + '\\.(\\w+)(?::(\\w+))?\\s*\\}\\}', 'g'), (m0, f, o) => { if (o === 'gop' || (o === 'gopv' && lists && lists._gop)) gop = true; return `{{${L}.${i}.${f}}}`; });
             }));
             if (!gop) return;
             const g = (k) => (items[k] ? items[k]._g : undefined);
+            if (g(i) != null && items.filter((x) => x._g === g(i)).length > 25) return;   // nhóm dài: lặp tên NCC mọi dòng, không gộp ô (Word chỉ vẽ ô gộp ở trang đầu)
             const cont = i > 0 && g(i) != null && g(i) === g(i - 1), more = g(i) != null && g(i) === g(i + 1);
             c.pre = setVMerge(c.pre, cont ? 'continue' : more ? 'restart' : '');
             if (cont) walk(c.blocks, (p) => p.items.forEach((it) => { if (it.k === 'r') it.text = ''; }));
           });
           rows.push(nr);
+          // gộp theo NCC (như VBA “Gộp theo nhà cung cấp”): sau mỗi nhóm một dòng “Tổng số tiền giải ngân <NCC>”
+          const gg = (k) => (items[k] ? items[k]._g : undefined);
+          if (L === 'ct' && lists && lists._gop && items.length && gg(i) != null && gg(i) !== gg(i + 1)) rows.push(groupTotal(r, items.filter((x) => x._g === gg(i))));
         }
       }
       b.rows = rows;
     });
     ex(doc.blocks);
+    expandParas(doc, 'ts', (lists && lists.ts) || []);
     return doc;
   }
+  /** Dòng tổng của một nhóm NCC: các ô trước cột tiền gộp thành một ô ghi nhãn, ô tiền = tổng nhóm. */
+  function groupTotal(r, xs) {
+    const nr = clone(r), f = (c) => { const m = /\{\{\s*ct\.(\w+)/.exec(c.blocks.map((b) => (b.t === 'p' ? ptext(b) : '')).join('')); return m ? m[1] : ''; };
+    const money = (k) => k === 'tien_hd' || k === 'gn';
+    const first = nr.cells.findIndex((c) => money(f(c)));
+    nr.cells.forEach((c) => { const k = f(c); setCellText(c, money(k) ? fmtN(xs.reduce((a, x) => a + (num(x[k]) || 0), 0)) : ''); c.pre = setVMerge(c.pre, ''); });
+    if (first > 0) {
+      const span = nr.cells.slice(0, first).reduce((a, c) => a + gridSpan(c), 0), c0 = nr.cells[0];
+      const sp = `<w:gridSpan w:val="${span}"/>`; let x = c0.pre || '<w:tcPr></w:tcPr>'; if (x === '<w:tcPr/>') x = '<w:tcPr></w:tcPr>';
+      c0.pre = /<w:gridSpan\b[^>]*\/>/.test(x) ? x.replace(/<w:gridSpan\b[^>]*\/>/, sp) : /<w:tcW\b[^>]*\/>/.test(x) ? x.replace(/(<w:tcW\b[^>]*\/>)/, '$1' + sp) : x.replace('<w:tcPr>', '<w:tcPr>' + sp);
+      setCellText(c0, `Tổng số tiền giải ngân ${String(xs[0].ben || '').trim()}`);
+      nr.cells.splice(1, first - 1);
+    }
+    nr.cells.forEach((c) => walk(c.blocks, (p) => p.items.forEach((it) => { if (it.k === 'r') it.rPr = /<w:b\/>/.test(it.rPr || '') ? it.rPr : (it.rPr ? it.rPr.replace(/<w:rPr>/, '<w:rPr><w:b/>') : '<w:rPr><w:b/></w:rPr>'); })));
+    nr.total = true;
+    return nr;
+  }
+  /** Đoạn danh sách (TSBĐ trên KUNN): đoạn có {{ts.nd}} nhân theo từng dòng; dòng cấp 2 lấy định dạng đoạn {{ts.nd:c2}}; xong bỏ 2 đoạn mẫu. */
+  function expandParas(doc, L, items) {
+    const has = (p, tag) => p.items.some((it) => it.k === 'r' && new RegExp(`\\{\\{\\s*${L}\\.(\\w+)${tag ? ':' + tag : '(?!:)'}\\s*\\}\\}`).test(it.text));
+    const scan = (bs) => { for (let i = 0; i < bs.length; i++) {
+      const b = bs[i];
+      if (b.t === 'tbl') { b.rows.forEach((r) => r.cells.forEach((c) => scan(c.blocks))); continue; }
+      if (b.t !== 'p' || !has(b, '')) continue;
+      const j2 = bs.findIndex((x, k) => k > i && x.t === 'p' && has(x, 'c2')), p2 = j2 >= 0 ? bs[j2] : null;
+      const out = items.map((it, n) => { const proto = +it.cap === 2 && p2 ? p2 : b, q = clone(proto); q.items.forEach((x) => { if (x.k === 'r') x.text = x.text.replace(new RegExp(`\\{\\{\\s*${L}\\.(\\w+)(?::\\w+)?\\s*\\}\\}`, 'g'), (m0, f) => `{{${L}.${n}.${f}}}`); }); return q; });
+      if (j2 >= 0) bs.splice(j2, 1);
+      bs.splice(i, 1, ...out); i += out.length - 1;
+    } };
+    scan(doc.blocks);
+    return doc;
+  }
+  /** Mã {{…}} của mẫu Word dùng với file Excel QUẢN LÝ GIẢI NGÂN (module VBA ModGiaiNgan: NapToken / DoBangLap / ChenKhoiTSBD)
+   *  → trường của tool. Mẫu KH soạn cho VBA dùng thẳng được: tool đổi mã khi nạp mẫu. */
+  const VBA_ALIAS = {
+    SO_KUNN: 'so_kunn', NGAY_GN: 'ngay_gn', NGAY_GN_VN: 'ngay_gn_vn', NGAY_SO_DU: 'ngay_cltf', TEN_KH: 'ten_kh', TEN_KH_NGAN: 'ten_kh_ngan', CIF: 'cif', GCN_DKKD: 'gcn', DIA_CHI_KH: 'dia_chi',
+    TINH_TP_KH: 'tinh_tp', NGUOI_DAI_DIEN: 'dai_dien', CHUC_DANH: 'chuc_danh', SO_HDTD: 'so_hdtd', NGAY_HDTD: 'ngay_hdtd', SO_TIEN: 'so_tien', SO_TIEN_CHU: 'so_tien_chu',
+    TONG_DU_NO: 'tong_du_no', TONG_DU_NO_CHU: 'tong_du_no_chu', MUC_DICH_KUNN: 'muc_dich_kunn', MUC_DICH_CHO_VAY: 'muc_dich_pdgn', NGAY_DAO_HAN: 'ngay_dao_han', SO_NGAY_VAY: 'so_ngay_vay',
+    LAI_SUAT: 'lai_suat_2', NGAY_TRA_LAI_DAU: 'ngay_tra_lai_dau', TEN_TTKD: 'ttkd', MA_TTKD: 'ma_ttkd', TEN_QLKH: 'qlkh', MA_QLKH: 'ma_qlkh', PROFIT_CENTER: 'profit', TESTKEY: 'testkey_so',
+    TESTKEY_UNC: 'testkey_unc', SO_PDTD: 'so_pdtd', NGAY_PDTD: 'ngay_pdtd', NGAY_HET_HAN_HM: 'han_hm', NGAY_CIC: 'ngay_cic', GT_TSBD: 'gt_tsbd', TY_LE_TSBD: 'ty_le_tsbd', BEN_BAO_LANH: 'ben_bao_lanh',
+    NGAY_GDBD: 'ngay_gdbd', LOAN_SUB_TYPE: 'loan_sub', MA_TT41: 'ma_tt41', MA_ANALYSIS: 'ma_an1', MA_INFOR: 'ma_inf1', LOAI_TIEN: 'loai_tien', TK_GHI_CO: 'tk_ghi_co', TEN_TK_GHI_CO: 'ten_tk_ghi_co',
+    TK_THU_NO: 'tk_thu_no', MA_LAI_SUAT: 'ma_ls', SO_UBG: 'so_ubg', NGAY_UBG: 'ngay_ubg', FTP_KY_HAN: 'ftp_ky_han', FTP: 'ftp_2', UBG_TONG_MUC: 'ubg_tong', UBG_HIEU_LUC: 'ubg_hieu_luc', GN_LUY_KE_TR: 'gn_luy_ke',
+    CT_GIAI_NGAN: 'dien_giai_ct', CT_BO_SUNG: 'bs.ten', CT_BS_TEN: 'bs.ten', CT_BS_LOAI: 'bs.ban', CT_BS_NGAY: 'bs.han', TONG_TIEN_HD: 'tong_hd', TONG_TIEN_GN: 'tong_tt', BK_TONG_HD: 'tong_hd', BK_TONG_GN: 'tong_tt',
+    HD_STT: 'ct.stt', HD_NCC: 'ct.ben:gopv', HD_MA: 'ct.so', HD_SOHD: 'ct.so', HD_HOADON: 'ct.so', HD_NGAY: 'ct.ngay', HD_TIEN_HD: 'ct.tien_hd', HD_TIEN_GN: 'ct.gn', HD_HH: 'ct.hh', HD_GHICHU: 'ct.hd',
+    BK_STT: 'ct.stt', BK_NCC: 'ct.ben:gopv', BK_MAKH: 'ct.so', BK_NGAY: 'ct.ngay', BK_TIEN_HD: 'ct.tien_hd', BK_TIEN_GN: 'ct.gn', BK_HH: 'ct.hh',
+    TH_STT: 'tth.stt', TH_TEN: 'tth.ten', TH_STK: 'tth.tk', TH_NH: 'tth.nh',
+    TK_TRICH_NO: 'tk_trich_no', TEN_TK_THU_HUONG: 'u.ten', STK_THU_HUONG: 'u.tk', NH_THU_HUONG_DD: 'u.nh_dd', NH_THU_HUONG: 'u.nh', LOAI_TIEN_UNC: 'loai_tien_unc', SO_TIEN_CHU_UNC: 'u.tien_chu',
+    NOI_DUNG_CT: 'u.nd', PHI_TRONG: 'phi_trong', PHI_NGOAI: 'phi_ngoai', CK_LNH: 'ck_lnh', CK_247: 'ck_247', GOI_UBG: 'goi_ubg',
+  };
+  const CLTF_ROW = (lab) => { const f = fold(lab); return /^tong|\btong\b/.test(f) ? 'tong' : /cho vay/.test(f) ? 'vay' : /bao lanh/.test(f) ? 'bl' : /l\/c|\blc\b/.test(f) ? 'lc' : ''; };
+  /** Đổi mã VBA trong mẫu → trường của tool. Bảng hạn mức: HM1 / DUNO1 / KD1 / HM2 theo dòng (Cho vay / Bảo lãnh / L/C / Tổng).
+   *  TSBD_L1 / TSBD_L2 → đoạn danh sách TSBĐ ({{ts.nd}}, {{ts.nd:c2}}). Mẫu UNC: SO_TIEN là tiền của từng bên thụ hưởng. Trả số mã đã đổi + mã chưa hiểu. */
+  function normalizeTokens(doc, kind) {
+    let n = 0; const unknown = new Set();
+    const map = (tok, rowLab) => {
+      if (kind === 'unc' && tok === 'SO_TIEN') return 'u.tien';
+      if (/^(HM1|DUNO1|KD1|HM2)$/.test(tok)) return { HM1: 'hm_tong', HM2: 'hm_tong2', DUNO1: 'sd_vay', KD1: 'kd_tong' }[tok];   // VBA: cùng một số cho mọi dòng Cho vay / Bảo lãnh / L/C / Tổng
+      if (tok === 'TSBD_L1') return 'ts.nd'; if (tok === 'TSBD_L2') return 'ts.nd:c2';
+      return VBA_ALIAS[tok];
+    };
+    const fix = (p, rowLab) => p.items.forEach((it) => { if (it.k !== 'r' || !it.text.includes('{{')) return;
+      it.text = it.text.replace(/\{\{\s*([A-Z][A-Z0-9_]*)\s*\}\}/g, (m0, tok) => { const a = map(tok, rowLab); if (!a) { unknown.add(tok); return m0; } n++; return `{{${a}}}`; }); });
+    const rec = (bs) => bs.forEach((b) => {
+      if (b.t === 'p') return fix(b, '');
+      if (b.t !== 'tbl') return;
+      for (const r of b.rows) { const lab = r.cells.slice(0, 2).map(ctext).join(' '); r.cells.forEach((c) => { c.blocks.forEach((x) => (x.t === 'p' ? fix(x, lab) : rec([x]))); }); }
+    });
+    rec(doc.blocks);
+    return { n, unknown: [...unknown] };
+  }
+  /** Phần đầu / chân trang (header*.xml, footer*.xml): mã nằm gọn trong một đoạn chữ → đổi thẳng trên XML. */
+  const normalizeXml = (xml, kind) => String(xml || '').replace(/\{\{\s*([A-Z][A-Z0-9_]*)\s*\}\}/g, (m0, tok) => { const a = kind === 'unc' && tok === 'SO_TIEN' ? 'u.tien' : VBA_ALIAS[tok]; return a ? `{{${a}}}` : m0; });
   const listTables = (doc) => { const out = []; const f = (bs) => bs.forEach((b) => { if (b.t === 'tbl') { if (b.list || b.rows.some(rowList)) out.push(b); b.rows.forEach((r) => r.cells.forEach((c) => f(c.blocks))); } }); f(doc.blocks); return out; };
 
   // ─── học mẫu từ KUNN / PDGN cũ đã điền ───────────────────────
@@ -2000,6 +2077,8 @@ const DOCX = (() => {
     const t = fold(doc.blocks.slice(0, 12).map((b) => (b.t === 'p' ? ptext(b) : b.t === 'tbl' ? b.rows.map((r) => r.cells.map(ctext).join(' ')).join(' ') : '')).join(' '));
     if (/phe duyet kiem de nghi|de nghi thuc hien giai ngan/.test(t)) return 'pdgn';
     if (/khe uoc nhan no|de nghi giai ngan/.test(t)) return 'kunn';
+    if (/uy nhiem chi|payment order/.test(t)) return 'unc';
+    if (/bang ke (chung tu|hoa don|danh muc)/.test(t) && !/de nghi giai ngan/.test(t)) return 'bangke';
     return '';
   }
   const isTthHdr = (r) => { const f = r.cells.map((c) => fold(ctext(c))); return f.some((x) => /so tai khoan|account n/.test(x)) && f.some((x) => /chu tai khoan|ten tai khoan|thu huong|don vi nhan|nguoi nhan|ten don vi/.test(x)); };
@@ -2368,11 +2447,22 @@ const DOCX = (() => {
     F('sd_vay2', 'HMTD 2 — số dư cho vay', 'hm2', 'k', 'money'), F('sd_bl2', 'HMTD 2 — số dư bảo lãnh', 'hm2', 'k', 'money'), F('sd_lc2', 'HMTD 2 — số dư L/C', 'hm2', 'k', 'money'), F('sd_tong2', 'HMTD 2 — tổng số dư', 'hm2', 'k', 'money', true),
     F('tn_vay2', 'HMTD 2 — thu nợ cho vay', 'hm2', 'k', 'money'), F('tn_bl2', 'HMTD 2 — thu nợ bảo lãnh', 'hm2', 'k', 'money'), F('tn_lc2', 'HMTD 2 — thu nợ L/C', 'hm2', 'k', 'money'), F('tn_tong2', 'HMTD 2 — tổng thu nợ', 'hm2', 'k', 'money', true),
     F('kd_vay2', 'HMTD 2 — khả dụng cho vay', 'hm2', 'k', 'money', true), F('kd_bl2', 'HMTD 2 — khả dụng bảo lãnh', 'hm2', 'k', 'money', true), F('kd_lc2', 'HMTD 2 — khả dụng L/C', 'hm2', 'k', 'money', true), F('kd_tong2', 'HMTD 2 — tổng khả dụng', 'hm2', 'k', 'money', true));
+  HS_FIELDS.push(F('so_pdtd', 'Số phê duyệt tín dụng', 'kh', 'c'), F('ngay_pdtd', 'Ngày phê duyệt tín dụng', 'kh', 'c', 'date'), F('ben_bao_lanh', 'Bên bảo lãnh', 'kh', 'c'),
+    F('tk_thu_no', 'Tài khoản thu nợ', 'vay', 'c'), F('tk_trich_no', 'Tài khoản trích nợ (UNC)', 'vay', 'c'), F('tinh_tp', 'Địa chỉ ngắn (tỉnh / TP — UNC)', 'kh', 'c'),
+    F('muc_dich_kunn', 'Mục đích vay (câu trên KUNN)', 'vay', 'c'), F('ftp_ky_han', 'Kỳ hạn FTP (vd 4M)', 'vay', 'c'), F('ma_ls', 'Mã lãi suất', 'vay', 'k'),
+    F('so_ubg', 'Số phê duyệt UBG (gói)', 'vay', 'k'), F('ngay_ubg', 'Ngày phê duyệt UBG', 'vay', 'k', 'date'), F('ubg_tong', 'Tổng mức gói UBG (đồng)', 'vay', 'k', 'money'), F('ubg_hieu_luc', 'Gói UBG hiệu lực đến', 'vay', 'k', 'date'),
+    F('gn_luy_ke', 'Doanh số GN lũy kế của gói (triệu, gồm lần này)', 'vay', 'k', 'money'), F('goi_ubg', 'Gói / UBG', 'vay', 'k'),
+    F('gt_tsbd', 'Giá trị TSBĐ (đồng)', 'gn', 'k', 'money'), F('ty_le_tsbd', 'Tỷ lệ TSBĐ / dư nợ sau GN (%)', 'gn', 'k', '', true), F('ngay_gdbd', 'Ngày sao kê đăng ký GDBĐ', 'gn', 'k', 'date'),
+    F('testkey_unc', 'TestKey trên UNC (nhập tay)', 'gn', 'k'), F('phi_ct', 'Phí chuyển tiền UNC (trong / ngoài)', 'gn', 'k'), F('hinh_thuc_ck', 'Hình thức chuyển UNC (LNH / 247)', 'gn', 'k'),
+    F('ngay_gn_vn', 'Ngày GN viết chữ (Bảng kê)', 'gn', 'k', '', true), F('lai_suat_2', 'Lãi suất (2 chữ số lẻ)', 'vay', 'k', '', true), F('ftp_2', 'FTP (2 chữ số lẻ)', 'vay', 'k', '', true),
+    F('testkey_so', 'TestKey (số)', 'gn', 'k', '', true), F('loai_tien_unc', 'Loại tiền UNC', 'gn', 'k', '', true),
+    F('phi_trong', 'Ô Phí trong', 'gn', 'k', '', true), F('phi_ngoai', 'Ô Phí ngoài', 'gn', 'k', '', true), F('ck_lnh', 'Ô Chuyển LNH', 'gn', 'k', '', true), F('ck_247', 'Ô Chuyển 247', 'gn', 'k', '', true));
   const HS_GROUPS = { kh: 'Khách hàng & hợp đồng tín dụng', vay: 'Khoản vay', gn: 'Lần giải ngân này', hm: 'Hạn mức (CLTF) — triệu đồng', hm2: 'Hạn mức 2 (HMTD 2) — triệu đồng' };
   const HS = Object.fromEntries(HS_FIELDS.map((f) => [f.k, f]));
   const LIST_COLS = {
-    ct: [['ben', 'Bên thụ hưởng'], ['hd', 'Hợp đồng / diễn giải'], ['so', 'Số chứng từ'], ['ngay', 'Ngày'], ['tien_hd', 'Tiền HĐ/CT'], ['gn', 'Giải ngân']],
-    tth: [['ten', 'Bên thụ hưởng'], ['tk', 'Số tài khoản'], ['nh', 'Ngân hàng'], ['tien', 'Số tiền']],
+    ct: [['ben', 'Bên thụ hưởng'], ['hd', 'Hợp đồng / diễn giải'], ['so', 'Số chứng từ'], ['ngay', 'Ngày'], ['tien_hd', 'Tiền HĐ/CT'], ['gn', 'Giải ngân'], ['hh', 'Hàng hóa / dịch vụ']],
+    tth: [['ten', 'Bên thụ hưởng'], ['tk', 'Số tài khoản'], ['nh', 'Ngân hàng (ngắn — KUNN)'], ['nh_dd', 'Ngân hàng đầy đủ (UNC)'], ['tien', 'Số tiền'], ['nd', 'Nội dung chuyển tiền (UNC)']],
+    ts: [['cap', 'Cấp (1 / 2)'], ['nd', 'Tài sản bảo đảm — một dòng']],
     bs: [['ten', 'Tên chứng từ'], ['ban', 'Bản gốc/sao'], ['han', 'Ngày bổ sung dự kiến']],
   };
 
@@ -2380,10 +2470,10 @@ const DOCX = (() => {
   function linesToCt(lines) {
     const order = [], by = new Map();
     for (const l of lines || []) { const g = BK.supKey(l.ncc) || '?'; if (!by.has(g)) { by.set(g, []); order.push(g); } by.get(g).push(l); }
-    return order.flatMap((g) => by.get(g).map((l) => ({ ben: l.ncc || '', hd: l.so_hdmb || '', so: l.so_hd || '', ngay: l.ngay_hd ? dmy(l.ngay_hd) : '', tien_hd: l.tien_hd != null ? fmtN(l.tien_hd) : '', gn: l.tien_gn != null ? fmtN(l.tien_gn) : '' })));
+    return order.flatMap((g) => by.get(g).map((l) => ({ ben: l.ncc || '', hd: l.so_hdmb || '', so: l.so_hd || '', ngay: l.ngay_hd ? dmy(l.ngay_hd) : '', tien_hd: l.tien_hd != null ? fmtN(l.tien_hd) : '', gn: l.tien_gn != null ? fmtN(l.tien_gn) : '', hh: l.mat_hang || l.hang_hoa || '' })));
   }
   /** Gắn nhóm, STT, tiền theo nhóm cho ct; dựng tth (giữ TK/ngân hàng đã nhập). */
-  function prepLists(ct, tth, memo = {}) {
+  function prepLists(ct, tth, memo = {}, opt = {}) {
     let g = -1, prev = null;
     const gsum = [];
     ct.forEach((x) => { const k = BK.supKey(x.ben) || x.ben; if (k !== prev) { g++; prev = k; gsum[g] = 0; } x._g = g; gsum[g] += num(x.gn) || 0; });
@@ -2396,9 +2486,12 @@ const DOCX = (() => {
     const out = groups.length ? groups.map((x, i) => {
       const k = BK.supKey(x.ben) || x.ben, o = old.get(k) || oldG.get(i) || {}, m = memo[k] || {};
       if (o) usedOld.add(o);
-      return { ten: o.ten || x.ben, tk: o.tk || m.tk || '', nh: o.nh || m.nh || '', tien: fmtN(gsum[i]), stt: String(i + 1), _g: i, ...(!o.tk && m.tk && m.src ? { tkSrc: m.src } : {}) };
+      const sos = ct.filter((y) => y._g === i).map((y) => String(y.so || '').trim()).filter(Boolean);
+      const nd0 = `${opt.kh ? fold(opt.kh).toUpperCase() + ' ' : ''}TT TIEN HANG HD ${sos.join(', ')}`.trim();
+      return { ten: o.ten || x.ben, tk: o.tk || m.tk || '', nh: o.nh || m.nh || '', nh_dd: o.nh_dd || m.nh_dd || '', nd: o.nd && o.ndTay ? o.nd : nd0, ...(o.ndTay ? { ndTay: true } : {}), tien: fmtN(gsum[i]), stt: String(i + 1), _g: i, ...(!o.tk && m.tk && m.src ? { tkSrc: m.src } : {}) };
     }) : (tth || []).map((t, i) => ({ ...t, stt: String(i + 1) }));
     if (groups.length) for (const t of tth || []) if (!usedOld.has(t) && t._g == null && (t._m || (t.ten || '').trim())) out.push({ ...t, _m: true, stt: String(out.length + 1) });   // bên nhận thêm tay (thuế, kho bạc…)
+    out.forEach((t) => { const v = num(t.tien); if (v != null && t._m) t.tien = fmtN(v); t.tien_chu = v != null ? bangChu(v) : ''; });
     return { ct, tth: out };
   }
   /** Giá trị tự tính (không đè các trường người dùng đã sửa tay: ov). */
@@ -2435,16 +2528,24 @@ const DOCX = (() => {
     const dn = num(v.du_no_truoc);
     set('tong_du_no', dn != null && st != null ? fmtN(dn + st) : '');
     const td = num(g('tong_du_no'));
+    { const gt = num(v.gt_tsbd); set('ty_le_tsbd', gt != null && td ? (gt / td * 100).toFixed(2) : ''); }
     set('tong_du_no_chu', td != null ? bangChu(td) : '');
     const gn = isoOf(v.ngay_gn);
     set('ngay_kunn', gn ? dmy(gn) : '');
     const th = num(v.thoi_han_thang), snv = num(v.so_ngay_vay);
     set('ngay_dao_han', gn && snv ? dmy(BK.addDays(gn, snv)) : gn && th ? dmy(addMonths(gn, th)) : '');
     if (opt.keys && v.ma_ttkd && gn && st != null) { try { set('testkey', testKey(v.ma_ttkd, gn, st, v.loai_tien, opt.keys)); } catch (e) { /* thiếu dữ liệu → để trống */ } }
+    { const tk = String(g('testkey') || ''); set('testkey_so', tk.includes('/') ? tk.split('/').pop() : tk); }   // mẫu VBA in “{{MA_TTKD}}/{{TESTKEY}}”
     const tl = num(v.ngay_tra_lai);
     set('ngay_tra_lai_dau', gn && tl ? dmy(nextPayDay(gn, tl)) : '');
     set('ten_kh_ngan', shortName(v.ten_kh));
-    if (v.ngay_gn) set('ngay_cltf', dmy(isoOf(v.ngay_gn)) || v.ngay_gn);   // “Số dư tại / Thu nợ <ngày>” trên bảng hạn mức
+    if (v.ngay_gn) set('ngay_cltf', dmy(isoOf(v.ngay_gn)) || v.ngay_gn);
+    // định dạng như module VBA của file Excel QUẢN LÝ GIẢI NGÂN
+    { const d = isoOf(v.ngay_gn); set('ngay_gn_vn', d ? `Ngày ${d.slice(8, 10)} tháng ${d.slice(5, 7)} năm ${d.slice(0, 4)}` : ''); }
+    const f2 = (x) => { if (x == null || String(x).trim() === '') return ''; const n = parseFloat(String(x).replace(/\s|%/g, '').replace(',', '.')); return isFinite(n) ? (Math.sign(n) * Math.round(Math.abs(n) * 100 + 1e-7) / 100).toFixed(2) : String(x); };
+    set('lai_suat_2', f2(v.lai_suat)); set('ftp_2', f2(v.ftp));
+    { const ngoai = /ngoai/.test(fold(v.phi_ct || '')), c247 = /247/.test(v.hinh_thuc_ck || ''); set('phi_trong', ngoai ? '[   ]' : '[X]'); set('phi_ngoai', ngoai ? '[X]' : '[   ]'); set('ck_lnh', c247 ? '[   ]' : '[X]'); set('ck_247', c247 ? '[X]' : '[   ]'); }
+    set('loai_tien_unc', /^vn/i.test(v.loai_tien || 'VND') ? 'VND' : String(v.loai_tien).toUpperCase());   // “Số dư tại / Thu nợ <ngày>” trên bảng hạn mức
     for (const q of ['', '2']) {   // từng nhóm hạn mức: HMTD 1 (không hậu tố), HMTD 2
       const K = (k) => k + q, blank = (k) => v[K(k)] == null || String(v[K(k)]).trim() === '';
       const hm = num(v[K('hm_tong')]);
@@ -2589,7 +2690,7 @@ const DOCX = (() => {
   function bullet(t) { if (!t) return '•'; const c = t.codePointAt(0); if (c >= 0xF000 && c <= 0xF0FF) return BUL[c] || '•'; return t === 'o' ? '◦' : t; }
 
   return { kids, attr, unesc, xesc, parse, serialize, walk, ptext, pview, ctext, pReplace, setCellText, setVMerge, vMerge, gridSpan, clone, fieldsIn, expand, listTables, rowList,
-    learn, guessKind, words, bangChu, num, fmtN, addMonths, nextPayDay, calc, checks, linesToCt, prepLists, HS_FIELDS, HS_GROUPS, HS, LIST_COLS, shortName,
+    VBA_ALIAS, normalizeTokens, normalizeXml, expandParas, learn, guessKind, words, bangChu, num, fmtN, addMonths, nextPayDay, calc, checks, linesToCt, prepLists, HS_FIELDS, HS_GROUPS, HS, LIST_COLS, shortName,
     learnCltfAll, testKey, keyTableError, extractKeyTable, keyTableFromGrids, keyTableInfo, HOL_DEF, parseHolidays, offDay, workDay, rProps, pProps, parseStyles, styleChain, parseNumbering, fmtNum, bullet, redRPr, setCb, PH, HL, patchRPr, patchPPr, patchTcPr, patchTblPre, legacyOn, learnBs, learnBsAll, learnTthAll, learnDienGiai, dienGiai };
 })();
 </script>
@@ -3394,7 +3495,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
   const counts = (cs) => ({ err: cs.filter((c) => c.sev === 3).length, warn: cs.filter((c) => c.sev === 2).length, ok: cs.filter((c) => c.sev === 0).length, ack: cs.filter((c) => c.sev === 1).length });
 
   // ── file Excel QUẢN LÝ GIẢI NGÂN (sổ khế ước, danh mục, UBG) ──
-  const DM = { TEN_KH: 'ten_kh', TEN_KH_NGAN: 'ten_kh_ngan', CIF: 'cif', GCN_DKKD: 'gcn', DIA_CHI_KH: 'dia_chi', NGUOI_DAI_DIEN: 'dai_dien', CHUC_DANH: 'chuc_danh', SO_HDTD: 'so_hdtd', NGAY_HDTD: 'ngay_hdtd', NGAY_HET_HAN_HM: 'han_hm', SO_PDTD: 'so_pdtd', NGAY_PDTD: 'ngay_pdtd', SO_NGAY_VAY_MD: 'so_ngay_vay', TEN_TTKD: 'ttkd', MA_TTKD: 'ma_ttkd', TEN_QLKH: 'qlkh', MA_QLKH: 'ma_qlkh', PROFIT_CENTER: 'profit', TK_GHI_CO: 'tk_ghi_co', TEN_TK_GHI_CO: 'ten_tk_ghi_co', LOAN_SUB_TYPE: 'loan_sub', MA_TT41: 'ma_tt41', MA_ANALYSIS: 'ma_an1', MA_INFOR: 'ma_inf1', LOAI_TIEN: 'loai_tien', PREFIX_KUNN: 'prefix_kunn', HAU_TO_KUNN: 'hau_to_kunn', BEN_BAO_LANH: 'ben_bao_lanh' };
+  const DM = { TEN_KH: 'ten_kh', TEN_KH_NGAN: 'ten_kh_ngan', CIF: 'cif', GCN_DKKD: 'gcn', DIA_CHI_KH: 'dia_chi', NGUOI_DAI_DIEN: 'dai_dien', CHUC_DANH: 'chuc_danh', SO_HDTD: 'so_hdtd', NGAY_HDTD: 'ngay_hdtd', NGAY_HET_HAN_HM: 'han_hm', SO_PDTD: 'so_pdtd', NGAY_PDTD: 'ngay_pdtd', SO_NGAY_VAY_MD: 'so_ngay_vay', TEN_TTKD: 'ttkd', MA_TTKD: 'ma_ttkd', TEN_QLKH: 'qlkh', MA_QLKH: 'ma_qlkh', PROFIT_CENTER: 'profit', TK_GHI_CO: 'tk_ghi_co', TEN_TK_GHI_CO: 'ten_tk_ghi_co', LOAN_SUB_TYPE: 'loan_sub', MA_TT41: 'ma_tt41', MA_ANALYSIS: 'ma_an1', MA_INFOR: 'ma_inf1', LOAI_TIEN: 'loai_tien', PREFIX_KUNN: 'prefix_kunn', HAU_TO_KUNN: 'hau_to_kunn', BEN_BAO_LANH: 'ben_bao_lanh', MUC_DICH_KUNN: 'muc_dich_kunn', MUC_DICH_CHO_VAY: 'muc_dich_pdgn', TK_THU_NO: 'tk_thu_no', TK_TRICH_NO: 'tk_trich_no', TINH_TP_KH: 'tinh_tp', MA_LAI_SUAT: 'ma_ls', NGAY_TRA_LAI: 'ngay_tra_lai' };
   const LCOLS = [['so', /^so kunn/], ['hm', /^han muc/], ['ngay_gn', /^ngay gn|^ngay giai ngan/], ['dao_han', /^ngay dao han|^dao han/], ['so_ngay', /^so ngay/], ['ls', /^lai suat/], ['goi', /^goi/], ['goc', /^goc vay|^so tien giai ngan/], ['da_thu', /^da thu/], ['ngay_thu', /^ngay thu/], ['con_lai', /^goc con lai|^du no/], ['ben', /^ben thu huong/], ['ct', /^chung tu/], ['note', /^ghi chu/]];
   /** grids: {TEN_SHEET: mảng 2 chiều (raw)}. Trả { profile, kunns, ubg, hm, hmList, du_no } */
   function readLedger(grids, opts = {}) {
@@ -3439,6 +3540,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
     const du_no = BK.sum(live.map((k) => k.con_lai));
     const hm = BK.sum(hmList.map((x) => x.han_muc)) || null;
     hmList.forEach((h) => { h.du_no = BK.sum(live.filter((k) => fold(k.hm) === fold(h.ma)).map((k) => k.con_lai)); });
+    { const ts = g('tsbd'); if (ts) { const tsbd = ts.slice(3).filter((r) => /^kunn$/i.test(String(r[0] || '').trim()) && String(r[2] || '').trim()).map((r) => ({ cap: String(+r[1] === 2 ? 2 : 1), nd: String(r[2]).trim() })); if (tsbd.length) profile.tsbd = tsbd; } }   // sheet TSBD: dòng loại KUNN → mục TSBĐ của KUNN
     return { profile, kunns, ubg, hm, hmList, du_no, n_live: live.length, at: Date.now(), today };
   }
   /** Dư nợ trước một lần giải ngân (bỏ chính KUNN đó nếu sổ đã ghi, so phần trước dấu ")"). */
@@ -5949,7 +6051,7 @@ function analysisOf(cid) {
 // Mỗi KH nạp 1 file Word KUNN + 1 file PDGN (bản cũ đã điền cũng được): tool tự nhận các ô cần điền ({{trường}}),
 // lưu làm mẫu của KH đó (máy này + thư mục chung). Khi soạn: điền từ thông tin KH + KUNN + bảng kê, tính
 // số tiền bằng chữ / dư nợ / đáo hạn / TestKey / CLTF; chỗ tool điền tô ĐỎ; sửa thẳng trên văn bản rồi xuất Word.
-const HS_KINDS = { kunn: 'KUNN', pdgn: 'PDGN' };
+const HS_KINDS = { kunn: 'KUNN', pdgn: 'PDGN', bangke: 'Bảng kê', unc: 'UNC' };
 const TK_LS = 'tk_table', HOL_LS = 'bangke_hol_v1';
 let JSZipP = null;
 function jszip() {
@@ -5993,7 +6095,14 @@ async function makeTemplate(buf, kindHint) {
   if (!f) throw new Error('Không phải file Word .docx (nếu là .doc, mở bằng Word rồi Lưu thành .docx)');
   const doc = DOCX.parse(await f.async('string'));
   const kind = DOCX.guessKind(doc) || kindHint;
+  const nz = DOCX.normalizeTokens(doc, kind);   // mẫu soạn cho module VBA của file Excel QUẢN LÝ GIẢI NGÂN
+  if (nz.n) {
+    zip.file('word/document.xml', DOCX.serialize(doc));
+    for (const n of Object.keys(zip.files).filter((x) => /^word\/(header|footer)\d*\.xml$/.test(x))) zip.file(n, DOCX.normalizeXml(await zip.file(n).async('string'), kind));
+    return { buf: await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' }), kind, values: {}, found: DOCX.fieldsIn(doc), learned: false, vba: nz.n, unknown: nz.unknown };
+  }
   if (DOCX.fieldsIn(doc).length) return { buf, kind, values: {}, found: DOCX.fieldsIn(doc), learned: false };
+  if (kind === 'bangke' || kind === 'unc' || kindHint === 'bangke' || kindHint === 'unc') throw new Error(`Mẫu ${HS_KINDS[kindHint] || HS_KINDS[kind]} cần các mã {{…}} (vd {{BK_NCC}}, {{TEN_TK_THU_HUONG}}) — tool không tự nhận từ bản đã điền`);
   const r = DOCX.learn(doc, kind);
   if (!r.found.length) throw new Error('Không nhận ra trường nào cần điền trong file này — kiểm tra lại có phải KUNN/PDGN không');
   zip.file('word/document.xml', DOCX.serialize(r.doc));
@@ -6294,8 +6403,11 @@ function domBlocks(el, store) {
 
 // ── trình soạn ───────────────────────────────────────────────
 let HE = null;   // phiên soạn đang mở
-const hsLabel = (k) => { const m = /^(\w+)\.(\d+)\.(\w+)$/.exec(k); if (m) { const c = (DOCX.LIST_COLS[m[1]] || []).find((x) => x[0] === m[3]); return `${c ? c[1] : m[3]} dòng ${+m[2] + 1}`; } return DOCX.HS[k] ? DOCX.HS[k].l : k; };
+const U_LBL = { ten: 'Tên bên thụ hưởng', tk: 'Số TK thụ hưởng', nh: 'Ngân hàng thụ hưởng', nh_dd: 'Ngân hàng thụ hưởng (đầy đủ)', tien: 'Số tiền UNC', tien_chu: 'Số tiền UNC bằng chữ', nd: 'Nội dung chuyển tiền' };
+const hsLabel = (k) => { const u = /^u\.(\w+)$/.exec(k); if (u) return `${U_LBL[u[1]] || u[1]} (UNC ${(HE && HE.uncIdx || 0) + 1})`; const m = /^(\w+)\.(\d+)\.(\w+)$/.exec(k); if (m) { const c = (DOCX.LIST_COLS[m[1]] || []).find((x) => x[0] === m[3]); return `${c ? c[1] : m[3]} dòng ${+m[2] + 1}`; } return DOCX.HS[k] ? DOCX.HS[k].l : k; };
 function hsVal(k) {
+  const u = /^u\.(\w+)$/.exec(k);
+  if (u) { const t = (HE.lists.tth || [])[HE.uncIdx || 0] || {}; if (u[1] === 'tien' && !DOCX.num(t.tien)) return HE.v.so_tien != null ? String(HE.v.so_tien) : ''; if (u[1] === 'tien_chu' && !DOCX.num(t.tien)) return HE.v.so_tien_chu || ''; if (u[1] === 'nh_dd') return t.nh_dd || t.nh || ''; return t[u[1]] != null ? String(t[u[1]]) : ''; }
   const m = /^(\w+)\.(\d+)\.(\w+)$/.exec(k);
   if (m) { const it = (HE.lists[m[1]] || [])[+m[2]]; return it && it[m[3]] != null ? String(it[m[3]]) : ''; }
   return HE.v[k] != null ? String(HE.v[k]) : '';
@@ -6310,11 +6422,11 @@ function bankMemo(c, hsx) {
 function hsRecalc() {
   const keys = keyTable();
   if (!HE.memo) HE.memo = bankMemo(HE.c, HE.hsId ? hsGet(HE.hsId) : null);
-  const pl = DOCX.prepLists(HE.lists.ct, HE.lists.tth, HE.memo);
+  const pl = DOCX.prepLists(HE.lists.ct, HE.lists.tth, HE.memo, { kh: HE.v.ten_kh_ngan || HE.v.ten_kh || '' });
   HE.lists.ct = pl.ct; HE.lists.tth = pl.tth;
   Object.assign(HE.v, DOCX.calc(HE.v, HE.lists, HE.ov, { keys }));
 }
-const listSig = () => JSON.stringify([HE.lists.ct.map((x) => x._g), HE.lists.tth.length, (HE.lists.bs || []).length]);
+const listSig = () => JSON.stringify([HE.lists.ct.map((x) => x._g), HE.lists.tth.length, (HE.lists.bs || []).length, (HE.lists.ts || []).map((x) => x.cap), !!HE.lists._gop]);
 
 /** Tên KH đang có chỉ là tên gọn đặt trong tool (vd “BUS”) hoặc trống → chưa phải tên đầy đủ. */
 const nameWeak = (c, x) => { if (!x) return true; const f = (t) => BK.fold(String(t || '')).replace(/\s+/g, ' ').trim().toLowerCase(), a = f(x), b = f(c.name);
@@ -6372,6 +6484,13 @@ async function openHoSo(cid, kid, hsId) {
   }
   { const hv = hmVer(c, BK.toISO((hsx && hsx.ngay_gn) || v.ngay_gn) || BK.todayISO()); if (hv) { if (hv.hm_tong) auto.hm_tong = Math.round(hv.hm_tong / 1e6).toLocaleString('en-US'); if ((hv.lines || []).length) for (const f of ['hm_vay', 'hm_lc', 'hm_bl']) auto[f] = Math.round((hv[f] || 0) / 1e6).toLocaleString('en-US'); if (hv.den_ngay) auto.han_hm = dd(hv.den_ngay); if (hv.so_hdtd) auto.so_hdtd = hv.so_hdtd; if (hv.ngay_hdtd) auto.ngay_hdtd = dd(hv.ngay_hdtd); } }
   if (hsx && hsx.ls) auto.lai_suat = String(hsx.ls);
+  { const goi = hsx && hsx.goi ? goiOf(c).find((x) => BK.fold(x.ma) === BK.fold(hsx.goi)) : null;   // gói / phê duyệt UBG của hồ sơ (như GIAI_NGAN!C16 → UBG)
+    if (goi) { auto.goi_ubg = goi.ma; if (goi.so_pd) auto.so_ubg = goi.so_pd; if (goi.tu_ngay) auto.ngay_ubg = dd(goi.tu_ngay); if (goi.tong != null) auto.ubg_tong = Math.round(goi.tong).toLocaleString('en-US'); if (goi.den_ngay) auto.ubg_hieu_luc = dd(goi.den_ngay); if (goi.ma_ls) auto.ma_ls = goi.ma_ls;
+      const used = HSC.goiUsed(goi, goiRowsOf(c), { hsId: hsx.id, kid: hsx.kid, so: hsx.so_kunn }), lan = BK.sum((hsx.lines || []).map((l) => l.tien_gn || 0));
+      auto.gn_luy_ke = Math.round((used + lan) / 1e6).toLocaleString('en-US'); } }
+  { const is2 = (x) => /hmtd\s*2\b/i.test(BK.fold(String(x.ma || x.ten || ''))), tr = (n) => Math.round(n / 1e6).toLocaleString('en-US');
+    const hv = hmVer(c, BK.toISO((hsx && hsx.ngay_gn) || v.ngay_gn) || BK.todayISO()), ls = hv && (hv.lines || []).length ? hv.lines.map((x) => ({ ma: x.ma || x.ten, vnd: hmLineVnd(x) })) : (c.ledger && c.ledger.hmList || []).map((x) => ({ ma: x.ma, vnd: x.han_muc || 0 }));
+    if (ls.some(is2)) { auto.hm_tong = tr(BK.sum(ls.filter((x) => !is2(x)).map((x) => x.vnd || 0))); auto.hm_tong2 = tr(BK.sum(ls.filter(is2).map((x) => x.vnd || 0))); delete auto.hm_vay; delete auto.hm_lc; delete auto.hm_bl; } }   // HMTD 1 và HMTD 2 tách riêng như file Excel (không cộng gộp)
   Object.assign(v, auto);
   Object.assign(v, saved.v || {});
   // giá trị tự lấy (hạn mức theo ngày GN, lãi suất gói) đã đổi kể từ lần lưu → dùng giá trị mới, trừ khi bạn đã sửa tay
@@ -6383,6 +6502,9 @@ async function openHoSo(cid, kid, hsId) {
   const weak = new Set(); let nameNote = '';
   if (nameWeak(c, v.ten_kh)) { const g = await fullNameGuess(c, hsx); if (g) v.ten_kh = g; else { if (!v.ten_kh && c.name) v.ten_kh = c.name.toUpperCase(); weak.add('ten_kh'); nameNote = `Chưa có tên KH đầy đủ (đang tạm “${v.ten_kh}”) — sửa ở ô Tên khách hàng, hoặc chọn lại file KUNN mẫu đã điền để tool đọc tên đầy đủ`; } }
   HE = { weak, auto, cid, kid, hsId: hsId || null, c: structuredClone(c), k, v, ov: new Set(saved.ov || []), lists: saved.lists ? { bs: [], ...structuredClone(saved.lists) } : { ct: DOCX.linesToCt(k ? k.lines : []), tth: [], bs: [] }, listsEdited: !!saved.lists, saved, kinds: {}, cur: lsGet('bangke_hs_tab') || 'kunn', dirty: false, ai: null };
+  if (!HE.lists.ts || !HE.lists.ts.length) HE.lists.ts = (((c.hs && c.hs.tsbd) || []).length ? c.hs.tsbd : (c.ledger && c.ledger.profile && c.ledger.profile.tsbd) || []).map((x) => ({ cap: String(x.cap || 1), nd: x.nd || '' }));
+  HE.lists._gop = !!((c.hs || {}).gop_ncc);
+  if (hsx) for (const x of HE.lists.ct) if (!x.hh) { const d = (hsx.docs || []).find((q) => !q.del && ['hoa_don', 'invoice'].includes(q.loai) && q.f && q.f.mat_hang && q.f.so && BK.invNo(q.f.so) === BK.invNo(x.so)); if (d) x.hh = d.f.mat_hang; }
   if (!HE.lists.bs.length && hsx && (hsx.bo_sung || []).length) HE.lists.bs = hsx.bo_sung.map((b) => ({ ten: b.ten, ban: b.ban || 'Sao', han: parseInt(b.ngay, 10) > 0 ? `${b.ngay} ngày kể từ ngày giải ngân` : b.han || '' }));
   else if (!HE.lists.bs.length && hsx && hsx.bs_none) HE.lists.bs = [{ ten: 'Không có', ban: '', han: '' }];
   if (ctNote) toast(ctNote, 'warn', 8000);
@@ -6393,7 +6515,7 @@ async function openHoSo(cid, kid, hsId) {
   hsRecalc();
   const m = modal(`<div class="mh"><h2>📝 Soạn KUNN & PDGN — ${esc(c.name)}${k ? ' · KUNN ' + esc(k.so_kunn || '') : ' · hồ sơ mới'}</h2>
     <span style="flex:1"></span><label class="hist" title="File Word xuất ra giữ màu đỏ ở các chỗ tool điền / bạn sửa — để soát trước khi in"><input type="checkbox" id="hsRed"> Xuất kèm chữ đỏ để soát</label>
-    <button class="btn sm" id="hsSave" title="Lưu số liệu & phần sửa tay (Ctrl+S)">💾 Lưu</button><button class="btn sm pri" id="hsExp">⬇ Xuất Word</button><button class="btn sm" id="hsExpAll">⬇ Xuất cả KUNN + PDGN</button><button class="x" id="hsClose">&times;</button></div>
+    <button class="btn sm" id="hsSave" title="Lưu số liệu & phần sửa tay (Ctrl+S)">💾 Lưu</button><button class="btn sm pri" id="hsExp">⬇ Xuất Word</button><button class="btn sm" id="hsExpAll" title="Xuất mọi văn bản đã có mẫu: KUNN, PDGN, Bảng kê, UNC (mỗi bên thụ hưởng một file)">⬇ Xuất cả bộ</button><button class="x" id="hsClose">&times;</button></div>
     <div class="hs"><aside class="hs-side" id="hsSide"></aside><div class="hs-drag" id="hsDrag" title="Kéo để đổi độ rộng khung bên trái"></div><section class="hs-doc"><div class="hs-tabs" id="hsTabs"></div>${wRibbon()}<div class="hs-scroll" id="hsScroll"></div><div class="wstat"><span><span class="df">chữ đỏ</span> = tool tự điền (bấm để sửa)</span><span><span class="lg-ed">nền vàng</span> = đoạn đã sửa tay</span><span>☐ bấm để tick</span><span class="sp"></span><span id="hsStat"></span></div></section></div>`, 'full hsm');
   HE.m = m;
   { const box = $('.hs', m), w0 = +lsGet('bangke_hsw') || 0; if (w0) box.style.setProperty('--hsw', w0 + 'px');
@@ -6403,7 +6525,7 @@ async function openHoSo(cid, kid, hsId) {
   $('#hsClose', m).onclick = hsClose;
   $('#hsSave', m).onclick = () => hsSave().catch((e) => toast(errMsg(e), 'err'));
   $('#hsExp', m).onclick = () => hsExport([HE.cur]).catch((e) => toast(errMsg(e), 'err'));
-  $('#hsExpAll', m).onclick = () => hsExport(Object.keys(HS_KINDS)).catch((e) => toast(errMsg(e), 'err'));
+  $('#hsExpAll', m).onclick = () => hsExport(Object.keys(HS_KINDS).filter((k) => HE.kinds[k] && HE.kinds[k].t)).catch((e) => toast(errMsg(e), 'err'));
   m.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); hsSave().catch((er) => toast(errMsg(er), 'err')); } });
   hsBindDoc($('#hsScroll', m)); wTableTools($('#hsScroll', m));
   wBind();
@@ -6425,7 +6547,8 @@ async function hsLoadKind(kind) {
   const rd = async (p) => { const f = zip.file(p); return f ? f.async('string') : ''; };
   const docXml = await rd('word/document.xml');
   const tpl = DOCX.parse(docXml);
-  DOCX.learnBsAll(tpl); DOCX.learnTthAll(tpl); DOCX.learnCltfAll(tpl);
+  const nz = DOCX.normalizeTokens(tpl, kind), vba = !!(nz.n || t.vba);
+  if (!vba) { DOCX.learnBsAll(tpl); DOCX.learnTthAll(tpl); DOCX.learnCltfAll(tpl); }   // mẫu theo mã VBA: bảng / ô đã đúng chỗ, không học thêm
   const rels = await rd('word/_rels/document.xml.rels');
   const imgs = {}, urls = [];
   for (const m of rels.matchAll(/<Relationship [^>]*Id="([^"]+)"[^>]*Target="(media\/[^"]+)"/g)) {
@@ -6434,7 +6557,7 @@ async function hsLoadKind(kind) {
     const u = URL.createObjectURL(new Blob([await f.async('arraybuffer')], { type: ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : /jpe?g/.test(ext) ? 'image/jpeg' : 'image/' + ext }));
     imgs[m[1]] = u; urls.push(u);
   }
-  const K = { t, zip, tpl, st: DOCX.parseStyles(await rd('word/styles.xml')), nb: DOCX.parseNumbering(await rd('word/numbering.xml')), imgs, urls, used: DOCX.fieldsIn(tpl), dirty: false };
+  const K = { vba, unknown: nz.unknown, t, zip, tpl, st: DOCX.parseStyles(await rd('word/styles.xml')), nb: DOCX.parseNumbering(await rd('word/numbering.xml')), imgs, urls, used: DOCX.fieldsIn(tpl), dirty: false };
   const body = HE.saved.body && HE.saved.body[kind];
   K.fromSaved = !!(body && HE.saved.tplAt && HE.saved.tplAt[kind] === t.at);
   if (body && !K.fromSaved) toast(`Mẫu ${HS_KINDS[kind]} đã đổi sau lần lưu trước — phần sửa tay cũ trên ${HS_KINDS[kind]} không dùng được, soạn lại từ mẫu mới`, 'err', 7000);
@@ -6469,11 +6592,21 @@ function hsRebuildLists(K) {
     const off = K.store.length; const html = R.table(f); K.store.push(...R.store.splice(0));
     w.outerHTML = html.replace(/data-i="(\d+)"/g, (m0, n) => `data-i="${+n + off}"`);
   });
+  { // đoạn TSBĐ (mẫu VBA {{TSBD_L1}}): thay khối đoạn cũ bằng đoạn mới theo danh sách
+    const olds = $$(':scope > .dp', K.el).filter((p) => p.querySelector('.df[data-f^="ts."]'));
+    const fresh = DOCX.expand(DOCX.clone(K.tpl), HE.lists).blocks.filter((b) => b.t === 'p' && b.items.some((it) => it.k === 'r' && /\{\{\s*ts\.\d+\./.test(it.text)));
+    if (olds.length || fresh.length) {
+      const anchor = olds[0] || null;
+      if (anchor) { const off = K.store.length, html = R.blocks(fresh); K.store.push(...R.store.splice(0)); anchor.insertAdjacentHTML('beforebegin', html.replace(/data-i="(\d+)"/g, (m0, n) => `data-i="${+n + off}"`)); olds.forEach((p) => p.remove()); hsSyncFields(K.el); }
+      else if (fresh.length && K.el.dataset.kind === 'kunn') toast('Bản KUNN đã sửa tay chưa có chỗ cho mục Tài sản bảo đảm — dựng lại từ mẫu (↺) hoặc gõ tay', 'warn', 7000);
+    }
+  }
   K.sig = listSig();
   if (manual.length) toast(`Bảng ${[...new Set(manual)].join(', ')} được dựng lại theo danh sách bên trái — phần sửa tay trong bảng đã bỏ (Ctrl+Z để lấy lại)`, 'warn', 7000);
 }
 function hsTabs() {
-  $('#hsTabs', HE.m).innerHTML = Object.entries(HS_KINDS).map(([k, l]) => { const K = HE.kinds[k] || {}; return `<button class="tab ${HE.cur === k ? 'act' : ''}" data-hk="${k}">${l}${K.none ? ' <span class="n r">chưa có mẫu</span>' : K.t ? `<span class="n">${K.t.own ? 'mẫu riêng KH' : 'mẫu chung'}</span>` : ''}</button>`; }).join('');
+  const nU = (HE.lists.tth || []).length;
+  $('#hsTabs', HE.m).innerHTML = Object.entries(HS_KINDS).map(([k, l]) => { const K = HE.kinds[k] || {}; return `<button class="tab ${HE.cur === k ? 'act' : ''}" data-hk="${k}">${l}${K.none ? ' <span class="n r">chưa có mẫu</span>' : K.t ? `<span class="n">${K.t.own ? 'mẫu riêng KH' : 'mẫu chung'}</span>` : ''}</button>`; }).join('') + (HE.kinds.unc && HE.kinds.unc.t && nU > 1 && HE.cur === 'unc' ? `<label class="hist" style="margin-left:8px">UNC cho <select id="hsUncI" class="inp" style="width:auto;display:inline-block">${HE.lists.tth.map((t, i) => `<option value="${i}" ${(HE.uncIdx || 0) === i ? 'selected' : ''}>${i + 1}. ${esc(t.ten || '?')}</option>`).join('')}</select></label>` : '');
   $$('[data-hk]', HE.m).forEach((b) => { b.onclick = () => { const sc = $('#hsScroll', HE.m); (HE.kinds[HE.cur] || {}).top = sc.scrollTop; HE.cur = b.dataset.hk; lsSet('bangke_hs_tab', HE.cur); hsTabs(); hsShow(); }; });
 }
 function hsShow() {
@@ -6494,7 +6627,8 @@ function hsShow() {
 function hsSide() {
   const side = $('#hsSide', HE.m);
   const used = new Set(Object.values(HE.kinds).flatMap((K) => K.used || []).map((k) => k.replace(/^(\w+)\.(\w+)$/, '$1')));
-  const ck = DOCX.checks(HE.v, HE.lists, [...used].filter((k) => DOCX.HS[k] || !/^(ct|tth)$/.test(k)), { hol: holidays() });
+  const ck = DOCX.checks(HE.v, HE.lists, [...used].filter((k) => DOCX.HS[k] || !/^(ct|tth|bs|ts|u)$/.test(k)), { hol: holidays() });
+  if (used.has('ts') && !(HE.lists.ts || []).some((x) => (x.nd || '').trim())) ck.push({ sev: 2, msg: 'Mục Tài sản bảo đảm của KUNN chưa có dòng nào — thêm ở danh sách “Tài sản bảo đảm (KUNN)” (hoặc nạp file Excel có sheet TSBD)', key: 'ts' });
   const f = (x) => {
     const val = HE.v[x.k] != null ? HE.v[x.k] : '', auto = x.calc && !HE.ov.has(x.k);
     const big = /chu$|dia_chi|gcn|muc_dich|dien_giai/.test(x.k);
@@ -6503,11 +6637,11 @@ function hsSide() {
   };
   const grp = Object.entries(DOCX.HS_GROUPS).filter(([g]) => g !== 'hm2' || DOCX.HS_FIELDS.some((x) => x.g === 'hm2' && used.has(x.k))).map(([g, l]) => `<details class="hg" ${g !== 'vay' ? 'open' : ''}><summary>${l}</summary>${DOCX.HS_FIELDS.filter((x) => x.g === g).map(f).join('')}</details>`).join('');
   const extra = [...used].filter((k) => !DOCX.HS[k] && !/^(ct|tth)$/.test(k));
-  const WIDE = { ct: ['ben', 'hd'], tth: ['ten', 'nh'], bs: ['ten', 'han'] }, LONG = { ct: ['hd'], tth: [], bs: [] };
+  const WIDE = { ct: ['ben', 'hd', 'hh'], tth: ['ten', 'nh', 'nh_dd', 'nd'], bs: ['ten', 'han'], ts: ['nd'] }, LONG = { ct: ['hd'], tth: ['nd'], bs: [], ts: ['nd'] };
   const lcell = (L, i, c, l, it) => { const v = esc(it[c] != null ? it[c] : ''), ro = L === 'tth' && c === 'tien' && !it._m ? ' readonly' : '', w = WIDE[L].includes(c);
     return `<label class="${w ? 'w' : ''}">${esc(l)}${LONG[L].includes(c) ? `<textarea class="cell-in" rows="1" data-l="${L}|${i}|${c}"${ro}>${v}</textarea>` : `<input class="cell-in" data-l="${L}|${i}|${c}" value="${v}"${ro}>`}</label>`; };
   const tkSrc = (it) => { if (it.tk || !it.ten) return ''; const k = BK.supKey(it.ten); return (HE.memo || {})[k] ? '' : '<span class="err">chưa có số tài khoản</span>'; };
-  const LHINT = { ct: 'Điền vào bảng chứng từ giải ngân của KUNN / PDGN.', tth: 'Điền vào bảng chuyển khoản cho bên thụ hưởng (Tên chủ tài khoản · Số tài khoản · Mở tại ngân hàng) — mục “Phương thức giải ngân” của PDGN. Mỗi dòng một tài khoản nhận tiền; dòng theo nhà cung cấp tự lấy từ bảng chứng từ, thêm dòng khi chuyển cho bên khác (thuế, kho bạc…).', bs: 'Điền vào bảng “Chứng từ bổ sung” của PDGN và theo dõi hạn ở tab Theo dõi KUNN.' };
+  const LHINT = { ts: 'Mỗi dòng một đoạn ở mục “Tài sản bảo đảm” của KUNN (thay {{TSBD_L1}} / {{TSBD_L2}} của mẫu VBA); cấp 2 thụt vào như dòng {{TSBD_L2}}. Nhớ theo công ty.', ct: 'Điền vào bảng chứng từ giải ngân của KUNN / PDGN.', tth: 'Điền vào bảng chuyển khoản cho bên thụ hưởng (Tên chủ tài khoản · Số tài khoản · Mở tại ngân hàng) — mục “Phương thức giải ngân” của PDGN. Mỗi dòng một tài khoản nhận tiền; dòng theo nhà cung cấp tự lấy từ bảng chứng từ, thêm dòng khi chuyển cho bên khác (thuế, kho bạc…).', bs: 'Điền vào bảng “Chứng từ bổ sung” của PDGN và theo dõi hạn ở tab Theo dõi KUNN.' };
   const lst = (L, title) => `<details class="hg" open><summary>${title} <small>${HE.lists[L].length} dòng</small></summary><div class="hist" style="margin:2px 0 6px">${LHINT[L]}${used.has(L) ? '' : ` <span class="err">Mẫu Word đang mở chưa có bảng này — tool chưa điền được vào văn bản; nạp lại file Word mẫu nếu mẫu có bảng ${L === 'tth' ? 'tài khoản thụ hưởng' : 'tương ứng'}.</span>`}</div><div class="lcards">${HE.lists[L].map((it, i) => `<div class="lcard"><div class="lcard-h"><b>#${i + 1}</b>${L === 'tth' ? tkSrc(it) : ''}${L === 'tth' && it.tkSrc ? `<span class="hist">· ${esc(it.tkSrc)}</span>` : ''}<span class="sp"></span>${L === 'tth' && it._g != null && !it._m ? '<span class="hist" title="Dòng này tự lấy theo nhà cung cấp ở bảng chứng từ — sửa / xóa ở bảng chứng từ">tự lấy từ bảng chứng từ</span>' : `<button class="lnk" data-ldel="${L}|${i}" title="Xóa dòng">✕</button>`}</div><div class="lcard-g">${DOCX.LIST_COLS[L].map(([c, l]) => lcell(L, i, c, l, it)).join('')}</div></div>`).join('')}</div><button class="lnk" data-ladd="${L}">＋ Thêm dòng</button>${L === 'ct' && HE.k ? ' · <button class="lnk" id="hsReCt">↺ Lấy lại từ bảng kê KUNN</button>' : ''}</details>`;
   const kt = keyTable();
   const hsx = HE.hsId ? hsGet(HE.hsId) : null;
@@ -6521,7 +6655,7 @@ function hsSide() {
       <button class="btn sm" id="hsAI">🤖 AI rà soát KUNN & PDGN</button></div>
     <div class="hs-box"><b>TestKey</b> <span class="hist">${kt ? '✓ đã nạp bảng key trên máy này — tool tự tính theo mã TTKD, ngày GN, số tiền' : 'chưa nạp bảng key → gõ tay ô Testkey'}</span> <button class="lnk" id="hsKey" title="File .json, hoặc file HTML công cụ TestKey cũ — file logic mới thì AI đọc hiểu">${kt ? 'Đổi' : 'Nạp'} bảng key</button>${kt ? ' <button class="lnk" id="hsKeyDel">Gỡ</button>' : ''}</div>
     ${grp}${extra.length ? `<details class="hg" open><summary>Trường khác trong mẫu</summary>${extra.map((k) => f({ k, l: k, s: 'k' })).join('')}</details>` : ''}
-    ${lst('ct', 'Chứng từ giải ngân (bảng kê)')}${lst('tth', 'Bên thụ hưởng')}${lst('bs', 'Chứng từ bổ sung (PDGN)')}
+    ${lst('ct', 'Chứng từ giải ngân (bảng kê)')}${used.has('ct') ? `<label class="hist" style="display:block;margin:-4px 0 8px"><input type="checkbox" id="hsGop" ${HE.lists._gop ? 'checked' : ''}> Gộp bảng kê theo NCC (ô NCC gộp dọc + dòng “Tổng số tiền giải ngân &lt;NCC&gt;”, như file Excel)</label>` : ''}${lst('tth', 'Bên thụ hưởng')}${lst('bs', 'Chứng từ bổ sung (PDGN)')}${used.has('ts') || (HE.lists.ts || []).length ? lst('ts', 'Tài sản bảo đảm (KUNN)') : ''}
     <details class="hg"><summary>Ngày nghỉ lễ Tết (đáo hạn)</summary><textarea class="inp" id="hsHol" rows="8">${esc(lsGet(HOL_LS) || DOCX.HOL_DEF)}</textarea><div class="hist">Mỗi dòng: dd/mm/yyyy [→ dd/mm/yyyy] tên. Tết âm lịch, Giỗ Tổ là dự kiến.</div></details>`;
 }
 function hsRefresh(skip) {
@@ -6549,6 +6683,10 @@ function hsRefresh(skip) {
   hsTabs(); hsShow();
 }
 function hsSet(key, val, fromDoc) {
+  const uu = /^u\.(\w+)$/.exec(key);
+  if (uu) key = `tth.${HE.uncIdx || 0}.${uu[1] === 'tien_chu' ? 'tien' : uu[1]}`;
+  if (uu && uu[1] === 'tien_chu') { const t = (HE.lists.tth || [])[HE.uncIdx || 0]; if (t && t._g != null && !t._m) return toast('Số tiền UNC theo bảng chứng từ — sửa ở bảng chứng từ', 'warn'); }
+  if (uu && uu[1] === 'nd') { const t = (HE.lists.tth || [])[HE.uncIdx || 0]; if (t) t.ndTay = true; }
   const m = /^(\w+)\.(\d+)\.(\w+)$/.exec(key);
   if (m) { const it = HE.lists[m[1]][+m[2]]; if (it) it[m[3]] = val; HE.listsEdited = true; }
   else { HE.v[key] = val; if (DOCX.HS[key] && DOCX.HS[key].calc) HE.ov.add(key); }
@@ -6563,13 +6701,15 @@ function hsBindDoc(sc) {
   m.addEventListener('change', (e) => {
     const t = e.target;
     if (t.dataset.v) return hsSet(t.dataset.v, t.value.trim());
-    if (t.dataset.l) { const [L, i, c] = t.dataset.l.split('|'); HE.lists[L][+i][c] = t.value.trim(); HE.listsEdited = true; HE.dirty = true; return hsRefresh(); }
+    if (t.id === 'hsGop') { HE.lists._gop = t.checked; HE.dirty = true; return hsRefresh(); }
+    if (t.id === 'hsUncI') { HE.uncIdx = +t.value; const K = HE.kinds.unc; if (K && K.dirty && K.el) { hsSyncFields(K.el); return hsTabs(); } hsBuild('unc'); return hsShow(); }
+    if (t.dataset.l) { const [L, i, c] = t.dataset.l.split('|'); HE.lists[L][+i][c] = t.value.trim(); if (L === 'tth' && c === 'nd') HE.lists[L][+i].ndTay = true; if (L === 'ts') HE.tsTay = true; HE.listsEdited = true; HE.dirty = true; return hsRefresh(); }
     if (t.id === 'hsHol') { lsSet(HOL_LS, t.value); setTeamCfg({ hol: t.value }).catch(() => {}); return hsRefresh(); }
   });
   m.addEventListener('click', async (e) => {
     const t = e.target.closest('button,li,.df,.dc') || e.target;
     if (t.dataset.reset) { e.preventDefault(); HE.ov.delete(t.dataset.reset); HE.dirty = true; return hsRefresh(); }
-    if (t.dataset.ladd) { const L = t.dataset.ladd; (HE.lists[L] = HE.lists[L] || []).push(L === 'ct' ? { ben: '', hd: '', so: '', ngay: '', tien_hd: '', gn: '' } : L === 'bs' ? { ten: '', ban: 'Sao', han: '' } : { ten: '', tk: '', nh: '', tien: '', _m: true }); HE.listsEdited = true; HE.dirty = true; return hsRefresh(); }
+    if (t.dataset.ladd) { const L = t.dataset.ladd; (HE.lists[L] = HE.lists[L] || []).push(L === 'ct' ? { ben: '', hd: '', so: '', ngay: '', tien_hd: '', gn: '', hh: '' } : L === 'bs' ? { ten: '', ban: 'Sao', han: '' } : L === 'ts' ? (HE.tsTay = true, { cap: '1', nd: '' }) : { ten: '', tk: '', nh: '', tien: '', _m: true }); HE.listsEdited = true; HE.dirty = true; return hsRefresh(); }
     if (t.dataset.ldel) { const [L, i] = t.dataset.ldel.split('|'); HE.lists[L].splice(+i, 1); HE.listsEdited = true; HE.dirty = true; return hsRefresh(); }
     if (t.id === 'hsReCt') { if (!confirm('Lấy lại bảng chứng từ từ các dòng bảng kê của KUNN (bỏ phần đã sửa ở bảng này)?')) return; HE.lists.ct = DOCX.linesToCt(HE.k.lines); HE.listsEdited = false; HE.dirty = true; return hsRefresh(); }
     if (t.dataset.tplload) return hsPickTemplate(t.dataset.tplload);
@@ -7273,7 +7413,7 @@ function hsPickTemplate(kind) {
       const r = await makeTemplate(await file.arrayBuffer(), kind);
       if (r.kind && r.kind !== kind && !confirm(`File này giống mẫu ${HS_KINDS[r.kind]} hơn là ${HS_KINDS[kind]}. Vẫn dùng làm mẫu ${HS_KINDS[kind]}?`)) return;
       const own = confirm(`Dùng làm mẫu ${HS_KINDS[kind]} RIÊNG cho ${HE.c.name}?\n\nOK = mẫu riêng KH này · Cancel = mẫu chung cho mọi KH chưa có mẫu riêng`);
-      await TPL.put(kind, own ? HE.cid : '', { buf: r.buf, at: Date.now(), by: userName(), name: file.name, values: tplVals(r.values) });
+      await TPL.put(kind, own ? HE.cid : '', { buf: r.buf, at: Date.now(), by: userName(), name: file.name, values: tplVals(r.values), vba: r.vba || 0 });
       // thông tin KH đọc được từ bản đã điền → điền vào các ô đang trống
       let n = 0;
       for (const [k, val] of Object.entries(r.values || {})) {
@@ -7380,7 +7520,9 @@ async function hsSave() {
   for (const f of DOCX.HS_FIELDS) if (f.s === 'c' && !f.calc && HE.v[f.k] != null && !keep.has(f.k)) hs[f.k] = HE.v[f.k];
   if (HE.ov.has('ten_kh_ngan') && HE.v.ten_kh_ngan) hs.ten_kh_ngan = HE.v.ten_kh_ngan; else delete hs.ten_kh_ngan;
   hs.tk = { ...(c0.hs && c0.hs.tk), ...((HE.c.hs || {}).tk || {}) };
-  for (const t of HE.lists.tth) { const k = BK.supKey(t.ten); if (k && (t.tk || t.nh)) hs.tk[k] = { tk: t.tk, nh: t.nh }; }
+  for (const t of HE.lists.tth) { const k = BK.supKey(t.ten); if (k && (t.tk || t.nh)) hs.tk[k] = { tk: t.tk, nh: t.nh, ...(t.nh_dd ? { nh_dd: t.nh_dd } : {}) }; }
+  if (HE.tsTay) { const ts = (HE.lists.ts || []).filter((x) => (x.nd || '').trim()).map((x) => ({ cap: x.cap || '1', nd: x.nd })); if (ts.length) hs.tsbd = ts; else delete hs.tsbd; }
+  hs.gop_ncc = !!HE.lists._gop;
   const body = {}, tplAt = {};
   for (const kind of Object.keys(HS_KINDS)) {
     const K = HE.kinds[kind]; if (!K || !K.t) continue;
@@ -7411,15 +7553,33 @@ async function hsExport(kinds) {
   if (ck.length && !confirm(`Hồ sơ còn ${ck.length} lỗi:\n- ${ck.slice(0, 6).map((x) => x.msg).join('\n- ')}\n\nVẫn xuất Word?`)) return;
   const red = $('#hsRed', HE.m).checked;
   let n = 0;
+  const left = new Set(), fillK = (k) => { const x = hsVal(k); if (x === '' && !DOCX.HS[k] && !/^(\w+)\.\d+\.\w+$|^u\./.test(k) && HE.v[k] == null) left.add(k); return x; };
+  const mk = async (K, xml) => {   // file Word: bản gốc của mẫu + nội dung đã điền + đầu / chân trang đã điền
+    const JSZip = await jszip(), z = await JSZip.loadAsync(K.t.buf);
+    z.file('word/document.xml', xml);
+    for (const nm of Object.keys(z.files).filter((x) => /^word\/(header|footer)\d*\.xml$/.test(x))) {
+      const t0 = await z.file(nm).async('string'), t1 = DOCX.normalizeXml(t0, K === HE.kinds.unc ? 'unc' : '').replace(/\{\{\s*([\w.]+)(?::\w+)?\s*\}\}/g, (m0, k) => DOCX.xesc(fillK(k)));
+      if (t1 !== t0) z.file(nm, t1);
+    }
+    return z.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  };
+  const all = kinds.length > 2;
   for (const kind of kinds) {
     const K = HE.kinds[kind];
-    if (!K || !K.t) { toast(`Chưa có mẫu ${HS_KINDS[kind]} — bỏ qua`, 'err'); continue; }
-    const xml = DOCX.serialize(hsModel(kind), { fill: (k) => hsVal(k), red });
-    K.zip.file('word/document.xml', xml);
-    const blob = await K.zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-    saveBlob(blob, `${HS_KINDS[kind]}_${kunnSlug(HE.v.so_kunn, 'moi')}_${slug(HE.c.name)}.docx`);
+    if (!K || !K.t) { if (!all) toast(`Chưa có mẫu ${HS_KINDS[kind]} — bỏ qua`, 'err'); continue; }
+    if (kind === 'unc') {   // ủy nhiệm chi: mỗi bên thụ hưởng một file (như macro Xuat_UNC_neu_can)
+      const tth = HE.lists.tth || [], idx = tth.map((t, i) => i).filter((i) => (tth[i].ten || '').trim());
+      const list = idx.length ? idx : [0], keep = HE.uncIdx || 0;
+      for (const i of list) { HE.uncIdx = i; const xml = DOCX.serialize(hsModel('unc') || DOCX.expand(DOCX.clone(K.tpl), HE.lists), { fill: fillK, red }); const nm = list.length > 1 ? `UNC_${i + 1}_${slug((tth[i] || {}).ten || '').slice(0, 40)}` : 'UNC'; saveBlob(await mk(K, xml), `${nm}_${kunnSlug(HE.v.so_kunn, 'moi')}_${slug(HE.c.name)}.docx`); n++; }
+      HE.uncIdx = keep; continue;
+    }
+    if (kind === 'bangke' && !(HE.lists.ct || []).length) { toast('Bảng kê chưa có dòng chứng từ — bỏ qua Bảng kê', 'err'); continue; }
+    const xml = DOCX.normalizeXml(DOCX.serialize(hsModel(kind), { fill: fillK, red }), kind).replace(/\{\{\s*([a-z][\w.]*)(?::\w+)?\s*\}\}/g, (m0, k) => DOCX.xesc(fillK(k)));
+    for (const m of xml.matchAll(/\{\{\s*([\w.:]+)\s*\}\}/g)) left.add(m[1]);
+    saveBlob(await mk(K, xml), `${kind === 'bangke' ? 'BangKe' : HS_KINDS[kind]}_${kunnSlug(HE.v.so_kunn, 'moi')}_${slug(HE.c.name)}.docx`);
     n++;
   }
+  if (left.size) toast(`Mẫu còn ${left.size} mã tool chưa hiểu, xuất ra để trống: ${[...left].slice(0, 8).join(', ')}${left.size > 8 ? '…' : ''}`, 'warn', 9000);
   if (n) hsMarkSoan();
   if (n) log(HE.cid, 'xuat_hs', `Xuất Word ${kinds.map((k) => HS_KINDS[k]).join(' + ')} ${HE.v.so_kunn || ''}`);
 }
@@ -8705,7 +8865,7 @@ function pickTemplateFor(c, kind, done) {
     const file = inp.files[0]; if (!file) return;
     try {
       const r = await makeTemplate(await file.arrayBuffer(), kind);
-      await TPL.put(kind, c.id, { buf: r.buf, at: Date.now(), by: userName(), name: file.name, values: tplVals(r.values) });
+      await TPL.put(kind, c.id, { buf: r.buf, at: Date.now(), by: userName(), name: file.name, values: tplVals(r.values), vba: r.vba || 0 });
       const c0 = cust(c.id), hs = { ...(c0.hs || {}) }; let n = 0;
       for (const [k, v] of Object.entries(r.values || {})) { const f = DOCX.HS[k]; if (f && f.s === 'c' && !k.startsWith('_') && v && (!hs[k] || (k === 'ten_kh' && nameWeak(c0, hs[k])))) { hs[k] = v; n++; } }
       if (r.values && r.values._tth) { hs.tk = { ...(hs.tk || {}) }; for (const t of r.values._tth) { const k = BK.supKey(t.ben); if (k && (t.tk || t.nh) && !hs.tk[k]) hs.tk[k] = { ten: t.ben, tk: t.tk || '', nh: t.nh || '' }; } }

@@ -348,3 +348,47 @@ test('KUNN — “Ngày:   /   /2026” để trống và “Số: … Ngày: �
   assert.deepEqual([r2.values.so_kunn, r2.values.ngay_kunn], ['5500777(2).26', '05/10/2026']);
   assert.match(texts(r2.doc).join('|'), /Số: \{\{so_kunn\}\}\s+Ngày: \{\{ngay_kunn\}\}/);
 });
+
+test('mẫu Word theo mã VBA (file Excel QUẢN LÝ GIẢI NGÂN): đổi mã → trường tool; bảng hạn mức theo dòng; TSBĐ; danh sách; tự tính như VBA', () => {
+  const body = P('Số: {{SO_KUNN}}') + P('Lãi suất {{LAI_SUAT}}%/năm, FTP {{FTP_KY_HAN}} là {{FTP}}%') + P('Tài sản bảo đảm:') + P('{{TSBD_L1}}') + P('{{TSBD_L2}}') +
+    TBL(TR('Hình thức', '', 'HMTD được cấp', 'Số dư tại {{NGAY_SO_DU}}', 'Thu nợ {{NGAY_SO_DU}}', 'Hạn mức khả dụng'), TR('HMTD 1', 'Cho vay', '{{HM1}}', '{{DUNO1}}', '-', '{{KD1}}'), TR('', 'Bảo lãnh', '{{HM1}}', '-', '-', '{{KD1}}'),
+      TR('Tổng HMTD 1', '', '{{HM1}}', '{{DUNO1}}', '-', '{{KD1}}'), TR('HMTD 2', 'Cho vay', '{{HM2}}', '-', '-', '-')) +
+    TBL(TR('STT', 'Tên NCC', 'Mã KH', 'Ngày', 'Tiền HĐ', 'Tiền GN', 'Hàng hóa'), TR('{{HD_STT}}', '{{HD_NCC}}', '{{HD_MA}}', '{{HD_NGAY}}', '{{HD_TIEN_HD}}', '{{HD_TIEN_GN}}', '{{HD_HH}}'), TR('Tổng cộng', '', '', '', '{{TONG_TIEN_HD}}', '{{TONG_TIEN_GN}}', '')) +
+    TBL(TR('{{TH_TEN}}', '{{TH_STK}}', '{{TH_NH}}')) + P('{{MA_TTKD}}/{{TESTKEY}} {{KHONG_CO_MA}}');
+  const doc = DOCX.parse(docXml(body)), r = DOCX.normalizeTokens(doc, 'pdgn');
+  assert.deepEqual(r.unknown, ['KHONG_CO_MA']);
+  const f = DOCX.fieldsIn(doc);
+  for (const k of ['so_kunn', 'lai_suat_2', 'ftp_2', 'ftp_ky_han', 'ngay_cltf', 'hm_tong', 'sd_vay', 'kd_tong', 'hm_tong2', 'ma_ttkd', 'testkey_so', 'tong_hd', 'tong_tt']) assert.ok(f.includes(k), k);
+  assert.ok(!f.some((k) => /^(hm_vay|hm_bl|kd_vay|kd_bl|sd_tong)$/.test(k)), 'VBA: HM1 / KD1 / DUNO1 cùng một số ở mọi dòng của nhóm');
+  assert.ok(!f.includes('sd_bl'), 'ô “-” của file Excel giữ nguyên');
+  const lists = { ct: [{ ben: 'NCC A', so: '1', ngay: '01/11/2026', tien_hd: '100', gn: '100', hh: 'Thép' }, { ben: 'NCC A', so: '2', ngay: '02/11/2026', tien_hd: '50', gn: '40' }, { ben: 'NCC B', so: '3', ngay: '03/11/2026', tien_hd: '30', gn: '30' }],
+    tth: [], bs: [], ts: [{ cap: '1', nd: 'Hàng tồn kho' }, { cap: '2', nd: 'Chi tiết cấp 2' }], _gop: true };
+  lists.tth = DOCX.prepLists(lists.ct, lists.tth, {}, { kh: 'Cty Mẫu' }).tth;
+  const ex = DOCX.expand(DOCX.clone(doc), lists), txt = [];
+  DOCX.walk(ex.blocks, (q) => txt.push(DOCX.ptext(q)));
+  assert.ok(txt.includes('{{ts.0.nd}}') && txt.includes('{{ts.1.nd}}') && !txt.some((t) => /ts\.nd/.test(t)), 'TSBĐ: mỗi dòng một đoạn, bỏ đoạn mẫu');
+  const t2 = ex.blocks.filter((b) => b.t === 'tbl')[1];
+  assert.equal(t2.rows.length, 1 + 3 + 2 + 1, 'tiêu đề + 3 dòng + 2 dòng tổng NCC + Tổng cộng');
+  assert.match(t2.rows[3].cells.map(DOCX.ctext).join("|"), /^Tổng số tiền giải ngân NCC A\|150\|140\|$/);
+  assert.equal(lists.tth.length, 2); assert.equal(lists.tth[0].nd, 'CTY MAU TT TIEN HANG HD 1, 2'); assert.equal(lists.tth[0].tien_chu, 'Một trăm bốn mươi đồng');
+  assert.equal(DOCX.calc({ lai_suat: '8.125', ftp: '7,25' }, lists).lai_suat_2, '8.13', 'lãi suất 3 chữ số lẻ không bị hiểu là hàng nghìn');
+  const c = DOCX.calc({ ngay_gn: '05/11/2026', lai_suat: '8.4', ftp: '8', gt_tsbd: '2,000', du_no_truoc: '6,000', phi_ct: 'Phí ngoài', hinh_thuc_ck: 'Chuyển tiền 247' }, lists);
+  assert.deepEqual([c.ngay_gn_vn, c.lai_suat_2, c.ftp_2, c.phi_trong, c.phi_ngoai, c.ck_lnh, c.ck_247, c.loai_tien_unc], ['Ngày 05 tháng 11 năm 2026', '8.40', '8.00', '[   ]', '[X]', '[   ]', '[X]', 'VND']);
+  assert.equal(c.ty_le_tsbd, (2000 / (6000 + 170) * 100).toFixed(2), 'tỷ lệ TSBĐ / tổng dư nợ sau GN');
+  assert.equal(DOCX.normalizeXml('<w:t>{{MA_TTKD}}/{{TESTKEY}} – {{TEN_KH_NGAN}}</w:t>'), '<w:t>{{ma_ttkd}}/{{testkey_so}} – {{ten_kh_ngan}}</w:t>');
+  // mẫu UNC: SO_TIEN là tiền của từng bên thụ hưởng; bảng có u.* không bị coi là bảng danh sách
+  const u = DOCX.parse(docXml(TBL(TR('Bên thụ hưởng', '{{TEN_TK_THU_HUONG}}'), TR('Số tiền', '{{SO_TIEN}}'))));
+  DOCX.normalizeTokens(u, 'unc'); assert.deepEqual(DOCX.fieldsIn(u).sort(), ['u.ten', 'u.tien']); assert.equal(DOCX.listTables(u).length, 0);
+  assert.equal(DOCX.guessKind(DOCX.parse(docXml(P('ỦY NHIỆM CHI')))), 'unc'); assert.equal(DOCX.guessKind(DOCX.parse(docXml(P('BẢNG KÊ DANH MỤC HÓA ĐƠN ĐIỆN TỬ')))), 'bangke');
+});
+
+test('gộp bảng kê theo NCC: nhóm quá 25 dòng không gộp ô, ghi tên NCC mọi dòng (như GOP_TOI_DA của VBA)', () => {
+  const doc = DOCX.parse(docXml(TBL(TR('STT', 'NCC', 'Tiền GN'), TR('{{HD_STT}}', '{{HD_NCC}}', '{{HD_TIEN_GN}}'))));
+  DOCX.normalizeTokens(doc, 'pdgn');
+  const ct = [...Array(30)].map((_, i) => ({ ben: 'NCC DÀI', so: String(i + 1), gn: '1' })).concat([{ ben: 'NCC NGẮN', so: '99', gn: '2' }, { ben: 'NCC NGẮN', so: '98', gn: '3' }]);
+  DOCX.prepLists(ct, [], {});
+  const t = DOCX.expand(DOCX.clone(doc), { ct, tth: [], _gop: true }).blocks[0];
+  const ncc = t.rows.map((r) => r.cells[1] ? r.cells[1].pre : '');
+  assert.ok(!ncc.slice(1, 31).some((p) => /vMerge/.test(p)), 'nhóm 30 dòng: không gộp');
+  assert.ok(/vMerge w:val="restart"/.test(ncc[32]) && /<w:vMerge\/>/.test(ncc[33]), 'nhóm 2 dòng: gộp');
+});
