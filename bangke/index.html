@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hồ sơ Giải ngân</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%234ADE80'/%3E%3Cstop offset='1' stop-color='%2316A34A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='url(%23g)'/%3E%3Cpath d='M22 16h14l8 8v22a3 3 0 0 1-3 3H22a3 3 0 0 1-3-3V19a3 3 0 0 1 3-3z' fill='%23fff'/%3E%3Cpath d='M36 16v8h8' fill='%23bbf7d0'/%3E%3Cpath d='M25 33l5 5 9-10' stroke='%2316A34A' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <script>try{const t=localStorage.getItem('bangke_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script>window.XLSX || document.write('<script src="vendor/xlsx-js-style.bundle.js"><\/script>');</script>
@@ -217,7 +217,7 @@ svg .hit.go{cursor:pointer}svg .hit.go:hover{fill:rgba(0,91,170,.06)}
 .dpage td .dp.ed{box-shadow:none}
 .dpage .dn{display:inline-block;min-width:26px;padding-right:6px;text-indent:0;user-select:none}
 .dpage .dp[data-num]::before{content:attr(data-num);display:inline-block;min-width:var(--nw,18pt);padding-right:4px;box-sizing:border-box;text-indent:0;white-space:pre}
-.dpage table.dt{border-collapse:collapse;table-layout:auto;margin:2px 0}.dpage td{padding:0 7.2px;overflow-wrap:anywhere;box-sizing:border-box}.dbrkm{display:inline-block;width:0;height:1em;border-right:2px dashed #94a3b8;margin-left:2px;vertical-align:middle}.dpage .dp:has(> .dxa){position:relative}.dpage td .dx:not(.dxa) img{max-width:100%;height:auto!important;object-fit:contain}.dpage td:has(.dxa){position:relative}
+.dpage table.dt{border-collapse:collapse;table-layout:auto;margin:2px 0}.dpage td{padding:0 7.2px;overflow-wrap:anywhere;box-sizing:border-box}.dbrkm{display:inline-block;width:0;height:1em;border-right:2px dashed #94a3b8;margin-left:2px;vertical-align:middle}.dpage .dp:has(> .dxa){position:relative}.dpage td .dx:not(.dxa):not(.dxcrop) img{max-width:100%;height:auto!important;object-fit:contain}.dpage td:has(.dxa){position:relative}
 .dpage td .dp{margin-right:0!important}
 .df{color:#d40000;font-weight:inherit;cursor:pointer;border-bottom:1px dashed #e88;white-space:pre-wrap}
 .df:hover{background:#ffe8e8}.df.empty{border-bottom:0}.df.empty::before{content:attr(data-ph);color:#c0392b;font-style:italic;font-size:.85em;padding:0 2px;border-bottom:1px dashed #e88;white-space:normal}
@@ -6144,7 +6144,7 @@ function numLabel(nb, cnt, numId, ilvl) {
   return L.fmt === 'bullet' ? DOCX.bullet(L.text) : L.text.replace(/%(\d)/g, (m0, d) => DOCX.fmtNum(c[d - 1] != null ? c[d - 1] : start(d - 1), (lv[d - 1] || {}).fmt));
 }
 function wRenumber(K) { if (!K || !K.el) return; const cnt = {}; for (const p of $$('.dp[data-nid]', K.el)) { const lab = numLabel(K.nb, cnt, p.dataset.nid, +p.dataset.lvl || 0); if (lab != null) p.dataset.num = lab; } }
-const fontStack = (f) => `'${String(f).replace(/'/g, '')}',${/arial|calibri|myriad|segoe|tahoma|verdana|helvetica|roboto|open\s*sans|cambria math/i.test(f) ? "'Segoe UI',Arial,sans-serif" : "'Times New Roman',serif"}`;
+const fontStack = (f) => `'${String(f).replace(/'/g, '')}',${/myriad/i.test(f) ? "'Source Sans 3'," : ''}${/arial|calibri|myriad|segoe|tahoma|verdana|helvetica|roboto|open\s*sans|cambria math/i.test(f) ? "'Segoe UI',Arial,sans-serif" : "'Times New Roman',serif"}`;
 function makeRenderer(ctx) {
   const { st, nb } = ctx, store = [], cnt = {};
   const put = (o) => { store.push(o); return store.length - 1; };
@@ -6187,7 +6187,14 @@ function makeRenderer(ctx) {
           const H = ax('H'), V = ax('V'), behind = /behindDoc="1"/.test(it.xml);
           pos = `position:absolute;z-index:${behind ? 0 : 2};${H && H.al === 'right' ? 'right:0' : H && H.al === 'center' ? 'left:50%;transform:translateX(-50%)' : H && H.px != null ? `left:${H.px}px` : 'right:0'};top:${V && V.px != null ? V.px : 0}px`;
         }
-        return `<span class="dx${pos ? ' dxa' : ''}" contenteditable="false" data-i="${put({ xml: it.xml })}"><img src="${ctx.img(blip[1])}" style="width:${w}px;height:${h}px;${pos}" alt=""></span>`;
+        const sr = /<a:srcRect\b([^>]*)\/>/.exec(it.xml), cp = (k) => { const m = sr && new RegExp(`\\b${k}="(-?\\d+)"`).exec(sr[1]); return m ? +m[1] / 1e5 : 0; };
+        const cl = cp('l'), ct = cp('t'), cr = cp('r'), cb = cp('b');
+        const flt = /<a:biLevel\b/.test(it.xml) ? 'filter:grayscale(1) contrast(1000%);' : /<a:grayscl\b/.test(it.xml) ? 'filter:grayscale(1);' : '';
+        if (cl || ct || cr || cb) {   // ảnh bị cắt trong Word: khung = cỡ hiển thị, ảnh gốc phóng ra rồi dịch để chỉ thấy phần giữ lại
+          const fw = w / Math.max(0.01, 1 - cl - cr), fh = h / Math.max(0.01, 1 - ct - cb);
+          return `<span class="dx dxcrop${pos ? ' dxa' : ''}" contenteditable="false" data-i="${put({ xml: it.xml })}" style="display:inline-block;width:${w}px;height:${h}px;overflow:hidden;position:${pos ? 'absolute' : 'relative'};vertical-align:bottom;${pos.replace(/^position:absolute;/, '')}"><img src="${ctx.img(blip[1])}" style="position:absolute;max-width:none;width:${fw.toFixed(1)}px;height:${fh.toFixed(1)}px;left:${(-cl * fw).toFixed(1)}px;top:${(-ct * fh).toFixed(1)}px;${flt}" alt=""></span>`;
+        }
+        return `<span class="dx${pos ? ' dxa' : ''}" contenteditable="false" data-i="${put({ xml: it.xml })}"><img src="${ctx.img(blip[1])}" style="width:${w}px;height:${h}px;${pos}${flt}" alt=""></span>`;
       }
       if (/<w:br\b[^>]*w:type="page"/.test(it.xml)) {
         const only = !it.xml.replace(/<w:rPr>[\s\S]*?<\/w:rPr>|<w:rPr\/>|<w:lastRenderedPageBreak\/>|<w:br\b[^>]*w:type="page"[^>]*\/>|<\/?w:r\b[^>]*>/g, '').trim();
@@ -6215,9 +6222,10 @@ function makeRenderer(ctx) {
     const rows = t.rows.map((r, ri) => {
       let col = 0;
       const nC = r.cells.length;
+      const gB = +((/<w:gridBefore w:val="(\d+)"/.exec(r.pre || '') || [])[1] || 0), gA = +((/<w:gridAfter w:val="(\d+)"/.exec(r.pre || '') || [])[1] || 0);   // hàng bỏ trống cột lưới đầu / cuối (Word gridBefore / gridAfter)
       const ex = /<w:tblPrEx>[\s\S]*?<\/w:tblPrEx>/.exec(r.pre || ''), rb = ex ? { ...tb, ...bordersOf((/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/.exec(ex[0]) || [''])[0]) } : tb;
       const cells = r.cells.map((c, ci) => {
-        const span = DOCX.gridSpan(c), vm = DOCX.vMerge(c);
+        const span = DOCX.gridSpan(c) + (ci === 0 ? gB : 0) + (ci === nC - 1 ? gA : 0), vm = DOCX.vMerge(c);   // ô đầu / cuối phủ luôn cột lưới bỏ trống (thường rất hẹp) để hàng thẳng cột như Word
         const cb = bordersOf((/<w:tcBorders>[\s\S]*?<\/w:tcBorders>/.exec(c.pre) || [''])[0]);
         const side = (s, edge, inner) => cb[s] || (edge ? rb[s] : rb[inner]) || 'none';
         const bd = [`border-top:${vm === 'continue' ? 'hidden' : side('top', ri === 0, 'insideH')}`, `border-bottom:${side('bottom', ri === nR - 1, 'insideH')}`, `border-left:${side('left', ci === 0, 'insideV')}`, `border-right:${side('right', ci === nC - 1, 'insideV')}`];
@@ -6234,7 +6242,7 @@ function makeRenderer(ctx) {
     }).join('');
     const tW = /<w:tblW w:w="(\d+)" w:type="(\w+)"/.exec(tpx), tInd = /<w:tblInd w:w="(-?\d+)" w:type="dxa"/.exec(tpx);
     const tWpx = tW && tW[2] === 'dxa' ? +tW[1] / 15 : 0;
-    const fixed = /<w:tblLayout w:type="fixed"/.test(tpx) && cols.length && cols.every((w) => w >= 25);   // tự giãn (autofit) như Word: lưới cột là bề rộng gợi ý
+    const fixed = /<w:tblLayout w:type="fixed"/.test(tpx) && cols.length && cols.every((w) => w >= 0) && width >= 100;   // lưới Word có cột rất hẹp (10 twip) vẫn là bảng cố định   // tự giãn (autofit) như Word: lưới cột là bề rộng gợi ý
     const wcss = fixed ? `table-layout:fixed;width:${width}px;` : tW && tW[2] === 'pct' && +tW[1] > 0 ? `width:${Math.min(100, +tW[1] / 50)}%;` : tW && tW[2] === 'dxa' && +tW[1] > 0 ? `width:${+tW[1] / 15}px;` : width ? `width:${width}px;` : 'width:100%;';
     return `<div class="dtw"><table class="dt${t.list ? ' lt' : ''}" data-i="${put({ pre: t.pre, list: t.list || '' })}" style="${wcss}max-width:none;${jc === 'center' ? 'margin:0 auto' : tInd && +tInd[1] ? `margin-left:${+tInd[1] / 15}px` : ''}"><colgroup>${cols.map((w) => `<col style="width:${w}px">`).join('')}</colgroup><tbody>${rows}</tbody></table></div>`;
   }
