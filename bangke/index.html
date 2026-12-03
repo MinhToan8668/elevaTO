@@ -221,6 +221,9 @@ svg .hit.go{cursor:pointer}svg .hit.go:hover{fill:rgba(0,91,170,.06)}
 .dpage td .dp{margin-right:0!important}
 .df{color:#d40000;font-weight:inherit;cursor:pointer;border-bottom:1px dashed #e88;white-space:pre-wrap}
 .df:hover{background:#ffe8e8}.df.empty{border-bottom:0}.df.empty::before{content:attr(data-ph);color:#c0392b;font-style:italic;font-size:.85em;padding:0 2px;border-bottom:1px dashed #e88;white-space:normal}
+/* ô bảng chưa điền (bảng cố định độ rộng cột như Word): nhãn [..] một dòng, dài thì “…” (rê chuột xem đủ) — dòng bảng / trang không dài hơn bản Word thật.
+   Bảng tự giãn cột thì giữ xuống dòng, để nhãn dài không ép cột khác hẹp lại. */
+table[style*="table-layout:fixed"] td .df.empty::before{display:inline-block;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;line-height:1.35}
 .dc{cursor:pointer;user-select:none;font-family:'Segoe UI Symbol','DejaVu Sans',sans-serif}.dc:hover{background:#e6f0fb;border-radius:2px}
 .rowbar{position:absolute;display:none;flex-direction:column;gap:2px;z-index:5;padding:3px;border-radius:8px;background:rgba(255,255,255,.92);box-shadow:var(--sh)}.rowbar button{background:#fff;border:1px solid var(--line);border-radius:6px;font-size:11px;padding:1px 6px;white-space:nowrap;cursor:pointer}.rowbar button:hover{background:var(--blue-bg)}.rowbar button.del:hover{background:#fde2e2;color:#b91c1c}
 .dpage tr.rowhot>td{box-shadow:inset 0 0 0 9999px rgba(34,197,94,.07)}

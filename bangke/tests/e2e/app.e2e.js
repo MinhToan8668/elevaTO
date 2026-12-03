@@ -532,7 +532,7 @@ test('soạn KUNN & PDGN: nạp Word cũ của KH → tự nhận trường → 
   await kunn.locator('.dbrkt').waitFor({ state: 'detached' });
   assert.match(await kunn.innerText(), /CHU_CUNG_RUN_NGAT/, 'bỏ ngắt trang không xóa chữ cùng run');
   // công cụ bảng chỉ đổi định dạng → vẫn còn tờ giấy
-  await kunn.locator('table.lt td').first().click(); await page.locator('#wTbl').waitFor();
+  await kunn.locator('table.lt td').first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await kunn.locator('table.lt td').first().click(); await page.locator('#wTbl').waitFor();   // ô ra giữa màn hình (không nằm dưới thanh công cụ dính trên)
   await page.locator('#wBd').selectOption({ index: 1 });
   await page.waitForTimeout(700); assert.ok(await kunn.locator('.pgsheet').count() >= 1, 'tờ giấy không mất sau thao tác bảng');
   // Ctrl+Enter = ngắt trang: đoạn sau sang tờ mới; bấm lại = bỏ
