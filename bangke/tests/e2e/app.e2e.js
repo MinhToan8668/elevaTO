@@ -1373,3 +1373,46 @@ test('sổ theo dõi KUNN tự lập nhiều sheet: chọn sheet của công ty,
   await page.locator('[data-kf="del"]', { hasText: '· 0' }).waitFor();
   await ctx.close();
 });
+
+test('bảng kê + UNC Excel + hóa đơn XML: đọc đúng loại, bắt UNC ≠ bảng kê, chữ ≠ số; hồ sơ cũ đọc nhầm UNC thành bảng kê → mở là tự đọc lại', async () => {
+  const d = await mkdtemp(join(tmpdir(), 'unc-'));
+  const fb = join(d, 'BANG_KE_DE_NGHI.xlsx'), fu = join(d, 'Uy_nhiem_chi.xlsx'), fx = join(d, 'HD_1234.xml');
+  await writeFile(fb, toXlsx({ '03.12': [['BẢNG KÊ ĐỀ NGHỊ GIẢI NGÂN VIB'], ['', '', '', '', '', '', '03/12/2026', ''], ['STT', 'MÃ NCC', 'TÊN NCC', 'Số Hóa đơn', 'Số tiền', 'Ngày Hóa đơn', 'Ngày Đề nghị', 'mặt hàng'],
+    ['', '9000001', 'Công Ty Cổ Phần Thép Mẫu Bắc', '1C26TMB.1234', 5555403330, '29/10/2026', '03/12/2026', 'Thép'], ['TỔNG CỘNG', '', '', '', 5555403330, 0, '', ''], ['', '', '', 'ghi chú nội bộ', '', '', '', ''], ['', '', '', '', '', 6480000, '', '']] }));
+  const unc = (ben, tien, chu) => [['ỦY NHIỆM CHI (PAYMENT ORDER)'], ['THÔNG TIN TÀI KHOẢN GHI NỢ (DEBIT ACCOUNT INFORMATION)', '', '', 'THÔNG TIN CHUYỂN TIỀN (TRANSFER INFORMATION)'],
+    ['Tên bên trả tiền (Payer Name)', 'CÔNG TY CỔ PHẦN THÉP MẪU NAM', '', 'Số tiền bằng số (Amount in figures)', tien], ['Số tài khoản (Account Number)', '880000111', '', 'Số tiền bằng chữ (Amount in words)', chu],
+    ['THÔNG TIN TÀI KHOẢN GHI CÓ (CREDIT ACCOUNT INFORMATION)', '', '', 'Nội dung chuyển tiền (Details of payment)'], ['Tên bên thụ hưởng (Ben Name)', ben, '', 'THEP MAU NAM TT TIEN HANG HD 1C26TMB.00001234'], ['Số tài khoản (Account Number)', '1140000999']];
+  await writeFile(fu, toXlsx({ 'MB-01': unc('CÔNG TY CỔ PHẦN THÉP MẪU BẮC', 5556403330, 'Năm tỷ năm trăm năm mươi sáu triệu bốn trăm lẻ ba ngàn ba trăm ba mươi ba đồng'), 'UNC - USD': unc('', '', '') }));
+  await writeFile(fx, '<?xml version="1.0" encoding="UTF-8"?><HDon><DLHDon><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>C26TMB</KHHDon><SHDon>00001234</SHDon><NLap>2026-10-29</NLap></TTChung><NDHDon><NBan><Ten>Công Ty Cổ Phần Thép Mẫu Bắc</Ten></NBan><TToan><TgTTTBSo>5556403330</TgTTTBSo></TToan></NDHDon></DLHDon></HDon>');
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'index.html');
+  await page.click('#bAddCo'); await page.fill('#cfName', 'CTCP Thép Mẫu Nam'); await page.fill('#cfMst', '0303640880'); await page.click('#cfSave');
+  await page.locator('.ctabs a.act', { hasText: 'Tổng quan' }).waitFor();
+  await page.setInputFiles('#dzNew input', [fb, fu, fx]);
+  await page.locator('.rcard').waitFor();
+  const st = () => page.evaluate(() => { const B = window.BKAPP, h = B.S.store.hosoOf(B.S.cid)[0]; return { lines: h.lines.map((l) => [l.ncc, l.so_hd, l.tien_hd, l.tien_gn, l.so_hdmb || '']), docs: h.docs.filter((x) => !x.del).map((x) => [x.loai, x.f.tien || '', x.fileId]), files: h.files.map((f) => [f.name, f.pv || 0, f.id]) }; });
+  await page.waitForFunction(() => { const B = window.BKAPP, h = B.S.store.hosoOf(B.S.cid)[0]; return h && h.lines.length && h.docs.some((x) => x.loai === 'unc') && h.docs.some((x) => x.loai === 'hoa_don'); });
+  let s = await st();
+  assert.deepEqual(s.lines, [['Công Ty Cổ Phần Thép Mẫu Bắc', '1C26TMB.1234', null, 5555403330, '']], 'bảng kê: 1 dòng, số tiền đề nghị giải ngân');
+  assert.ok(s.docs.some((x) => x[0] === 'unc' && x[1] === '5556403330') && !s.docs.some((x) => x[0] === 'hoa_don' && x[1] === '5555403330'), JSON.stringify(s.docs));
+  const mid = page.locator('.hscol.mid');
+  await mid.locator('.rccat', { hasText: 'UNC / số tiền bằng chữ' }).waitFor();
+  await page.locator('.rccat', { hasText: 'UNC / số tiền bằng chữ' }).click();
+  const rm = page.locator('.modal').last();
+  assert.match(await rm.innerText(), /UNC chuyển 5,556,403,330 đ[\s\S]*≠ bảng kê đề nghị giải ngân 5,555,403,330 đ \(chênh \+1,000,000\)/);
+  assert.match(await rm.innerText(), /số tiền bằng chữ không khớp bằng số/);
+  await rm.locator('[data-close]').first().click();
+  // giả lập hồ sơ đọc bằng bản cũ: UNC thành bảng kê (dòng 5,556,403,330, số HĐMB = số hóa đơn), bảng kê thành danh sách hóa đơn
+  await page.evaluate(async () => { const B = window.BKAPP, h = B.S.store.hosoOf(B.S.cid)[0]; const fU = h.files.find((f) => /Uy_nhiem/.test(f.name)), fB = h.files.find((f) => /BANG_KE/.test(f.name));
+    const x = structuredClone(h); x.files.forEach((f) => { delete f.pv; });
+    x.docs = x.docs.filter((q) => q.fileId !== fU.id && q.fileId !== fB.id).concat([{ id: fU.id + '_0', fileId: fU.id, loai: 'bang_ke', f: { dong: '1' }, conf: 1, ok: true }, { id: fB.id + '_0', fileId: fB.id, loai: 'hoa_don', src: 'excel', f: { so: '1C26TMB.1234', ben_ban: 'Công Ty Cổ Phần Thép Mẫu Bắc', tien: '5555403330' }, conf: 1 }]);
+    x.lines = [{ id: 'old1', ncc: 'THÉP MẪU BẮC', so_hd: '1C26TMB.1234', so_hdmb: '1C26TMB.1234', tien_hd: 5556403330, tien_gn: 5556403330 }];
+    await B.S.store.putHoso(x, 'giả lập bản cũ'); });
+  await page.reload();
+  await page.locator('.hsrow').first().click().catch(() => {});
+  await page.waitForFunction(() => { const B = window.BKAPP, h = B.S.store.hosoOf(B.S.cid)[0]; return h && h.files.every((f) => f.pv) && h.lines.length === 1 && h.lines[0].tien_gn === 5555403330; }, null, { timeout: 20000 });
+  s = await st();
+  assert.equal(s.lines[0][4], '', 'số HĐMB không còn là số hóa đơn');
+  assert.ok(s.docs.some((x) => x[0] === 'unc') && s.docs.filter((x) => x[0] === 'bang_ke').length === 1 && !s.docs.some((x) => x[0] === 'hoa_don' && x[1] === '5555403330'), JSON.stringify(s.docs));
+  await ctx.close();
+});

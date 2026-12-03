@@ -9015,6 +9015,33 @@ let hsQ = Promise.resolve();
 /** hsPatch nối đuôi — dùng khi nhiều việc chạy song song (AI đọc nhiều file cùng lúc). */
 function hsPatchQ(id, fn, label) { const r = hsQ.then(() => hsPatch(id, fn, label)); hsQ = r.catch(() => {}); return r; }
 const isExcel = (f) => /\.(xlsx?|xlsm|csv)$/i.test(f.name);
+/** Phiên bản cách đọc file Excel / XML (bảng kê, danh sách hóa đơn, UNC…). Tăng khi cách nhận loại file thay đổi → hồ sơ cũ tự đọc lại. */
+const PARSE_V = 3;
+const isGridFile = (f) => isExcel(f) || /\.xml$/i.test(f.name);
+/** Đọc lại các file Excel / XML của hồ sơ theo cách đọc mới (không cần AI). File trước đây bị đọc nhầm thành bảng kê (vd UNC) → lấy lại
+ *  bảng kê từ đúng file; bảng kê đúng file thì giữ nguyên các dòng (kể cả phần đã sửa). */
+async function hsReread(hsId, manual) {
+  const hs0 = hsGet(hsId); if (!hs0) return;
+  const files = (hs0.files || []).filter((f) => isGridFile(f) && (manual || (f.pv || 0) < PARSE_V));
+  if (!files.length) { if (manual) toast('Không có file Excel / XML để đọc lại'); return; }
+  const bk0 = (hs0.docs || []).find((d) => !d.del && d.loai === 'bang_ke');
+  let wrong = false, n = 0; const cands = [];
+  for (const fm of files) {
+    const k = await readListFile(hsId, fm).catch(() => 0);
+    if (k) { n++; if (bk0 && bk0.fileId === fm.id) wrong = true; }
+    else if (isExcel(fm)) cands.push(fm);
+  }
+  const hs1 = hsGet(hsId), hasBk = (hs1.docs || []).some((d) => !d.del && d.loai === 'bang_ke');
+  if (wrong || !hasBk || manual) {
+    const fm = cands.find((f) => !bk0 || wrong || f.id === bk0.fileId) || cands[0];
+    if (fm && (wrong || !hasBk || (manual && bk0 && fm.id === bk0.fileId && confirm(`Đọc lại bảng kê từ ${fm.name}? Các dòng bảng kê đã sửa tay trong hồ sơ sẽ thay bằng dòng trong file.`)))) {
+      await readBangKeFile(hsId, fm, { force: true }).then(() => { n++; }).catch((e) => toast(`${fm.name}: ${errMsg(e)}`, 'err', 7000));
+    }
+  }
+  const ids = new Set(files.map((f) => f.id));
+  await hsPatchQ(hsId, (x) => { (x.files || []).forEach((f) => { if (ids.has(f.id)) f.pv = PARSE_V; }); }, 'Đọc lại file Excel / XML theo cách đọc mới');
+  if (n || manual) toast(wrong ? `Đã đọc lại ${files.length} file — file trước đây bị đọc nhầm thành bảng kê đã được sửa (bảng kê lấy lại từ đúng file)` : `Đã đọc lại ${files.length} file Excel / XML theo cách đọc mới`, wrong ? 'warn' : 'ok', 9000);
+}
 /** Xem nhanh file Excel: các sheet có dữ liệu, bỏ hàng / cột trống. */
 // ── bảng & khung tùy chỉnh: kéo đổi rộng cột (nhớ theo bảng), kéo vách ngăn giữa các khung, chọn độ cao dòng ──
 /** Gắn tay kéo ở mép phải mỗi tiêu đề cột; lần kéo đầu chuyển bảng sang bề rộng cố định. Nhớ bề rộng theo khóa bảng. */
@@ -9199,6 +9226,7 @@ async function addFiles(hsId, files, opt = {}) {
     }, `Bổ sung ${HSC.TYPES[opt.loai].l}: ${a.name}`);
   }
   if (opt.so && opt.loai) await hsPatchQ(hsId, (x) => { for (const d of x.docs.filter((q) => added.some((a) => a.id === q.fileId) && q.loai === opt.loai && !String((q.f || {}).so || '').trim())) d.f = { ...(d.f || {}), so: String(opt.so).replace(/^\s*(hđmb|hdmb|hđ|hd|hợp đồng|số)\s*[:.]?\s*/i, '').trim() }; }, `Ghi số hợp đồng ${opt.so} cho file vừa tải`);
+  { const ids = new Set(added.filter((a) => isGridFile(a)).map((a) => a.id)); if (ids.size) await hsPatchQ(hsId, (x) => { (x.files || []).forEach((f) => { if (ids.has(f.id)) f.pv = PARSE_V; }); }, 'Ghi phiên bản cách đọc file'); }
   if (lst.length) toast(`Đọc thẳng (không cần AI) ${lst.length} file: ${lst.slice(0, 3).join(' · ')}${lst.length > 3 ? '…' : ''}`, 'ok', 7000);
   if (toAi.length && aiKeys().length) await aiReadMany(hsId, toAi);
   if (forced.length) toast(`AI không thấy ${HSC.TYPES[opt.loai].l} trong ${forced.join(', ')} — đã thêm mục trống, mở để nhập tay hoặc kiểm tra lại file`, 'err', 8000);
@@ -9274,7 +9302,7 @@ async function readBangKeFile(hsId, meta0, opt = {}) {
   const g = groups[groups.length - 1];
   const lines = g.lines;
   const cur0 = hsGet(hsId);
-  const replace = !cur0.lines.length || confirm(`Hồ sơ đã có ${cur0.lines.length} dòng bảng kê. Thay bằng ${lines.length} dòng trong ${meta0.name}?\n(Hủy = giữ bảng kê cũ, file này chỉ lưu kèm)`);
+  const replace = opt.force || !cur0.lines.length || confirm(`Hồ sơ đã có ${cur0.lines.length} dòng bảng kê. Thay bằng ${lines.length} dòng trong ${meta0.name}?\n(Hủy = giữ bảng kê cũ, file này chỉ lưu kèm)`);
   if (!replace) {
     await hsPatch(hsId, (x) => { x.docs = x.docs.filter((d) => d.fileId !== meta0.id); x.docs.push({ id: meta0.id + '_0', fileId: meta0.id, loai: 'khac', f: { mo_ta: `File bảng kê ${lines.length} dòng — không dùng, giữ bảng kê cũ` }, conf: 1, ok: true }); }, 'Thêm file bảng kê (giữ bảng kê cũ)');
     toast(`Giữ ${cur0.lines.length} dòng hiện có — ${meta0.name} vẫn nằm trong hồ sơ`, 'warn', 6000);
@@ -9311,10 +9339,11 @@ async function hsAiMd(hsId, c) {
 1) Mục đích sử dụng vốn: hàng hóa / dịch vụ trên từng hóa đơn có đúng mục đích vay đã phê duyệt và ngành nghề kinh doanh không (vd vay bổ sung vốn mua thép thì hóa đơn mua ô tô cá nhân là sai mục đích).
 2) Phù hợp HĐMB / đơn đặt hàng: bên mua là KH, bên bán trùng NCC trên hóa đơn và bảng kê, hàng hóa khớp, tổng hóa đơn không vượt giá trị hợp đồng, ngày hóa đơn trong thời hạn hợp đồng (không trước ngày ký, không sau hiệu lực), điều khoản thanh toán (trả trước / trả sau, số lần, thời hạn) phù hợp với lần giải ngân này, tài khoản nhận tiền đúng bên bán.
 3) Dấu hiệu bất thường: hóa đơn trùng / tách nhỏ, giá trị tròn bất thường, giao dịch với bên liên quan, thanh toán cho người khác bên bán.
+4) Khớp số tiền giữa các chứng từ: tổng tiền đề nghị giải ngân trên BẢNG KÊ (tien_gn) ↔ tiền hóa đơn ↔ tiền trên UNC / lệnh chi của từng bên thụ hưởng. Bảng kê chỉ giải ngân một phần hóa đơn thì UNC phải ghi đúng số trên bảng kê (UNC chuyển đủ tiền hóa đơn mà bảng kê ghi ít hơn là LỖI). Số tiền bằng chữ (tien_chu) phải đọc ra đúng bằng số (vd "… ba mươi ba đồng" ≠ …330). Bên thụ hưởng UNC phải là NCC trên bảng kê / bên bán trên hóa đơn; nội dung chuyển tiền nêu đúng số hóa đơn.
 Chỉ nêu điều có căn cứ trong dữ liệu; thiếu dữ liệu thì nêu là "can_xem" kèm việc cần bổ sung. Mỗi mục đạt quan trọng cũng ghi 1 dòng muc_do "dat".
 Trả JSON: {"tom_tat":"1-2 câu","issues":[{"muc_do":"loi"|"can_xem"|"dat","van_de":"…","chi_tiet":"…","so_chung_tu":"…"}]}
 MỤC ĐÍCH VAY: ${p.muc_dich_pdgn || '(chưa nhập ở tab Thông tin)'}${p.ma_tt41 ? ` · mã TT41 ${p.ma_tt41}` : ''}${p.loan_sub ? ` · loan sub type ${p.loan_sub}` : ''}
-BẢNG KÊ: ${JSON.stringify(hs.lines.map((l) => ({ ncc: l.ncc, so_hdmb: l.so_hdmb, so_hd: l.so_hd, ngay: l.ngay_hd, tien_hd: l.tien_hd, tien_gn: l.tien_gn, ghi_chu: l.ghi_chu })))}
+BẢNG KÊ (tổng đề nghị giải ngân ${BK.fmtMoney(BK.sum(hs.lines.map((l) => l.tien_gn || 0)))} đ): ${JSON.stringify(hs.lines.map((l) => ({ ncc: l.ncc, so_hdmb: HSC.hdmbOf(l), so_hd: l.so_hd, ngay: l.ngay_hd, tien_hd: l.tien_hd, tien_gn: l.tien_gn, ghi_chu: l.ghi_chu })))}
 CHỨNG TỪ AI ĐÃ ĐỌC: ${JSON.stringify(docs.map((d) => ({ loai: HSC.TYPES[d.loai].l, ...d.f }))).slice(0, 30000)}`;
   const sig = HSC.aiMdSig(hs);
   setBusy('aimd:' + hsId, true);
@@ -9937,7 +9966,7 @@ function renderHoso(el, c) {
     </section>
     <div class="hs3">
       <section class="hscol">
-        <header><h3>Chứng từ KH gửi · ${hs.files.length} file</h3></header>
+        <header class="bar" style="justify-content:space-between"><h3>Chứng từ KH gửi · ${hs.files.length} file</h3>${hs.files.some(isGridFile) ? '<button class="lnk" id="hsReread" title="Đọc lại các file Excel / XML (bảng kê, danh sách hóa đơn, UNC) theo cách đọc mới nhất">↻ Đọc lại Excel / XML</button>' : ''}</header>
         ${dropZone('dzAdd', '+ Thả thêm file vào đây')}
         ${HSC.GROUP_ORDER.filter((g) => docsBy[g]).map((g) => { const xs = docsBy[g], nBad = xs.filter((d) => cs.some((x) => x.sev >= 2 && x.refs.includes(d.id))).length, st0 = lsGet('bk_dg_' + g), open = st0 ? st0 === '1' : xs.length <= 6;
           return `<details class="dgrp dgc" data-dg="${esc(g)}" ${open ? 'open' : ''}><summary><h4>${esc(g)} <span class="dgn">${xs.length}</span>${nBad ? ` <span class="dgbad" title="${nBad} chứng từ có lỗi / cần xem">⚠ ${nBad}</span>` : ''}</h4></summary>${xs.map(docLine).join('')}</details>`; }).join('')}
@@ -9981,6 +10010,8 @@ function renderHoso(el, c) {
     </div>`;
   bindCompanyHead(el, c);
   bindDrop($('#dzAdd', el), (files) => addFiles(hs.id, files));
+  if ($('#hsReread', el)) $('#hsReread', el).onclick = () => hsReread(hs.id, true);
+  if ((hs.files || []).some((f) => isGridFile(f) && (f.pv || 0) < PARSE_V)) { V.rereadDone = V.rereadDone || new Set(); if (!V.rereadDone.has(hs.id)) { V.rereadDone.add(hs.id); setTimeout(() => hsReread(hs.id, false), 50); } }
   { const bx = $$('.obox', el), keyOf = (b) => 'bk_ox_' + (($('.oh b', b) || {}).textContent || '').trim();
     const sync = () => { const ax = $('.oxall', el); if (ax) ax.textContent = bx.every((b) => b.classList.contains('col')) ? 'Mở hết' : 'Gập hết'; };
     bx.forEach((b) => { const oh = $('.oh', b); if (!oh) return; oh.insertAdjacentHTML('beforeend', '<button class="oxt" title="Gập / mở" aria-label="Gập / mở">▾</button>'); if (lsGet(keyOf(b)) === '1') b.classList.add('col');
