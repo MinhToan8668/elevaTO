@@ -1995,6 +1995,21 @@ html:not(.dockmin) .dockfab.find{right:148px;bottom:calc(var(--dockh,120px) + 24
 .rdnote.bad{border-color:#f3b4ae;background:#fdeceb;color:#8a2a22}
 .rdnote .zb{margin-top:6px}
 .rdnote[hidden]{display:none}
+.caretb{padding:6px 6px !important;margin-left:-6px;border-top-left-radius:0;border-bottom-left-radius:0;border-left-color:transparent;font-size:11px;line-height:1}
+.tools .btn.small + .caretb,.selbar .btn.small + .caretb{margin-left:-7px}
+.btn.small:has(+ .caretb){border-top-right-radius:0;border-bottom-right-radius:0}
+.rulemenu{min-width:300px;max-width:380px}
+.rulemenu .rrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.rulemenu .rrow label{padding:3px 0}
+.rulemenu input[type=number]{width:54px;padding:3px 5px;border:1px solid var(--line-strong);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;font-size:12.5px}
+.rulemenu input[type=text]{flex:1;min-width:110px;padding:3px 6px;border:1px solid var(--line-strong);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;font-size:12.5px}
+.rulemenu .seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:7px;overflow:hidden}
+.rulemenu .seg button{border:0;background:var(--paper);color:var(--ink-2);padding:4px 9px;font:inherit;font-size:12.5px;cursor:pointer}
+.rulemenu .seg button + button{border-left:1px solid var(--line-strong)}
+.rulemenu .seg button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.rulemenu .uvh{margin-bottom:2px}
+.rulemenu .uvhint{margin-top:4px}
+.rulemenu .zb.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
 </style>
 </head>
 <body>
@@ -2078,11 +2093,11 @@ html:not(.dockmin) .dockfab.find{right:148px;bottom:calc(var(--dockh,120px) + 24
       <button class="btn small" id="mRegroup" type="button" title="Đưa mọi trang về đúng file của nó, theo số trang gốc" hidden>Gom lại theo file</button>
       <button class="btn small" id="mRetry" type="button" hidden>Đọc lại file lỗi</button>
       <span class="tsep"></span>
-      <button class="btn small vdrag" id="mBlank" type="button" title="Bấm: chèn trang trắng sau trang đang chọn (hoặc ở cuối). Kéo nút này thả vào giữa hai trang để chèn đúng chỗ.">+ Trang trắng</button>
+      <button class="btn small vdrag" id="mBlank" type="button" title="Bấm: chèn trang trắng sau trang đang chọn (hoặc ở cuối). Kéo nút này thả vào giữa hai trang để chèn đúng chỗ.">+ Trang trắng</button><button class="btn small caretb" id="mBlankMore" type="button" title="Chèn trang trắng theo quy tắc: sau mỗi trang, sau mỗi N trang, giữa các file, bù trang chẵn…" aria-label="Chèn trang trắng theo quy tắc">&#9662;</button>
       <button class="btn small vdrag" id="mCover" type="button" title="Bấm: chèn tờ ngăn sau trang đang chọn (hoặc ở cuối). Kéo nút này thả vào giữa hai trang để chèn đúng chỗ.">+ Tờ ngăn</button>
       <button class="btn small" id="mBulkTgl" type="button" title="Lấy nhanh trang đầu / trang cuối / một khoảng trang của mọi file">Lấy trang &#9662;</button>
       <button class="btn small" id="mReader" type="button" title="Xem toàn bộ bản gộp dạng cuộn và tìm chữ trong mọi trang (Ctrl+F)">&#128269; Xem & tìm</button>
-      <button class="btn small" id="mAuto" type="button" title="Dò chiều chữ và độ nghiêng trên từng trang: xoay lại trang bị ngang / lộn ngược, làm thẳng trang scan bị nghiêng (chỉ trang đang chọn nếu có)">Tự xoay &amp; làm thẳng</button>
+      <button class="btn small" id="mAuto" type="button" title="Dò chiều chữ và độ nghiêng trên từng trang: xoay lại trang bị ngang / lộn ngược, làm thẳng trang scan bị nghiêng (chỉ trang đang chọn nếu có)">Tự xoay &amp; làm thẳng</button><button class="btn small caretb" id="mRotMore" type="button" title="Xoay theo quy tắc: lật ngược trang lẻ / chẵn, mỗi N trang, theo mẫu lặp, danh sách trang…" aria-label="Xoay theo quy tắc">&#9662;</button>
       <button class="btn small" id="mDropBlank" type="button" title="Dò và bỏ chọn các trang trắng (mặt sau trắng khi scan 2 mặt) — chỉ trang đang chọn nếu có; Ctrl+Z để lấy lại">Bỏ trang trắng</button>
       <button class="btn small send" id="mSend" type="button" title="Gộp rồi gửi bản gộp sang công cụ khác">⇄ Gửi bản gộp</button>
       <span class="sp"></span>
@@ -2120,11 +2135,11 @@ html:not(.dockmin) .dockfab.find{right:148px;bottom:calc(var(--dockh,120px) + 24
     <div class="selbar" id="mPickBar" hidden role="toolbar" aria-label="Thao tác với các trang đã chọn">
       <span class="pk-n" id="mPickN"></span>
       <button class="btn small" data-pk="rotl" type="button" title="Xoay trái (Shift+R)">⟲ Xoay trái</button>
-      <button class="btn small" data-pk="rotr" type="button" title="Xoay phải (R)">⟳ Xoay phải</button>
+      <button class="btn small" data-pk="rotr" type="button" title="Xoay phải (R)">⟳ Xoay phải</button><button class="btn small caretb" data-pk="rotmenu" type="button" title="Xoay các trang đang chọn theo quy tắc (lẻ / chẵn / mỗi N trang / mẫu lặp)" aria-label="Xoay theo quy tắc">&#9662;</button>
       <button class="btn small" data-pk="dup" type="button" title="Nhân đôi (Ctrl+D)">⧉ Nhân đôi</button>
       <button class="btn small" data-pk="off" type="button">Bỏ khỏi bản gộp</button>
       <button class="btn small" data-pk="on" type="button">Đưa vào bản gộp</button>
-      <button class="btn small" data-pk="blank" type="button" title="Chèn trang trắng ngay sau">+ Trang trắng</button>
+      <button class="btn small" data-pk="blank" type="button" title="Chèn trang trắng ngay sau">+ Trang trắng</button><button class="btn small caretb" data-pk="blankmenu" type="button" title="Chèn trang trắng theo quy tắc trong các trang đang chọn" aria-label="Chèn trang trắng theo quy tắc">&#9662;</button>
       <button class="btn small" data-pk="coverNew" type="button" title="Chèn tờ ngăn ngay sau">+ Tờ ngăn</button>
       <button class="btn small" data-pk="cover" type="button" hidden>✎ Sửa tờ ngăn</button>
       <button class="btn small ghost-danger" data-pk="del" type="button" title="Xoá khỏi danh sách (Delete)">Xoá</button>
@@ -5556,6 +5571,8 @@ function mPickAct(act){
     M.pick.clear();
     say('Đã xoá ' + n + ' trang khỏi danh sách (file gốc không bị đụng tới). Ctrl+Z để lấy lại.', 'ok');
   }else if(act === 'blank'){ mInsertBlank(); }
+  else if(act === 'blankmenu'){ blankMenu(document.querySelector('#mPickBar [data-pk="blankmenu"]')); }
+  else if(act === 'rotmenu'){ rotMenu(document.querySelector('#mPickBar [data-pk="rotmenu"]')); }
   else if(act === 'coverNew'){ coverOpen(null); }
   else if(act === 'cover'){ coverOpen(ps[0].s); }
   mPaintPicks();
@@ -12941,6 +12958,185 @@ var VD = { on:false, moved:false };
   });
 })();
 $('mAuto').addEventListener('click', mAutoRotate);
+
+/* ===== CHÈN TRANG TRẮNG / XOAY THEO QUY TẮC (menu nhỏ gắn cạnh nút) ===== */
+function ruleMenu(anchor, title){
+  var old = document.querySelector('.uvmenu');
+  if(old){ old.remove(); if(old.dataset.anchor === anchor.id || old.dataset.anchor === anchor.dataset.pk) return null; }
+  var m = document.createElement('div');
+  m.className = 'uvmenu rulemenu'; m.dataset.anchor = anchor.id || anchor.dataset.pk || 'x';
+  m.innerHTML = '<div class="uvh">' + title + '</div>';
+  m.addEventListener('click', function(e){ e.stopPropagation(); });
+  m.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ m.remove(); } });
+  document.body.appendChild(m);
+  m._anchor = anchor;
+  return m;
+}
+/* đặt menu cạnh nút sau khi đã đổ nội dung; thiếu chỗ bên dưới thì mở lên trên */
+function rulePlace(m){
+  var r = m._anchor.getBoundingClientRect(), h = m.offsetHeight, top = r.bottom + 6;
+  if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - 6 - h);
+  m.style.top = top + 'px';
+  m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, r.left)) + 'px';
+}
+function ruleScopeRow(m, picked){
+  var scope = picked.length ? 'pick' : 'all';
+  var row = document.createElement('div'); row.className = 'rrow';
+  row.innerHTML = '<span class="uvh" style="margin:0">Áp dụng cho:</span><span class="seg">' +
+    '<button type="button" data-sc="all"' + (scope === 'all' ? ' class="on"' : '') + '>Toàn bộ (' + M.pages.length + ' trang)</button>' +
+    (picked.length ? '<button type="button" data-sc="pick"' + (scope === 'pick' ? ' class="on"' : '') + '>Trang đang chọn (' + picked.length + ')</button>' : '') + '</span>';
+  Array.prototype.forEach.call(row.querySelectorAll('[data-sc]'), function(b){
+    b.addEventListener('click', function(){ scope = b.dataset.sc; Array.prototype.forEach.call(row.querySelectorAll('[data-sc]'), function(x){ x.classList.toggle('on', x === b); }); });
+  });
+  m.appendChild(row);
+  return function(){ return scope === 'pick' ? picked : M.pages.slice(); };
+}
+/* chèn trang trắng theo quy tắc */
+function blankMenu(anchor){
+  if(!M.pages.length){ say('Chưa có trang nào.', 'bad'); return; }
+  var m = ruleMenu(anchor, 'Chèn trang trắng theo quy tắc'); if(!m) return;
+  var getScope = ruleScopeRow(m, mPicked());
+  var r1 = document.createElement('div'); r1.className = 'rrow';
+  r1.innerHTML = '<label><input type="radio" name="bkRule" value="every" checked> Sau mỗi</label><input type="number" id="bkN" min="1" max="999" value="1"> trang' +
+    '<label style="margin-left:6px"><input type="checkbox" id="bkLast"> cả sau trang cuối</label>';
+  var r2 = document.createElement('div'); r2.className = 'rrow';
+  r2.innerHTML = '<label><input type="radio" name="bkRule" value="file"> Giữa các file (trước mỗi file mới)</label>';
+  var r3 = document.createElement('div'); r3.className = 'rrow';
+  r3.innerHTML = '<label><input type="radio" name="bkRule" value="even"> Bù cho mỗi file chẵn trang (in 2 mặt không bị dính file sau)</label>';
+  var r4 = document.createElement('div'); r4.className = 'rrow';
+  r4.innerHTML = '<label><input type="radio" name="bkRule" value="before"> Trước mỗi</label><input type="number" id="bkNb" min="1" max="999" value="1"> trang';
+  var hint = document.createElement('p'); hint.className = 'uvhint';
+  hint.textContent = 'Trang trắng / tờ ngăn đã có không được đếm. Ctrl+Z để hoàn tác.';
+  var row = document.createElement('div'); row.className = 'uvrow';
+  var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'zb on'; ok.textContent = 'Chèn';
+  ok.addEventListener('click', function(){
+    var rule = m.querySelector('[name=bkRule]:checked').value;
+    var N = Math.max(1, parseInt(m.querySelector('#bkN').value, 10) || 1), Nb = Math.max(1, parseInt(m.querySelector('#bkNb').value, 10) || 1);
+    var inclLast = m.querySelector('#bkLast').checked;
+    blankByRule(getScope(), rule, rule === 'before' ? Nb : N, inclLast);
+    m.remove();
+  });
+  row.appendChild(ok);
+  m.appendChild(r1); m.appendChild(r4); m.appendChild(r2); m.appendChild(r3); m.appendChild(hint); m.appendChild(row);
+  m.querySelector('#bkN').addEventListener('focus', function(){ m.querySelector('[name=bkRule][value=every]').checked = true; });
+  m.querySelector('#bkNb').addEventListener('focus', function(){ m.querySelector('[name=bkRule][value=before]').checked = true; });
+  rulePlace(m);
+}
+async function blankByRule(scope, rule, N, inclLast){
+  var inScope = new Set(scope.map(function(p){ return p.k; }));
+  var real = function(p){ return !p.s.kind; };                     /* không đếm trang trắng / tờ ngăn đã có */
+  var after = new Set(), before = new Set();                      /* k của trang cần chèn trắng sau / trước */
+  var seq = scope.filter(real);
+  if(rule === 'every'){
+    seq.forEach(function(p, i){ if((i + 1) % N === 0 && (inclLast || i < seq.length - 1)) after.add(p.k); });
+  }else if(rule === 'before'){
+    seq.forEach(function(p, i){ if(i % N === 0 && i > 0) before.add(p.k); });
+  }else if(rule === 'file'){
+    var prev = null;
+    seq.forEach(function(p){ if(prev && p.s !== prev) before.add(p.k); prev = p.s; });
+  }else if(rule === 'even'){
+    /* đếm số trang đang bật của từng file (theo cụm liên tiếp trong phạm vi) */
+    var runs = [], cur = null;
+    seq.forEach(function(p){ if(!p.on) return; if(cur && cur.s === p.s){ cur.n++; cur.last = p; } else { cur = { s:p.s, n:1, last:p }; runs.push(cur); } });
+    runs.forEach(function(ru){ if(ru.n % 2 === 1) after.add(ru.last.k); });
+  }
+  var total = after.size + before.size;
+  if(!total){ say('Không có chỗ nào cần chèn theo quy tắc này.', 'bad'); return; }
+  var bs = await vsrc('blank');
+  mEdit('Chèn ' + total + ' trang trắng theo quy tắc', function(){
+    M.srcs.push(bs);
+    var out = [];
+    M.pages.forEach(function(p){
+      if(before.has(p.k)) out.push({ k: ++kseq, s:bs, n:1, on:true, g: ++kseq, r:0 });
+      out.push(p);
+      if(after.has(p.k)) out.push({ k: ++kseq, s:bs, n:1, on:true, g: ++kseq, r:0 });
+    });
+    M.pages = out;
+  });
+  say('Đã chèn ' + total + ' trang trắng' + (rule === 'every' ? ' (sau mỗi ' + N + ' trang)' : rule === 'before' ? ' (trước mỗi ' + N + ' trang)' : rule === 'file' ? ' giữa các file' : ' để mỗi file có số trang chẵn') + '. Ctrl+Z để hoàn tác.', 'ok');
+}
+/* xoay theo quy tắc */
+var ROTR = { ang:180, rule:'odd', n:2, from:2, pat:'0,180', list:'', perFile:false };
+function rotMenu(anchor){
+  if(!M.pages.length){ say('Chưa có trang nào.', 'bad'); return; }
+  var m = ruleMenu(anchor, 'Xoay theo quy tắc'); if(!m) return;
+  var getScope = ruleScopeRow(m, mPicked());
+  var ra = document.createElement('div'); ra.className = 'rrow';
+  ra.innerHTML = '<span class="uvh" style="margin:0">Góc:</span><span class="seg" id="rtAng">' +
+    [[180, '180° lật ngược'], [90, '90° phải'], [270, '90° trái']].map(function(a){ return '<button type="button" data-a="' + a[0] + '"' + (ROTR.ang === a[0] ? ' class="on"' : '') + '>' + a[1] + '</button>'; }).join('') + '</span>';
+  Array.prototype.forEach.call(ra.querySelectorAll('[data-a]'), function(b){
+    b.addEventListener('click', function(){ ROTR.ang = +b.dataset.a; Array.prototype.forEach.call(ra.querySelectorAll('[data-a]'), function(x){ x.classList.toggle('on', x === b); }); });
+  });
+  var rr = document.createElement('div');
+  rr.innerHTML =
+    '<div class="rrow"><label><input type="radio" name="rtRule" value="odd"> Trang lẻ (1, 3, 5…)</label><label style="margin-left:10px"><input type="radio" name="rtRule" value="even"> Trang chẵn (2, 4, 6…)</label></div>' +
+    '<div class="rrow"><label><input type="radio" name="rtRule" value="every"> Mỗi</label><input type="number" id="rtN" min="1" max="999"> trang, bắt đầu từ trang <input type="number" id="rtFrom" min="1" max="9999"></div>' +
+    '<div class="rrow"><label><input type="radio" name="rtRule" value="pat"> Theo mẫu lặp</label><input type="text" id="rtPat" placeholder="vd 0,0,180,180" title="Góc xoay thêm cho từng trang trong một chu kỳ, lặp lại tới hết. 0 = giữ nguyên. Ví dụ: 0,180 = lật trang chẵn; 0,0,180,180 = cứ 2 trang thường rồi 2 trang lật."></div>' +
+    '<div class="rrow"><label><input type="radio" name="rtRule" value="list"> Danh sách trang</label><input type="text" id="rtList" placeholder="vd 2,4,7-9" title="Số thứ tự trang trong phạm vi áp dụng"></div>' +
+    '<div class="rrow"><label><input type="checkbox" id="rtPerFile"> Đếm lại từ trang 1 ở mỗi file</label></div>';
+  m.appendChild(ra); m.appendChild(rr);
+  m.querySelector('[name=rtRule][value=' + ROTR.rule + ']').checked = true;
+  m.querySelector('#rtN').value = ROTR.n; m.querySelector('#rtFrom').value = ROTR.from; m.querySelector('#rtPat').value = ROTR.pat; m.querySelector('#rtList').value = ROTR.list; m.querySelector('#rtPerFile').checked = ROTR.perFile;
+  [['#rtN', 'every'], ['#rtFrom', 'every'], ['#rtPat', 'pat'], ['#rtList', 'list']].forEach(function(a){
+    m.querySelector(a[0]).addEventListener('focus', function(){ m.querySelector('[name=rtRule][value=' + a[1] + ']').checked = true; });
+  });
+  var hint = document.createElement('p'); hint.className = 'uvhint';
+  hint.textContent = 'Góc được cộng thêm vào góc hiện có của trang (trang đã xoay 90° mà lật 180° thành 270°). Ctrl+Z để hoàn tác.';
+  var row = document.createElement('div'); row.className = 'uvrow';
+  var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'zb on'; ok.textContent = 'Xoay';
+  ok.addEventListener('click', function(){
+    ROTR.rule = m.querySelector('[name=rtRule]:checked').value;
+    ROTR.n = Math.max(1, parseInt(m.querySelector('#rtN').value, 10) || 1);
+    ROTR.from = Math.max(1, parseInt(m.querySelector('#rtFrom').value, 10) || 1);
+    ROTR.pat = m.querySelector('#rtPat').value.trim(); ROTR.list = m.querySelector('#rtList').value.trim(); ROTR.perFile = m.querySelector('#rtPerFile').checked;
+    var n = rotByRule(getScope(), ROTR);
+    if(n > 0) m.remove();
+  });
+  row.appendChild(ok); m.appendChild(hint); m.appendChild(row);
+  rulePlace(m);
+}
+function parsePageList(txt, max){
+  var set = new Set();
+  String(txt || '').split(/[,;\s]+/).forEach(function(t){
+    if(!t) return;
+    var mm = t.match(/^(\d+)\s*-\s*(\d+)$/);
+    if(mm){ var a = +mm[1], b = +mm[2]; if(a > b){ var x = a; a = b; b = x; } for(var i = a; i <= b && i <= max; i++) set.add(i); }
+    else if(/^\d+$/.test(t)) set.add(+t);
+  });
+  return set;
+}
+function rotByRule(scope, R){
+  var pat = null;
+  if(R.rule === 'pat'){
+    pat = R.pat.split(/[,;\s]+/).filter(Boolean).map(function(t){ return ((parseInt(t, 10) || 0) % 360 + 360) % 360; });
+    if(!pat.length){ say('Nhập mẫu lặp, ví dụ 0,180 (lật trang chẵn).', 'bad'); return 0; }
+  }
+  var list = R.rule === 'list' ? parsePageList(R.list, 99999) : null;
+  if(list && !list.size){ say('Nhập danh sách trang, ví dụ 2,4,7-9.', 'bad'); return 0; }
+  /* đánh số thứ tự trong phạm vi (bỏ qua trang trắng / tờ ngăn), có thể đếm lại ở mỗi file */
+  var hits = [], idx = 0, prevS = null;
+  scope.forEach(function(p){
+    if(p.s.kind) return;
+    if(R.perFile && p.s !== prevS) idx = 0;
+    prevS = p.s; idx++;
+    var ang = 0;
+    if(R.rule === 'odd') ang = idx % 2 === 1 ? R.ang : 0;
+    else if(R.rule === 'even') ang = idx % 2 === 0 ? R.ang : 0;
+    else if(R.rule === 'every') ang = (idx >= R.from && (idx - R.from) % R.n === 0) ? R.ang : 0;
+    else if(R.rule === 'pat') ang = pat[(idx - 1) % pat.length];
+    else if(R.rule === 'list') ang = list.has(idx) ? R.ang : 0;
+    if(ang) hits.push({ p:p, a:ang });
+  });
+  if(!hits.length){ say('Không có trang nào khớp quy tắc này.', 'bad'); return 0; }
+  mEdit('Xoay ' + hits.length + ' trang theo quy tắc', function(){
+    hits.forEach(function(h){ h.p.r = (((h.p.r || 0) + h.a) % 360 + 360) % 360; h.p.chk = false; });
+  });
+  var what = R.rule === 'odd' ? 'trang lẻ' : R.rule === 'even' ? 'trang chẵn' : R.rule === 'every' ? ('mỗi ' + R.n + ' trang từ trang ' + R.from) : R.rule === 'pat' ? ('theo mẫu ' + R.pat) : 'theo danh sách';
+  say('Đã xoay ' + hits.length + ' trang (' + what + (R.perFile ? ', đếm lại ở mỗi file' : '') + '). Ctrl+Z để hoàn tác.', 'ok');
+  return hits.length;
+}
+$('mBlankMore').addEventListener('click', function(e){ e.stopPropagation(); if(!busy) blankMenu($('mBlankMore')); });
+$('mRotMore').addEventListener('click', function(e){ e.stopPropagation(); if(!busy) rotMenu($('mRotMore')); });
 $('mDropBlank').addEventListener('click', mDropBlank);
 $('mSend').addEventListener('click', function(){ sendMenu($('mSend'), mResultFile, { tab:'merge', id:'ALL' }); });
 $('mPickMode').addEventListener('click', function(){
@@ -12950,7 +13146,7 @@ $('mPickMode').addEventListener('click', function(){
   say(M.pickMode ? 'Đang ở chế độ chọn nhiều: bấm vào trang để chọn / bỏ chọn. Bấm "Chọn nhiều" lần nữa để quay về xem trang.' : '', 'ok');
 });
 Array.prototype.forEach.call(document.querySelectorAll('#mPickBar [data-pk]'), function(b){
-  b.addEventListener('click', function(){ if(!busy) mPickAct(b.dataset.pk); });
+  b.addEventListener('click', function(e){ if(/menu$/.test(b.dataset.pk)) e.stopPropagation(); if(!busy) mPickAct(b.dataset.pk); });
 });
 $('cvTitle').addEventListener('input', coverPreview);
 $('cvSub').addEventListener('input', coverPreview);
@@ -13671,7 +13867,7 @@ $('themeBtn').addEventListener('click', function(){
 show('merge');
 mRestore0();
 /* móc gỡ lỗi (chỉ dùng khi kiểm thử tự động) */
-window.__pdfx = { ucScanPage:ucScanPage, loadPdf:loadPdf, xExport:xExport, fillThumb:fillThumb, mSid:mSid, RCONC:RCONC, M:function(){ return M; }, mThumbsRun:mThumbsRun, renderPages:renderPages, pdfjsOpen:pdfjsOpen, readBytes:readBytes, objs:function(){ return pageObjs(); }, X:function(){ return X; }, measure:measureObj, sel:function(id){ X.sel = id; X.hdl = null; xPaint(); xProps(); } };
+window.__pdfx = { ucScanPage:ucScanPage, loadPdf:loadPdf, xExport:xExport, fillThumb:fillThumb, mSid:mSid, RCONC:RCONC, M:function(){ return M; }, mPaintPicks:mPaintPicks, mThumbsRun:mThumbsRun, renderPages:renderPages, pdfjsOpen:pdfjsOpen, readBytes:readBytes, objs:function(){ return pageObjs(); }, X:function(){ return X; }, measure:measureObj, sel:function(id){ X.sel = id; X.hdl = null; xPaint(); xProps(); } };
 })();
 </script>
 </body>
