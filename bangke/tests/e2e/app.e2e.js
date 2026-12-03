@@ -1379,10 +1379,10 @@ test('bảng kê + UNC Excel + hóa đơn XML: đọc đúng loại, bắt UNC �
   const fb = join(d, 'BANG_KE_DE_NGHI.xlsx'), fu = join(d, 'Uy_nhiem_chi.xlsx'), fx = join(d, 'HD_1234.xml');
   await writeFile(fb, toXlsx({ '03.12': [['BẢNG KÊ ĐỀ NGHỊ GIẢI NGÂN VIB'], ['', '', '', '', '', '', '03/12/2026', ''], ['STT', 'MÃ NCC', 'TÊN NCC', 'Số Hóa đơn', 'Số tiền', 'Ngày Hóa đơn', 'Ngày Đề nghị', 'mặt hàng'],
     ['', '9000001', 'Công Ty Cổ Phần Thép Mẫu Bắc', '1C26TMB.1234', 5555403330, '29/10/2026', '03/12/2026', 'Thép'], ['TỔNG CỘNG', '', '', '', 5555403330, 0, '', ''], ['', '', '', 'ghi chú nội bộ', '', '', '', ''], ['', '', '', '', '', 6480000, '', '']] }));
-  const unc = (ben, tien, chu) => [['ỦY NHIỆM CHI (PAYMENT ORDER)'], ['THÔNG TIN TÀI KHOẢN GHI NỢ (DEBIT ACCOUNT INFORMATION)', '', '', 'THÔNG TIN CHUYỂN TIỀN (TRANSFER INFORMATION)'],
+  const unc = (ben, tien, chu, ngay = '03/12/2026') => [['', '', '', 'Ngày lập (Document date)', ngay], ['ỦY NHIỆM CHI (PAYMENT ORDER)'], ['THÔNG TIN TÀI KHOẢN GHI NỢ (DEBIT ACCOUNT INFORMATION)', '', '', 'THÔNG TIN CHUYỂN TIỀN (TRANSFER INFORMATION)'],
     ['Tên bên trả tiền (Payer Name)', 'CÔNG TY CỔ PHẦN THÉP MẪU NAM', '', 'Số tiền bằng số (Amount in figures)', tien], ['Số tài khoản (Account Number)', '880000111', '', 'Số tiền bằng chữ (Amount in words)', chu],
     ['THÔNG TIN TÀI KHOẢN GHI CÓ (CREDIT ACCOUNT INFORMATION)', '', '', 'Nội dung chuyển tiền (Details of payment)'], ['Tên bên thụ hưởng (Ben Name)', ben, '', 'THEP MAU NAM TT TIEN HANG HD 1C26TMB.00001234'], ['Số tài khoản (Account Number)', '1140000999']];
-  await writeFile(fu, toXlsx({ 'MB-01': unc('CÔNG TY CỔ PHẦN THÉP MẪU BẮC', 5556403330, 'Năm tỷ năm trăm năm mươi sáu triệu bốn trăm lẻ ba ngàn ba trăm ba mươi ba đồng'), 'UNC - USD': unc('', '', '') }));
+  await writeFile(fu, toXlsx({ 'MB-01': unc('CÔNG TY CỔ PHẦN THÉP MẪU BẮC', 5556403330, 'Năm tỷ năm trăm năm mươi sáu triệu bốn trăm lẻ ba ngàn ba trăm ba mươi ba đồng'), 'UNC - USD': unc('', '', ''), 'UNC cu': unc('CÔNG TY CỔ PHẦN THÉP MẪU BẮC', 7401983080, 'Bảy tỷ bốn trăm linh một triệu chín trăm tám mươi ba nghìn không trăm tám mươi đồng', '12/11/2026') }));
   await writeFile(fx, '<?xml version="1.0" encoding="UTF-8"?><HDon><DLHDon><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>C26TMB</KHHDon><SHDon>00001234</SHDon><NLap>2026-10-29</NLap></TTChung><NDHDon><NBan><Ten>Công Ty Cổ Phần Thép Mẫu Bắc</Ten></NBan><TToan><TgTTTBSo>5556403330</TgTTTBSo></TToan></NDHDon></DLHDon></HDon>');
   const { ctx, page } = await newPage();
   await page.goto(base + 'index.html');
@@ -1395,6 +1395,7 @@ test('bảng kê + UNC Excel + hóa đơn XML: đọc đúng loại, bắt UNC �
   let s = await st();
   assert.deepEqual(s.lines, [['Công Ty Cổ Phần Thép Mẫu Bắc', '1C26TMB.1234', null, 5555403330, '']], 'bảng kê: 1 dòng, số tiền đề nghị giải ngân');
   assert.ok(s.docs.some((x) => x[0] === 'unc' && x[1] === '5556403330') && !s.docs.some((x) => x[0] === 'hoa_don' && x[1] === '5555403330'), JSON.stringify(s.docs));
+  assert.equal(s.docs.filter((x) => x[0] === 'unc').length, 1, 'sheet UNC trống và UNC cũ (ngày khác) trong cùng file không tính');
   const mid = page.locator('.hscol.mid');
   await mid.locator('.rccat', { hasText: 'UNC / số tiền bằng chữ' }).waitFor();
   await page.locator('.rccat', { hasText: 'UNC / số tiền bằng chữ' }).click();
@@ -1414,5 +1415,23 @@ test('bảng kê + UNC Excel + hóa đơn XML: đọc đúng loại, bắt UNC �
   s = await st();
   assert.equal(s.lines[0][4], '', 'số HĐMB không còn là số hóa đơn');
   assert.ok(s.docs.some((x) => x[0] === 'unc') && s.docs.filter((x) => x[0] === 'bang_ke').length === 1 && !s.docs.some((x) => x[0] === 'hoa_don' && x[1] === '5555403330'), JSON.stringify(s.docs));
+  // sửa bảng kê ngay trên lưới như Excel → lưu vào file gốc → hồ sơ đọc lại → tải file gửi KH (giữ định dạng)
+  await page.locator('.hsrow').first().click().catch(() => {});
+  await page.locator('details.dgrp', { hasText: 'Tất cả file' }).evaluate((e) => { e.open = true; });
+  await page.locator('.fline', { hasText: 'BANG_KE_DE_NGHI' }).locator('[data-fprev]').click();
+  const xg = page.locator('table.xlg').first(); await xg.waitFor();
+  const e4 = xg.locator('td[data-a="E4"]');
+  assert.equal((await e4.innerText()).trim(), '5,555,403,330', 'số tiền hiện như Excel');
+  assert.match(await e4.getAttribute('class'), /xlwarn/, 'ô số tiền khác UNC được tô');
+  if (SHOTS) await shot(page, '12-sua-nhu-excel');
+  await e4.click(); await page.keyboard.press('Control+A'); await page.keyboard.type('5556403330'); await page.keyboard.press('Enter');
+  await page.locator('#xlSave', { hasText: 'Lưu 1 ô' }).click();
+  await page.waitForFunction(() => { const B = window.BKAPP, h = B.S.store.hosoOf(B.S.cid)[0]; return h.lines.length === 1 && h.lines[0].tien_gn === 5556403330; });
+  await page.locator('table.xlg td[data-a="E4"]', { hasText: '5,556,403,330' }).waitFor();
+  const [dx] = await Promise.all([page.waitForEvent('download'), page.click('#xlDown')]);
+  assert.match(dx.suggestedFilename(), /_da_sua\.xlsx$/);
+  { const z = await JSZip.loadAsync(await readFile(await dx.path())), names = Object.keys(z.files), shx = await z.file(names.find((n) => /xl\/worksheets\/sheet1\.xml$/.test(n))).async('string');
+    assert.match(shx, /<c r="E4"[^>]*><v>5556403330<\/v><\/c>/); assert.match(await z.file('xl/workbook.xml').async('string'), /fullCalcOnLoad="1"/);
+    const wb2 = XLSX.read(await readFile(await dx.path())); assert.equal(wb2.Sheets['03.12'].A1.v, 'BẢNG KÊ ĐỀ NGHỊ GIẢI NGÂN VIB'); assert.equal(wb2.Sheets['03.12'].D4.v, '1C26TMB.1234', 'ô khác giữ nguyên'); }
   await ctx.close();
 });
