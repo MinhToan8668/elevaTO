@@ -114,7 +114,7 @@ test('việc hôm nay: mỗi việc gắn một công ty; lỗi hồ sơ, hồ s
   const s = t.map((x) => `${x.sev}|${x.cname}|${x.text}`).join('\n');
   assert.match(s, /3\|An Bình\|Hồ sơ GN 26\/11: Số tài khoản không khớp/);
   assert.match(s, /2\|Minh Long\|Hồ sơ GN 21\/11: Soạn KUNN & PDGN — chờ 3 ngày/);
-  assert.match(s, /3\|Hòa Phát Thử\|KUNN 3\(12\)\.26 quá hạn hồ sơ gốc 20 ngày/);
+  assert.match(s, /3\|Hòa Phát Thử\|KUNN 3\(12\)\.26 trễ nộp hồ sơ gốc 20 ngày/);
   assert.match(s, /1\|Minh Long\|KUNN 7\(3\)\.26 đáo hạn 02\/12\/2026/);
   assert.equal(t[0].sev, 3);
 });
@@ -289,9 +289,9 @@ test('soát toàn diện: nhắc bổ sung hạn dd/mm/yyyy (kể cả hồ sơ 
   const t = HSC.tasks([row], '2026-11-28');
   const s = t.map((x) => `${x.sev}|${x.key}|${x.text}|${x.when}`).join('\n');
   assert.match(s, /2\|bs:h1:Hóa đơn GTGT\|Bổ sung Hóa đơn GTGT — KUNN 5\(1\)\.26\|hạn 30\/11\/2026/, 'hạn dd/mm/yyyy vẫn nhắc, hồ sơ đã GN vẫn nhắc');
-  assert.match(s, /3\|bs:h1:Tờ khai\|Bổ sung Tờ khai — KUNN 5\(1\)\.26\|quá hạn 13 ngày/);
+  assert.match(s, /3\|bs:h1:Tờ khai\|Bổ sung Tờ khai — KUNN 5\(1\)\.26\|trễ nộp 13 ngày/);
   assert.doesNotMatch(s, /Đã xong/);
-  assert.doesNotMatch(s, /quá hạn hồ sơ gốc/, 'KUNN có danh sách bổ sung riêng / chưa giải ngân không nhắc theo từng hóa đơn');
+  assert.doesNotMatch(s, /trễ nộp hồ sơ gốc/, 'KUNN có danh sách bổ sung riêng / chưa giải ngân không nhắc theo từng hóa đơn');
   assert.doesNotMatch(s, /5\(0\)\.26 quá hạn trả nợ/, 'đáo hạn theo danh sách due (đã gia hạn), không theo sổ Excel thô');
   assert.match(s, /3\|qh:9\(9\|KUNN 9\(9\)\.26 quá hạn trả nợ 3 ngày\|quá hạn/);
   const t2 = HSC.tasks([row], '2026-11-29');
