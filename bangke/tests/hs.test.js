@@ -69,9 +69,12 @@ test('mốc hồ sơ: mốc tự động chỉ tick khi việc đã làm thật;
   let m = HSC.milestones(base, 0);
   assert.deepEqual(m.map((x) => x.k), ['nhan', 'kiem_tra', 'so_kunn', 'soan', 'giai_ngan'], 'chỉ các bước tool làm / theo dõi được');
   assert.deepEqual(m.map((x) => x.st), ['done', 'done', 'cur', 'todo', 'todo']);
-  assert.equal(m.find((x) => x.k === 'giai_ngan').can, true, 'bấm Đã giải ngân lúc nào cũng được');
+  assert.equal(m.find((x) => x.k === 'giai_ngan').can, false, 'chưa có số KUNN / chưa soạn → chưa bấm được Đã giải ngân');
+  assert.equal(HSC.milestones({ ...base, so_kunn: '1(2).26', ms: { soan: 'skip' } }, 0).find((x) => x.k === 'giai_ngan').can, true, 'mốc trước bỏ qua → bấm được');
+  assert.equal(HSC.milestones({ ...base, so_kunn: '1(2).26', ms: { soan: '2026-11-20' } }, 1).find((x) => x.k === 'giai_ngan').can, false, 'còn lỗi kiểm tra → chưa bấm được');
   m = HSC.milestones({ ...base, so_kunn: '1(2).26', ms: { soan: '2026-11-20' } }, 0);
   assert.deepEqual(m.map((x) => x.st), ['done', 'done', 'done', 'done', 'cur']);
+  assert.equal(m.find((x) => x.k === 'giai_ngan').can, true, 'các mốc trước xong → bấm Đã giải ngân được');
   assert.equal(HSC.stageOf({ ...base, so_kunn: '1', ms: { soan: '2026-11-20', giai_ngan: '2026-11-21' } }, 0).k, 'xong');
   assert.equal(HSC.stageOf(base, 1).k, 'kiem_tra', 'còn lỗi → đang ở bước kiểm tra');
   // chứng từ bổ sung: thiếu số ngày → cần xem; chưa chọn → nhắc nhẹ
@@ -114,7 +117,7 @@ test('việc hôm nay: mỗi việc gắn một công ty; lỗi hồ sơ, hồ s
   const s = t.map((x) => `${x.sev}|${x.cname}|${x.text}`).join('\n');
   assert.match(s, /3\|An Bình\|Hồ sơ GN 26\/11: Số tài khoản không khớp/);
   assert.match(s, /2\|Minh Long\|Hồ sơ GN 21\/11: Soạn KUNN & PDGN — chờ 3 ngày/);
-  assert.match(s, /3\|Hòa Phát Thử\|KUNN 3\(12\)\.26 trễ nộp hồ sơ gốc 20 ngày/);
+  assert.match(s, /3\|Hòa Phát Thử\|KUNN 3\(12\)\.26 trễ nộp hồ sơ gốc 18 ngày/);   // hạn 31/10/2026 là T7 → hạn nộp 02/11
   assert.match(s, /1\|Minh Long\|KUNN 7\(3\)\.26 đáo hạn 02\/12\/2026/);
   assert.equal(t[0].sev, 3);
 });
@@ -293,7 +296,7 @@ test('soát toàn diện: nhắc bổ sung hạn dd/mm/yyyy (kể cả hồ sơ 
   assert.doesNotMatch(s, /Đã xong/);
   assert.doesNotMatch(s, /trễ nộp hồ sơ gốc/, 'KUNN có danh sách bổ sung riêng / chưa giải ngân không nhắc theo từng hóa đơn');
   assert.doesNotMatch(s, /5\(0\)\.26 quá hạn trả nợ/, 'đáo hạn theo danh sách due (đã gia hạn), không theo sổ Excel thô');
-  assert.match(s, /3\|qh:9\(9\|KUNN 9\(9\)\.26 quá hạn trả nợ 3 ngày\|quá hạn/);
+  assert.match(s, /3\|qh:9\(9:2026-11-25\|KUNN 9\(9\)\.26 quá hạn trả nợ 3 ngày\|quá hạn/);
   const t2 = HSC.tasks([row], '2026-11-29');
   assert.deepEqual(t.map((x) => x.key).sort(), t2.map((x) => x.key).sort(), 'khóa không đổi theo ngày → ẩn một lần là xong');
 });
@@ -768,4 +771,130 @@ test('UNC — đọc số tiền bằng chữ chắc chắn (≥ nghìn tỷ, �
   const cs = HSC.checks({ lines, docs: [U('a', 'excel', 600, 'CÔNG TY TNHH THÉP MẪU'), U('b', '', 600, 'Cty TNHH Thép Mẫu'), U('c', 'excel', 400, 'Thép Mẫu')], ngay_gn: '2026-11-26' }, { kh: KH });
   assert.deepEqual(cs.filter((x) => /^unc_(?!ok)/.test(x.key)).map((x) => x.title), [], 'UNC 600 (đọc 2 lần) + 400 = bảng kê 1.000');
   assert.ok(cs.some((x) => /^unc_ok_/.test(x.key)));
+});
+
+test('đáo hạn rơi vào cuối tuần / lễ: trả ngày làm việc kế tiếp vẫn đúng hạn (quy tắc chung DOCX.dueEff / dueLeft / lateBy)', () => {
+  const hol = DOCX.parseHolidays(DOCX.HOL_DEF);
+  // 31/10/2026 là T7 → hạn trả thực tế T2 02/11
+  assert.equal(DOCX.dueEff('2026-10-31', hol), '2026-11-02');
+  assert.equal(DOCX.dueEff('2026-10-30', hol), '2026-10-30');
+  assert.deepEqual(['2026-10-29', '2026-11-01', '2026-11-02', '2026-11-03'].map((d) => DOCX.dueLeft('2026-10-31', d, hol)), [2, 1, 0, -1]);
+  assert.deepEqual(['2026-10-31', '2026-11-02', '2026-11-04'].map((d) => DOCX.lateBy('2026-10-31', d, hol)), [0, 0, 2]);
+  // 01/09/2026 nghỉ lễ (01–02/09) → trả 03/09 đúng hạn
+  assert.equal(DOCX.dueEff('2026-09-01', hol), '2026-09-03');
+  assert.equal(DOCX.lateBy('2026-09-01', '2026-09-03', hol), 0);
+  // ghi chú thu nợ: trả T2 cho đáo hạn T7 → đúng hạn, không trễ
+  const k = HSC.applyThuNote({ so: '1000001(1).26', ngay_gn: '2026-08-03', dao_han: '2026-10-31', goc: 1e9, con_lai: 1e9, note: 'thu 02/11/2026' }, '2026-11-20', undefined, hol);
+  assert.deepEqual([k.thu_note.pays[0].tg, k.con_lai], ['dung', 0]);
+  const k2 = HSC.applyThuNote({ so: '1000001(2).26', ngay_gn: '2026-08-03', dao_han: '2026-10-31', goc: 1e9, con_lai: 1e9, note: 'thu 04/11/2026' }, '2026-11-20', undefined, hol);
+  assert.deepEqual([k2.thu_note.pays[0].tg, k2.thu_note.pays[0].n], ['tre', 2]);
+  // việc hôm nay: CN 01/11 chưa là quá hạn
+  const t = HSC.tasks([{ c: { id: 'a', name: 'An Bình' }, due: [{ so: '1000001(3).26', dao_han: '2026-10-31', con_lai: 1e9 }] }], '2026-11-01', hol);
+  assert.ok(!t.some((x) => /quá hạn/.test(x.text)), 'đáo hạn T7, hôm nay CN → chưa quá hạn');
+  assert.match(t[0].text, /đáo hạn 31\/10\/2026 \(ngày nghỉ → trả 02\/11\/2026\)/);
+  const t2 = HSC.tasks([{ c: { id: 'a', name: 'An Bình' }, due: [{ so: '1000001(3).26', dao_han: '2026-10-31', con_lai: 1e9 }] }], '2026-11-03', hol);
+  assert.match(t2[0].text, /quá hạn trả nợ 1 ngày/);
+});
+
+test('ngày nghỉ lễ: năm 2 số, nối bằng gạch ngang dài, báo dòng không đọc được', () => {
+  const bad = [];
+  const m = DOCX.parseHolidays('02/09/26 Quốc khánh\n30/4/2027–1/5/2027 Lễ\n31-12 sai\nghi chú', bad);
+  assert.equal(m['2026-09-02'], 'Quốc khánh');
+  assert.deepEqual([m['2027-04-30'], m['2027-05-01']], ['Lễ', 'Lễ']);
+  assert.deepEqual(bad, ['31-12 sai', 'ghi chú']);
+  assert.equal(DOCX.parseHolidays('14/02/2026 → 22/02/2026 Tết')['2026-02-20'], 'Tết');
+});
+
+test('sổ Excel: lãi suất dạng chữ “8,5%”, ghi chú gia hạn, “Thu 1 phần” không số tiền, Gốc còn lại = 0 chưa ghi Đã thu', () => {
+  const cfg = { hr: 0, cols: { so: 0, ls: 1, goc: 2, con_lai: 3, dao_han: 4, note: 5 } };
+  const g = [['Số KUNN', 'Lãi suất', 'Gốc', 'Còn lại', 'Đáo hạn', 'Ghi chú'],
+    ['1000001(1).26', '8,5%', 1e9, 1e9, '30/12/2026', 'gia hạn đến 15/02/2027'],
+    ['1000001(2).26', '8.25 %/năm', 1e9, 1e9, '30/12/2026', 'Thu 1 phần'],
+    ['1000001(3).26', 0.081, 1e9, 1e9, '30/12/2026', 'Đã trả nợ'],
+    ['1000001(4).26', 'thả nổi', 1e9, 1e9, '30/12/2026', '']];
+  const L = HSC.readLedgerSheet(g, cfg, {});
+  assert.deepEqual(L.kunns.map((k) => k.ls), [8.5, 8.25, 8.1, null]);
+  assert.equal(L.kunns[0].dao_han_gh, '2027-02-15', 'gia hạn trong ghi chú → đáo hạn mới');
+  assert.equal(L.kunns[0].thu_note.kind, 'gia_han');
+  assert.deepEqual([L.kunns[1].thu_note.kind, L.kunns[1].thu_note.unk, L.kunns[1].con_lai], ['mot_phan', true, 1e9]);
+  assert.deepEqual([L.kunns[2].thu_note.kind, L.kunns[2].thu_note.unk, L.kunns[2].con_lai], ['thu', true, 1e9], '“Đã trả nợ” không ngày / số tiền → chưa trừ dư nợ, đánh dấu cần kiểm tra');
+  // sheet KHE_UOC: Gốc còn lại = 0 (số) mà chưa ghi Đã thu → vẫn còn nợ, báo dòng; LS không đọc được → báo dòng
+  const ku = [['STT', 'Số KUNN', 'Lãi suất', 'Gốc vay', 'Đã thu nợ', 'Gốc còn lại'],
+    ['', '1000001(1).26', '8,5%', 1e9, '', 0], ['', '1000001(2).26', 'thả nổi', 1e9, 1e9, 0]];
+  const R = HSC.readLedger({ KHE_UOC: ku });
+  assert.deepEqual(R.kunns.map((k) => [k.ls, k.con_lai]), [[8.5, 1e9], [null, 0]]);
+  assert.deepEqual([R.clZero, R.lsBad], [[2], [3]]);
+});
+
+test('tên khách hàng: khóa so bỏ dấu, bỏ loại hình doanh nghiệp', () => {
+  assert.equal(DOCX.custKey('CÔNG TY CỔ PHẦN MẪU A'), DOCX.custKey('CTCP Mẫu A'));
+  assert.equal(DOCX.custKey('Công ty TNHH MTV Thử Nghiệm'), DOCX.custKey('CÔNG TY TRÁCH NHIỆM HỮU HẠN MỘT THÀNH VIÊN THỬ NGHIỆM'));
+  assert.notEqual(DOCX.custKey('CTCP Mẫu A'), DOCX.custKey('CTCP Mẫu B'));
+  assert.notEqual(DOCX.custKey('Công ty TNHH Mẫu A'), DOCX.custKey('Công ty CP Mẫu A'), 'khác loại hình = pháp nhân khác, không gộp');
+});
+
+test('gói: KUNN giải ngân ngoài thời gian hiệu lực của gói', () => {
+  const g = { ma: 'G1', tu_ngay: '2026-01-01', den_ngay: '2026-06-30' };
+  assert.equal(HSC.goiNgoai(g, '2026-03-15'), false);
+  assert.equal(HSC.goiNgoai(g, '2026-06-30'), false, 'đúng ngày hết hiệu lực vẫn trong gói');
+  assert.equal(HSC.goiNgoai(g, '2026-07-01'), true, 'GN sau ngày hết hiệu lực');
+  assert.equal(HSC.goiNgoai(g, '2025-12-31'), true, 'GN trước ngày bắt đầu');
+  assert.equal(HSC.goiNgoai({ ma: 'G2' }, '2026-07-01'), false, 'gói không ghi thời hạn');
+  assert.equal(HSC.goiNgoai(g, ''), false, 'chưa có ngày GN');
+});
+
+test('gia hạn: bỏ ghi chú gia hạn ghi sau khi KH đã trả hết → giữ đáo hạn cũ (lịch sử trả trễ)', () => {
+  const at = (iso) => new Date(iso + 'T10:00:00').getTime();
+  const ns = [{ type: 'gia_han', ngay: '30/04/2026', at: at('2026-03-20') }, { type: 'ghi_chu', text: 'x', at: at('2026-04-01') }, { type: 'gia_han', ngay: '31/05/2026', at: at('2026-05-10') }];
+  assert.equal(HSC.ghPick(ns).ngay, '31/05/2026', 'chưa trả: lấy gia hạn mới nhất');
+  assert.equal(HSC.ghPick(ns, { closedAt: at('2026-05-01') }).ngay, '30/04/2026', 'gia hạn ghi sau khi đánh dấu tất toán: bỏ');
+  assert.equal(HSC.ghPick(ns, { paidISO: '2026-05-02' }).ngay, '30/04/2026', 'gia hạn ghi sau ngày thu của file Excel: bỏ');
+  assert.equal(HSC.ghPick(ns, { paidISO: '2026-03-01' }), null, 'mọi gia hạn đều ghi sau khi trả');
+  assert.equal(HSC.ghPick([]), null);
+});
+
+test('nhắc hạn mức công ty: dư nợ ≥ 90% / vượt hạn mức; khóa ẩn tách trễ nộp / sắp hết hạn bản gốc, đáo hạn theo ngày', () => {
+  const c = { id: 'c', name: 'Công ty Thử' };
+  const s = (o) => HSC.creditAlerts(c, [], '2026-12-04', o).map((x) => `${x.sev}|${x.text}`).join('\n');
+  assert.match(s({ duNo: 12e9, hm: 10e9 }), /3\|Dư nợ 12[.,]000 tr vượt hạn mức 10[.,]000 tr — vượt 2[.,]000 tr/);
+  assert.match(s({ duNo: 9.5e9, hm: 10e9 }), /2\|Dư nợ 9[.,]500 tr đã dùng ≥ 90% hạn mức/);
+  assert.equal(s({ duNo: 5e9, hm: 10e9 }), '');
+  assert.equal(s({ duNo: 12e9 }), '', 'chưa có hạn mức → không nhắc');
+  const k1 = HSC.creditAlerts(c, [], '2026-12-04', { duNo: 12e9, hm: 10e9 })[0].key, k2 = HSC.creditAlerts(c, [], '2026-12-04', { duNo: 13e9, hm: 10e9 })[0].key;
+  assert.equal(k1, k2, 'khóa ổn định khi số tiền đổi');
+  assert.notEqual(k1, HSC.creditAlerts(c, [], '2026-12-04', { duNo: 9.5e9, hm: 10e9 })[0].key, 'ẩn cảnh báo 90% không ẩn luôn cảnh báo vượt');
+  // qua HSC.tasks
+  const t = HSC.tasks([{ c, duNo: 12e9, hm: 10e9, due: [{ so: '7(1).26', dao_han: '2026-12-01', con_lai: 1e9 }] }], '2026-12-04');
+  assert.ok(t.some((x) => /vượt hạn mức/.test(x.text) && x.sev === 3));
+  const qh = t.find((x) => /quá hạn trả nợ/.test(x.text));
+  assert.match(qh.key, /^qh:.*:2026-12-01$/, 'khóa quá hạn gồm ngày đáo hạn → gia hạn rồi lại quá hạn thì hiện lại');
+  // hồ sơ gốc: sắp hết hạn và trễ nộp khác khóa
+  const kunn = { id: 'k', so_kunn: '7(2).26', ngay_gn: '2026-11-01', lines: [{ id: 1, goc: 'chua', tien_gn: 5 }] };
+  const sap = HSC.tasks([{ c, kunns: [kunn], hanNgay: 35 }], '2026-12-04').find((x) => /bản gốc|hồ sơ gốc/.test(x.text));
+  const tre = HSC.tasks([{ c, kunns: [kunn], hanNgay: 30 }], '2026-12-04').find((x) => /hồ sơ gốc/.test(x.text));
+  assert.ok(sap && tre, 'có cả nhắc sắp hết hạn và trễ nộp');
+  assert.equal(sap.sev, 2); assert.equal(tre.sev, 3);
+  assert.notEqual(sap.key, tre.key, 'ẩn “sắp hết hạn” không ẩn luôn “trễ nộp”');
+});
+
+test('UNC: NCC trên bảng kê không có UNC nào → cảnh báo; giải ngân vượt tiền hóa đơn ghi rõ số tiền, nhóm riêng', () => {
+  const lines = [L('l1', 'Công ty TNHH Mẫu Một', '11', '2026-11-01', 600, 600), L('l2', 'Công ty TNHH Mẫu Hai', '12', '2026-11-01', 300, 300), L('l3', 'Công ty TNHH Mẫu Ba', '13', '2026-11-01', 100, 100)];
+  const U = (id, tien, ben) => ({ id, fileId: 'f' + id, loai: 'unc', src: 'excel', f: { ben_ban: ben, tien: String(tien), tk_nhan: '9' + id } });
+  const cs = HSC.checks({ lines, docs: [U('a', 600, 'Công ty TNHH Mẫu Một'), U('b', 300, 'Công ty TNHH Mẫu Hai')], ngay_gn: '2026-11-26' }, { kh: KH });
+  const th = cs.filter((x) => /^unc_thieu_/.test(x.key));
+  assert.equal(th.length, 1); assert.equal(th[0].sev, 2); assert.match(th[0].title, /Chưa có UNC cho Công ty TNHH Mẫu Ba — bảng kê giải ngân 100 đ/); assert.deepEqual(th[0].refs, ['l3']);
+  assert.ok(!cs.some((x) => x.key === 'unc_tong'), 'đã báo theo NCC thì không báo thêm tổng');
+  // vượt: lần trước đã GN 700 / HĐ 1.000 → lần này GN 500 > còn 300
+  const old = [{ id: 'k0', so_kunn: '1(1).26', ngay_gn: '2026-10-01', lines: [L('o1', 'Công ty TNHH Mẫu Một', '21', '2026-09-01', 1000, 700)] }];
+  const cv = HSC.checks({ lines: [L('n1', 'Công ty TNHH Mẫu Một', '21', '2026-09-01', 1000, 500)], docs: [], ngay_gn: '2026-11-26' }, { kh: KH, kunns: old });
+  const v = cv.find((x) => /^vuot_/.test(x.key));
+  assert.ok(v, 'key vuot_ (không lẫn với trùng)'); assert.equal(v.sev, 3);
+  assert.match(v.detail, /Giải ngân 500 đ > còn được giải ngân 300 đ \(vượt 200 đ\); tiền hóa đơn 1,000 đ, đã giải ngân trước 700 đ/);
+  const ack = HSC.checks({ lines: [L('n1', 'Công ty TNHH Mẫu Một', '21', '2026-09-01', 1000, 500)], docs: [], ngay_gn: '2026-11-26', ack: { dup_n1: 'đã duyệt' } }, { kh: KH, kunns: old });
+  assert.equal(ack.find((x) => x.key === 'vuot_n1').sev, 1, 'lý do bỏ qua cũ (dup_) vẫn giữ');
+});
+
+test('chứng từ bổ sung chưa chọn → cần xem (sev 2)', () => {
+  const cs = HSC.checks({ lines: [L('l', 'A', '1', '2026-11-01', 1e6, 1e6)], docs: [], ngay_gn: '2026-11-20', bo_sung: [] }, { kh: {}, kunns: [] });
+  assert.equal(cs.find((c) => c.key === 'bs_chua').sev, 2);
 });

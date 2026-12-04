@@ -121,10 +121,18 @@ test('nghi trùng: cùng số HĐ cùng năm khác ngày', () => {
 test('hồ sơ gốc: quá hạn và tóm tắt khách hàng', () => {
   const k = { id: 'k', so_kunn: 'K', ngay_gn: '2026-01-01', lines: [{ id: 1, goc: 'da_nhan', tien_gn: 5 }, { id: 2, goc: 'thieu', thieu: 'BBGH', tien_gn: 5 }] };
   const s = BK.kunnSummary(k, { today: '2026-03-02', hanNgay: 30 });
-  assert.equal(s.han, '2026-01-31');
-  assert.equal(s.quaHan, 30);
+  assert.equal(s.han, '2026-02-02', '01/01 + 30 ngày = 31/01/2026 (T7) → hạn nộp là ngày làm việc kế tiếp');
+  assert.equal(s.quaHan, 28);
   assert.equal(s.goc, 'thieu');
   assert.equal(BK.kunnSummary({ ...k, han_bs: '2026-04-01' }, { today: '2026-03-02' }).quaHan, 0);
+  // KUNN từ hồ sơ giải ngân đã chọn chứng từ bổ sung (bsHs): theo danh sách chứng từ, không theo từng hóa đơn / hạn mặc định
+  const kh = { ...k, hsId: 'h', bsHs: true, bs: [{ ten: 'Thông báo tiền điện', han: '2026-02-10', xong: false }] };
+  const sh = BK.kunnSummary(kh, { today: '2026-03-02', hanNgay: 30 });
+  assert.deepEqual([sh.n, sh.nDa, sh.nL, sh.han, sh.quaHan, sh.done, sh.tong_gn, sh.bs], [1, 0, 2, '2026-02-10', 20, false, 10, true]);
+  assert.equal(BK.kunnSummary({ ...kh, bs: [] }, { today: '2026-03-02' }).done, true, 'không phải bổ sung → đủ');
+  assert.equal(BK.kunnSummary({ ...kh, bs: [{ ...kh.bs[0], xong: true }] }, { today: '2026-03-02' }).done, true);
+  assert.equal(BK.kunnSummary({ ...kh, bsHs: false, bs: null }, { today: '2026-03-02', hanNgay: 30 }).han, '2026-02-02', 'chưa chọn → theo từng hóa đơn');
+  assert.equal(BK.customerSummary([kh], { today: '2026-03-02' }).n_lines, 2, 'số dòng vẫn là dòng hóa đơn');
   const cs = BK.customerSummary([k], { today: '2026-03-02' });
   assert.equal(cs.n_pending, 1);
   assert.equal(cs.n_qua_han, 1);

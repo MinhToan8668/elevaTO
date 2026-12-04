@@ -407,3 +407,69 @@ test('ngày trả lãi đầu tiên: KUNN cũ ghi “đầu tiên 25/12/2026” 
   assert.deepEqual([f('04/12/2026', ''), f('24/12/2026', '25'), f('25/12/2026', '25'), f('26/12/2026', ''), f('19/01/2027', '10'), f('31/01/2027', '30')],
     ['25/12/2026', '25/12/2026', '25/01/2027', '25/01/2027', '10/02/2027', '28/02/2027']);
 });
+
+test('ngày trả lãi đầu tiên luôn sau ngày GN kể cả khi ngày trả lãi bị kẹp về cuối tháng', () => {
+  assert.equal(DOCX.nextPayDay('2026-11-30', 31), '2026-12-31', '30/11 + ngày 31 → không được là chính ngày GN');
+  assert.equal(DOCX.nextPayDay('2027-02-28', 30), '2027-03-30');
+  assert.equal(DOCX.nextPayDay('2026-01-31', 31), '2026-02-28');
+  assert.equal(DOCX.nextPayDay('2026-11-29', 31), '2026-11-30', 'chưa tới cuối tháng → cuối tháng GN');
+});
+
+test('TestKey: đổi số tiền / mã TTKD mà không tính được thì xóa key cũ, báo lý do; sửa tay thì giữ', () => {
+  const bang = { day: Object.fromEntries([...Array(31)].map((_, i) => [i + 1, i + 1])), mon: Object.fromEntries([...Array(12)].map((_, i) => [i + 1, 100])), cur: { VND: 7 }, dig: { N5: 1000, M0: 3 } };
+  const lists = { ct: [], tth: [] };
+  const ok = DOCX.calc({ ma_ttkd: '123', ngay_gn: '15/10/2026', so_tien: '5' }, lists, new Set(), { keys: bang });
+  assert.equal(ok.testkey, '123/1248'); assert.equal(ok._testkeyErr, '');
+  const bad = DOCX.calc({ ma_ttkd: '123', ngay_gn: '15/10/2026', so_tien: '7', testkey: '123/1248', testkey_so: '1248' }, lists, new Set(), { keys: bang });
+  assert.equal(bad.testkey, '', 'key cũ không được giữ lại');
+  assert.equal(bad.testkey_so, '');
+  assert.match(bad._testkeyErr, /Bảng key thiếu/);
+  assert.equal(DOCX.calc({ ngay_gn: '15/10/2026', so_tien: '5', testkey: 'x' }, lists, new Set(), { keys: bang })._testkeyErr, 'thiếu Mã TTKD');
+  const noKeys = DOCX.calc({ ma_ttkd: '123', ngay_gn: '15/10/2026', so_tien: '5', testkey: '9/9' }, lists);
+  assert.equal(noKeys.testkey, '', 'chưa nạp bảng key, chưa sửa tay → để trống');
+  assert.equal(noKeys._testkeyErr, '');
+  assert.equal(DOCX.calc({ ma_ttkd: '123', ngay_gn: '15/10/2026', so_tien: '7', testkey: '9/9' }, lists, new Set(['testkey']), { keys: bang }).testkey, undefined, 'đã gõ tay → giữ');
+});
+
+test('kiểm tra: tổng chuyển cho bên thụ hưởng ≠ số tiền GN, thời hạn tháng ≠ số ngày vay, gợi ý ngày làm việc khi đáo hạn ngày nghỉ', () => {
+  const lists = DOCX.prepLists(DOCX.linesToCt([{ ncc: 'A', so_hd: '1', ngay_hd: '2026-11-20', tien_hd: 1e9, tien_gn: 1e9 }]), [{ ten: 'Kho bạc', tk: '9', nh: 'X', tien: '50,000,000', _m: true }, { ten: 'Thuế', tk: '8', nh: 'Y', tien: '', _m: true }]);
+  const v = { ngay_gn: '26/11/2026', so_tien: '1,000,000,000' };
+  const msg = DOCX.checks(v, lists).map((x) => x.msg).join('\n');
+  assert.match(msg, /Tổng tiền chuyển cho bên thụ hưởng 1,050,000,000 đ ≠ số tiền giải ngân 1,000,000,000 đ/);
+  assert.match(msg, /“Thuế” chưa có số tiền/);
+  const one = DOCX.prepLists(DOCX.linesToCt([{ ncc: 'A', so_hd: '1', ngay_hd: '2026-11-20', tien_hd: 1e9, tien_gn: 1e9 }]), []);
+  assert.doesNotMatch(DOCX.checks(v, one).map((x) => x.msg).join('\n'), /Tổng tiền chuyển/);
+  const th = DOCX.checks({ ngay_gn: '26/11/2026', thoi_han_thang: '6', so_ngay_vay: '90' }, { ct: [], tth: [] });
+  assert.ok(th.some((x) => x.sev === 3 && x.key === 'thoi_han_thang' && /6 tháng không khớp số ngày vay 90/.test(x.msg)));
+  assert.ok(!DOCX.checks({ ngay_gn: '26/11/2026', thoi_han_thang: '3', so_ngay_vay: '90' }, { ct: [], tth: [] }).some((x) => x.key === 'thoi_han_thang'));
+  // quy ước tháng = 30 ngày: GN 01/07 + 6 tháng = 01/01 (184 ngày) vs 180 ngày → không báo lỗi
+  assert.ok(!DOCX.checks({ ngay_gn: '01/07/2026', thoi_han_thang: '6', so_ngay_vay: '180' }, { ct: [], tth: [] }).some((x) => x.key === 'thoi_han_thang'));
+  // GN 19/11/2026 + 81 ngày = 08/02/2027 (Tết) → gợi ý số ngày vay để đáo hạn ngày làm việc
+  const dh = DOCX.checks({ ngay_gn: '19/11/2026', ngay_dao_han: '08/02/2027' }, { ct: [], tth: [] }, [], { hol: DOCX.parseHolidays(DOCX.HOL_DEF) }).find((x) => x.key === 'ngay_dao_han');
+  assert.deepEqual(dh.fix, [{ snv: 76, d: '03/02/2027' }, { snv: 84, d: '11/02/2027' }]);
+});
+
+test('xóa hết bảng chứng từ → bỏ dòng thụ hưởng tự lấy theo NCC cũ, giữ dòng thêm tay', () => {
+  const tth = [{ ten: 'A', tk: '1', nh: 'X', tien: '1,000', _g: 0, stt: '1' }, { ten: 'Kho bạc', tk: '2', nh: 'Y', tien: '5', _m: true }];
+  const r = DOCX.prepLists([], tth);
+  assert.deepEqual(r.tth.map((t) => [t.ten, t.stt]), [['Kho bạc', '1']]);
+  assert.equal(DOCX.prepLists([], [{ ten: 'B', tk: '3', nh: 'Z', tien: '7' }]).tth.length, 1, 'dòng không gắn NCC (hồ sơ mới) vẫn giữ');
+});
+
+test('ô nhập tay chuẩn hóa theo kiểu trường; Số dư L/C trống = 0 như số dư bảo lãnh', () => {
+  assert.equal(DOCX.normVal('ngay_gn', '2026-12-01'), '01/12/2026');
+  assert.equal(DOCX.normVal('ngay_cic', '1/12/26'), '01/12/2026');
+  assert.equal(DOCX.normVal('so_tien', '500000000'), '500,000,000');
+  assert.equal(DOCX.normVal('sd_vay', '1.234.567'), '1,234,567');
+  assert.equal(DOCX.normVal('sd_vay', '12,5'), '12.5');
+  assert.equal(DOCX.normVal('so_ngay_vay', '180 ngày'), '180');
+  assert.equal(DOCX.normVal('lai_suat', '8,5'), '8.5');
+  assert.equal(DOCX.normVal('so_kunn', ' 12(3).26 '), '12(3).26', 'trường chữ giữ nguyên');
+  assert.equal(DOCX.normVal('ngay_gn', 'chưa rõ'), 'chưa rõ', 'không đọc được thì giữ chữ đã gõ');
+  const c = DOCX.calc({ hm_tong: '500,000', sd_vay: '400,000' }, { ct: [], tth: [] });
+  assert.equal(c.sd_lc, '0');
+  assert.equal(c.kd_tong, '100,000');
+  assert.equal(DOCX.calc({ hm_tong: '500,000' }, { ct: [], tth: [] }).kd_tong, '', 'chưa nhập số dư cho vay → chưa tính khả dụng');
+  const ck = DOCX.checks({ hm_tong: '500,000', sd_vay: '400,000' }, { ct: [], tth: [] }, ['sd_lc', 'sd_bl']);
+  assert.ok(!ck.some((x) => /Chưa điền/.test(x.msg)), 'không bắt gõ 0 cho L/C');
+});

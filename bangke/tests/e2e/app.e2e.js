@@ -138,7 +138,9 @@ test('tải bảng kê → kiểm tra giải ngân nhầm → hồ sơ gốc →
   await page.locator('#custName', { hasText: 'SẢN XUẤT THỬ NGHIỆM' }).waitFor();   // địa chỉ trang giữ nguyên công ty đang mở
   await page.click('a.logo');
   const dash = page.locator('.ccard', { hasText: 'SẢN XUẤT THỬ NGHIỆM' });
-  assert.match(await dash.innerText(), /2 KUNN trong sổ/);
+  // KUNN nạp từ bảng kê (chưa có file Excel) coi như đã giải ngân: dư nợ = số tiền bảng kê, cùng số với chip “Đang vay”
+  assert.match(await dash.innerText(), /2 KUNN còn dư nợ/);
+  assert.match(await dash.innerText(), /Dư nợ [1-9][\d.,]* tr/);
   await shot(page, '4-dashboard');
   await ctx.close();
 });
@@ -553,6 +555,13 @@ test('soạn KUNN & PDGN: nạp Word cũ của KH → tự nhận trường → 
   // nhập dư nợ trước → tổng dư nợ + bằng chữ tự tính
   await page.fill('[data-v="du_no_truoc"]', '4,000,000,000'); await page.press('[data-v="du_no_truoc"]', 'Tab');
   await kunn.locator('.df[data-f="tong_du_no_chu"]', { hasText: 'Năm tỷ đồng' }).waitFor();
+  // sửa tay số tiền ở khung trái → nút “↺ tự tính” trả về tổng bảng chứng từ
+  { const st0 = await page.inputValue('[data-v="so_tien"]');
+    await page.fill('[data-v="so_tien"]', '123000'); await page.press('[data-v="so_tien"]', 'Tab');
+    assert.equal(await page.inputValue('[data-v="so_tien"]'), '123,000', 'số tiền gõ tay được chuẩn hóa');
+    await page.click('[data-reset="so_tien"]');
+    await page.waitForFunction((v) => document.querySelector('[data-v="so_tien"]').value === v, st0);
+    assert.equal(await page.locator('[data-reset="so_tien"]').count(), 0, 'về lại tự tính'); }
   // bấm vào chữ đỏ để sửa trường ngay trên văn bản
   await kunn.locator('.df[data-f="lai_suat"]').click();
   await page.fill('.fpop input', '9.2'); await page.click('.fpop [data-ok]');
@@ -926,6 +935,7 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
       ['Tên bên thụ hưởng (Ben Name)', 'CÔNG TY TNHH HÓA DẦU MẪU', '', 'TT TIEN HANG HD 830'], ['Số tài khoản (Account Number)', '1140000999']] }));
     const nLines = await page.evaluate(() => window.BKAPP.S.store.hosoOf(window.BKAPP.S.cid)[0].lines.length);
     await page.setInputFiles('#dzAdd input', fu);
+    await page.waitForFunction(() => window.BKAPP.S.store.hosoOf(window.BKAPP.S.cid)[0].docs.some((d) => d.loai === 'unc' && d.f.tien === '1116900000'));   // nhóm UNC có thể đã hiện trước (NCC chưa có UNC)
     await page.locator('.rcard .rccat', { hasText: 'UNC / số tiền bằng chữ' }).waitFor();
     assert.equal(await page.evaluate(() => window.BKAPP.S.store.hosoOf(window.BKAPP.S.cid)[0].lines.length), nLines, 'UNC không thay bảng kê');
     assert.ok(await page.evaluate(() => window.BKAPP.S.store.hosoOf(window.BKAPP.S.cid)[0].docs.some((d) => d.loai === 'unc' && d.f.tien === '1116900000' && /linh năm đồng/.test(d.f.tien_chu))));
@@ -1272,12 +1282,17 @@ test('hồ sơ giải ngân theo công ty: đọc file Excel quản lý GN → t
   await page.locator('.kbar', { hasText: 'Thứ 7' }).waitFor();
   await page.locator('.dhfix [data-snv="11"]').click();
   await page.locator('.kbar', { hasText: '07/12/2026' }).waitFor();
+  // “Đã giải ngân” chỉ bấm được khi các mốc trước xong / bỏ qua — còn lỗi kiểm tra → bỏ qua mốc Kiểm tra (tool hỏi lại trước khi đánh dấu)
+  await page.click('[data-ms="giai_ngan"]'); assert.ok(await page.locator('[data-msok="giai_ngan"]').isDisabled(), 'còn mốc Kiểm tra chưa xong → chưa bấm được');
+  await page.click('[data-ms="kiem_tra"]'); await page.click('[data-msskip="kiem_tra"]'); await page.locator('.ms.skip[data-ms="kiem_tra"]').waitFor();
   await page.click('[data-ms="giai_ngan"]'); await page.click('[data-msok="giai_ngan"]');
   await page.locator('.toast div', { hasText: 'đã chuyển sang tab Theo dõi KUNN' }).waitFor();
+  // KUNN theo dõi bản gốc theo đúng danh sách chứng từ bổ sung của hồ sơ (không tự áp hạn mặc định cho từng hóa đơn)
+  assert.deepEqual(await page.evaluate(() => { const B = window.BKAPP, h = B.S.store.hosoOf(B.S.cid)[0], k = B.S.store.k.get(h.kid); return [k.bsHs, k.bs.length === h.bo_sung.length, k.bs.every((b, i) => b.ten === h.bo_sung[i].ten && !!b.han === !!h.bo_sung[i].han)]; }), [true, true, true]);
   await page.click('[data-ctab="kunn"]'); await page.click('[data-kf="live"]');
   const gr = page.locator('.kwrap tbody tr', { hasText: '1000001(9).26' });
   assert.match(await gr.innerText(), /07\/12\/2026[\s\S]*Thứ 2[\s\S]*200,000,000 đ/, 'đáo hạn + thứ + dư nợ vay');
-  assert.match(await page.locator('.kwrap thead').innerText(), /Dư nợ vay \(gốc\)/);
+  assert.match(await page.locator('.kwrap thead').innerText(), /Ngày GN \/ số tiền GN \(đ\)[\s\S]*Dư nợ gốc \(đ\)/, 'một đơn vị (đ) cho cả bảng');
   await page.click('a.logo');
   // trang đầu: nhắc gói lãi suất sắp hết hiệu lực / gần hết hạn mức gói
   await page.locator('.cra', { hasText: 'An Bình Thử' }).filter({ hasText: 'hết hạn duy trì' }).first().waitFor();
@@ -1365,6 +1380,13 @@ test('sổ theo dõi KUNN tự lập nhiều sheet: chọn sheet của công ty,
   assert.equal(await page.locator('.kwrap tbody tr.msel').count(), 4);
   if (SHOTS) await shot(page, '11-kunn-chon-nhieu');
   { const hm = await page.locator('.khm').innerText(); assert.match(hm, /Hạn mức được cấp[\s\S]*Dư nợ đang dùng[\s\S]*Còn khả dụng/); }
+  { // gia hạn hàng loạt chỉ áp cho KUNN đang vay — KUNN đã trả giữ đáo hạn cũ (lịch sử trả trễ)
+    const txt = await page.locator('.kwrap tbody tr.msel').allInnerTexts(), nLive = txt.filter((t) => /còn \d+ ngày|quá \d+ ngày/.test(t)).length;
+    assert.ok(nLive < 4, 'trong 4 KUNN đã chọn có KUNN đã trả');
+    if (nLive) assert.equal((await page.locator('[data-kb="gh"]').innerText()).trim(), `Gia hạn ${nLive} KUNN đang vay`);
+    else assert.equal(await page.locator('[data-kb="gh"]').count(), 0, 'không KUNN nào đang vay → không có nút gia hạn');
+    assert.match(await page.locator('.kdet .hist').first().innerText(), /Tổng giải ngân [\d.,]+ đ · dư nợ [\d.,]+ đ/, 'một đơn vị (đ)');
+  }
   await page.fill('#kbNote', 'Đã gọi nhắc KH');
   await page.click('[data-kb="note"]');
   await page.locator('.toast div', { hasText: 'Đã thêm ghi chú cho 4 KUNN' }).waitFor();
@@ -1436,5 +1458,32 @@ test('bảng kê + UNC Excel + hóa đơn XML: đọc đúng loại, bắt UNC �
   { const z = await JSZip.loadAsync(await readFile(await dx.path())), names = Object.keys(z.files), shx = await z.file(names.find((n) => /xl\/worksheets\/sheet1\.xml$/.test(n))).async('string');
     assert.match(shx, /<c r="E4"[^>]*><v>5556403330<\/v><\/c>/); assert.match(await z.file('xl/workbook.xml').async('string'), /fullCalcOnLoad="1"/);
     const wb2 = XLSX.read(await readFile(await dx.path())); assert.equal(wb2.Sheets['03.12'].A1.v, 'BẢNG KÊ ĐỀ NGHỊ GIẢI NGÂN VIB'); assert.equal(wb2.Sheets['03.12'].D4.v, '1C26TMB.1234', 'ô khác giữ nguyên'); }
+  await ctx.close();
+});
+
+test('dư nợ vượt hạn mức: ô Tổng quan, việc cần làm, vòng hạn mức trang đầu; hạn mức theo file Excel khóa ô sửa tay', async () => {
+  const head = ['Số KUNN', 'Ngày GN', 'Ngày đáo hạn', 'Lãi suất', 'Số tiền GN', 'Đã trả', 'Dư nợ'];
+  const f = join(dir, 'VUOT_HM.xlsx');
+  await writeFile(f, toXlsx({ KTLA: [['THEO DÕI KUNN'], head, ['7770001(1).26', 46217, 47000, 0.0835, 7533742585, 0, 7533742585]] }));
+  const { ctx, page } = await newPage();
+  await page.addInitScript(() => { window.showOpenFilePicker = undefined; });
+  await page.goto(base + 'index.html');
+  await page.click('#bAddCo'); await page.fill('#cfName', 'Công ty TNHH Thử Vượt Hạn Mức'); await page.click('#cfSave');
+  await page.locator('.ctabs a.act', { hasText: 'Tổng quan' }).waitFor();
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.tile', { hasText: 'Dư nợ vay hiện tại' }).click()]);
+  await fc.setFiles(f);
+  await page.locator('#lgPrev', { hasText: '1 KUNN' }).waitFor();
+  await page.fill('#lgHm', '5,000');
+  await page.click('#lgSave');
+  await page.locator('.tile', { hasText: 'Dư nợ vay hiện tại' }).filter({ hasText: '7.5 tỷ' }).waitFor();
+  assert.match(await page.locator('.tile', { hasText: 'Vượt hạn mức' }).innerText(), /2\.5 tỷ[\s\S]*151%/);
+  assert.match(await page.locator('.tlist').innerText(), /Dư nợ 7[.,]534 tr vượt hạn mức 5[.,]000 tr/);
+  await page.click('[data-ctab="info"]');
+  assert.equal(await page.locator('[data-pf="hm_tong"]').getAttribute('readonly'), '', 'hạn mức theo file Excel → ô sửa tay khóa');
+  await page.click('a.logo');
+  assert.match(await page.locator('.ring', { hasText: 'Thử Vượt Hạn Mức' }).innerText(), /151%[\s\S]*VƯỢT 2[.,]534 tr/);
+  assert.doesNotMatch(await page.locator('.ring b').first().innerText(), /CÔNG TY TNHH/i, 'nhãn vòng dùng tên gọn');
+  assert.match(await page.locator('.ccard', { hasText: 'Thử Vượt Hạn Mức' }).innerText(), /vượt 2[.,]534 tr/);
+  assert.match(await page.locator('.crl').innerText(), /vượt hạn mức/);
   await ctx.close();
 });
