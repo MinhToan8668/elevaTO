@@ -2044,6 +2044,7 @@ const DOCX = (() => {
 
   // ─── học mẫu từ KUNN / PDGN cũ đã điền ───────────────────────
   const D = '(\\d{1,2}\\/\\d{1,2}\\/\\d{4})';
+  const TL1 = 'đầu tiên(?:\\s+là)?(?:\\s+(?:vào\\s+)?ngày)?\\s*:?\\s*';   // “ngày trả lãi đầu tiên 25/12/2026”, “… đầu tiên là ngày 25/12/2026”
   // nhãn ô bảng (đã bỏ dấu, chữ thường) → trường; vre: chỉ thay phần khớp nhóm trong ô giá trị
   const LABELS = [
     [/^(cong ty|ten cong ty|ten khach hang|ben duoc cap tin dung)$/, 'ten_kh'], [/^giay chung nhan dang ky (doanh nghiep|kinh doanh)/, 'gcn'], [/^(dia chi|tru so)/, 'dia_chi'],
@@ -2066,7 +2067,8 @@ const DOCX = (() => {
     { re: new RegExp('^Ngày giải ngân\\s*:\\s*' + D), keys: ['ngay_gn'] },
     { re: new RegExp('Thời hạn vay.*?đến ngày\\s+' + D), keys: ['ngay_dao_han'] },
     { re: /Lãi suất tại thời điểm giải ngân\s*:\s*([\d.,]+)\s*%/, keys: ['lai_suat'] },
-    { re: new RegExp('Ngày trả lãi.*?vào ngày\\s+(\\d{1,2})\\b.*?đầu tiên là ngày\\s+' + D), keys: ['ngay_tra_lai', 'ngay_tra_lai_dau'] },
+    { re: new RegExp('[Tt]rả lãi.*?vào ngày\\s+(\\d{1,2})\\b.*?' + TL1 + D), keys: ['ngay_tra_lai', 'ngay_tra_lai_dau'] },
+    { re: new RegExp('[Tt]rả lãi.*?' + TL1 + D), keys: ['ngay_tra_lai_dau'] },
     { re: /tỷ giá quy đổi\s*([\d.,]+)/, keys: ['ty_gia'] },
     { re: new RegExp('CIC\\s+\\S+\\s+ngày\\s+' + D), keys: ['ngay_cic'] },
     { re: /Áp dụng FTP[^:]*:\s*([\d.,]+)\s*%/, keys: ['ftp'] },
@@ -2163,6 +2165,16 @@ const DOCX = (() => {
   }
   /** Áp cho mẫu đã lưu từ trước (chưa có {{bs.*}}). */
   /** Bảng tài khoản thụ hưởng còn là chữ cố định trong mẫu / bản đã lưu (mẫu nạp trước khi tool nhận kiểu bảng này) → đổi thành bảng danh sách {{tth.*}}. */
+  /** Ngày trả lãi đầu tiên / ngày đáo hạn còn là chữ cố định (học sót từ KUNN cũ) → trường tự tính. Trả số chỗ đã đổi. */
+  function learnDates(doc) {
+    let n = 0;
+    const R = [[new RegExp('[Tt]rả lãi.*?' + TL1 + D), 'ngay_tra_lai_dau'], [new RegExp('Thời hạn vay.*?đến ngày\\s+' + D), 'ngay_dao_han']];
+    walk(doc.blocks, (p) => {
+      const tx = ptext(p);
+      for (const [re, k] of R) { if (tx.includes(`{{${k}}}`)) continue; const m = new RegExp(re.source, 'd').exec(tx); if (m) { pReplace(p, [{ s: m.indices[1][0], e: m.indices[1][1], str: `{{${k}}}` }]); n++; break; } }
+    });
+    return n;
+  }
   function learnTthAll(doc) {
     let n = 0;
     const f = (bs) => bs.forEach((b) => { if (b.t !== 'tbl') return; if (!b.list && b.rows.some(isTthHdr) && !b.rows.some((r) => r.cells.some((c) => /\{\{/.test(ctext(c))))) { if (learnList(b, {})) n++; } b.rows.forEach((r) => r.cells.forEach((c) => f(c.blocks))); });
@@ -2539,7 +2551,7 @@ const DOCX = (() => {
     set('ngay_dao_han', gn && snv ? dmy(BK.addDays(gn, snv)) : gn && th ? dmy(addMonths(gn, th)) : '');
     if (opt.keys && v.ma_ttkd && gn && st != null) { try { set('testkey', testKey(v.ma_ttkd, gn, st, v.loai_tien, opt.keys)); } catch (e) { /* thiếu dữ liệu → để trống */ } }
     { const tk = String(g('testkey') || ''); set('testkey_so', tk.includes('/') ? tk.split('/').pop() : tk); }   // mẫu VBA in “{{MA_TTKD}}/{{TESTKEY}}”
-    const tl = num(v.ngay_tra_lai);
+    const tl = num(v.ngay_tra_lai) || 25;   // như tool Excel: mặc định trả lãi ngày 25 hàng tháng (mẫu VBA ghi cứng “vào ngày 25”)
     set('ngay_tra_lai_dau', gn && tl ? dmy(nextPayDay(gn, tl)) : '');
     set('ten_kh_ngan', shortName(v.ten_kh));
     if (v.ngay_gn) set('ngay_cltf', dmy(isoOf(v.ngay_gn)) || v.ngay_gn);
@@ -2694,7 +2706,7 @@ const DOCX = (() => {
 
   return { kids, attr, unesc, xesc, parse, serialize, walk, ptext, pview, ctext, pReplace, setCellText, setVMerge, vMerge, gridSpan, clone, fieldsIn, expand, listTables, rowList,
     VBA_ALIAS, normalizeTokens, normalizeXml, expandParas, learn, guessKind, words, bangChu, num, fmtN, addMonths, nextPayDay, calc, checks, linesToCt, prepLists, HS_FIELDS, HS_GROUPS, HS, LIST_COLS, shortName,
-    learnCltfAll, testKey, keyTableError, extractKeyTable, keyTableFromGrids, keyTableInfo, HOL_DEF, parseHolidays, offDay, workDay, rProps, pProps, parseStyles, styleChain, parseNumbering, fmtNum, bullet, redRPr, setCb, PH, HL, patchRPr, patchPPr, patchTcPr, patchTblPre, legacyOn, learnBs, learnBsAll, learnTthAll, learnDienGiai, dienGiai };
+    learnCltfAll, testKey, keyTableError, extractKeyTable, keyTableFromGrids, keyTableInfo, HOL_DEF, parseHolidays, offDay, workDay, rProps, pProps, parseStyles, styleChain, parseNumbering, fmtNum, bullet, redRPr, setCb, PH, HL, patchRPr, patchPPr, patchTcPr, patchTblPre, legacyOn, learnBs, learnBsAll, learnTthAll, learnDienGiai, learnDates, dienGiai };
 })();
 </script>
 <script id="bk-hs">
@@ -6559,7 +6571,7 @@ async function hsLoadKind(kind) {
   const docXml = await rd('word/document.xml');
   const tpl = DOCX.parse(docXml);
   const nz = DOCX.normalizeTokens(tpl, kind), vba = !!(nz.n || t.vba);
-  if (!vba) { DOCX.learnBsAll(tpl); DOCX.learnTthAll(tpl); DOCX.learnCltfAll(tpl); }   // mẫu theo mã VBA: bảng / ô đã đúng chỗ, không học thêm
+  if (!vba) { DOCX.learnBsAll(tpl); DOCX.learnTthAll(tpl); DOCX.learnCltfAll(tpl); DOCX.learnDates(tpl); }   // mẫu theo mã VBA: bảng / ô đã đúng chỗ, không học thêm
   const rels = await rd('word/_rels/document.xml.rels');
   const imgs = {}, urls = [];
   for (const m of rels.matchAll(/<Relationship [^>]*Id="([^"]+)"[^>]*Target="(media\/[^"]+)"/g)) {
@@ -6630,6 +6642,7 @@ function hsShow() {
   }
   if (!K.el) { K.el = document.createElement('div'); K.el.className = 'dpage'; K.el.dataset.kind = HE.cur; K.el.setAttribute('style', pageStyle(K.base.sect, K.st)); K.el.innerHTML = K.html; sc.appendChild(K.el); K.hist = [K.el.innerHTML]; K.hi = 0; }
   if (!K.el.isConnected) sc.appendChild(K.el);
+  if (!K.dfix) { K.dfix = 1; const n = wFixDates(K.el); if (n) { hsSyncFields(K.el); toast(`Ngày trả lãi đầu tiên / đáo hạn trong đoạn đã sửa tay đang là chữ cố định (từ bản cũ) — đã đổi thành ô tự tính theo ngày giải ngân (${n} chỗ)`, 'warn', 9000); } }
   K.el.style.display = '';
   pgWatch(K); if (K.pgStale || !K.pages) pgSchedule(K, true);
   wStat();
@@ -7126,6 +7139,19 @@ function wListNext(p, np) {
   const first = np.querySelector('.dr') || np;
   first.insertBefore(document.createTextNode(nx), first.firstChild);
   const sel = getSelection(), c = document.createRange(); c.setStart(first.firstChild, nx.length); c.collapse(true); sel.removeAllRanges(); sel.addRange(c);
+}
+/** Đoạn đã sửa tay còn ghi cứng ngày trả lãi đầu tiên / ngày đáo hạn (chép từ KUNN tháng trước) → đổi thành ô tự tính. */
+function wFixDates(el) {
+  const R = [[/[Tt]rả lãi.*?đầu tiên(?:\s+là)?(?:\s+(?:vào\s+)?ngày)?\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/, 'ngay_tra_lai_dau'], [/Thời hạn vay.*?đến ngày\s+(\d{1,2}\/\d{1,2}\/\d{4})/, 'ngay_dao_han']];
+  let n = 0;
+  for (const p of $$('.dp', el)) for (const [re, k] of R) {
+    if (p.querySelector(`.df[data-f="${k}"]`)) continue;
+    const m = re.exec(pText(p)); if (!m) continue;
+    const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, { acceptNode: (x) => (x.parentElement.closest('.df,.dx,.dc,[data-pg]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    let t; while ((t = tw.nextNode())) { const i = t.nodeValue.lastIndexOf(m[1]); if (i < 0) continue;
+      const d = t.splitText(i); d.splitText(m[1].length); const sp = document.createElement('span'); sp.className = 'df'; sp.contentEditable = 'false'; sp.dataset.f = k; const l = (DOCX.HS[k] || {}).l || k; sp.dataset.ph = `[${l}]`; sp.title = `${l} — tự tính theo ngày giải ngân, bấm để sửa`; d.replaceWith(sp); n++; break; }
+  }
+  return n;
 }
 function hsSyncFields(el, skip) { $$('.df', el).forEach((x) => { if (x === skip) return; const v = hsVal(x.dataset.f); if (x.textContent !== v) x.textContent = v; x.classList.toggle('empty', !v); }); }
 function hsMarkEd(p, now) { if (!p) return; p.classList.add('ed'); const pg = p.closest('.dpage'); const K = pg && HE.kinds[pg.dataset.kind]; if (K) { K.dirty = true; wSnap(K, now); } HE.dirty = true; }
@@ -10676,7 +10702,7 @@ document.addEventListener('keydown', (e) => { if (e.altKey && e.key === 'F9') { 
 window.BKAPP = { exportDashboard, state: S, buildCustomerWorkbook };
 startStore().catch((e) => { console.error(e); toast('Lỗi khởi động: ' + e.message, 'err', 10000); });
 // cổng cho bài kiểm tra tự động (không dùng trong giao diện)
-window.BKAPP = { S, cust, selectCustomer, makeTemplate, TPL, openHoSo, bankMemo };
+window.BKAPP = { S, cust, selectCustomer, makeTemplate, TPL, openHoSo, bankMemo, wFixDates };
 })();
 </script>
 </body>

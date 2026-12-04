@@ -528,6 +528,9 @@ test('soạn KUNN & PDGN: nạp Word cũ của KH → tự nhận trường → 
   assert.equal(await kunn.locator('tr.pgsp, .pgsp').count(), 0);
   // chữ nằm chung run với ngắt trang vẫn hiện; bỏ ngắt trang ở đó không mất chữ
   assert.match(await kunn.innerText(), /CHU_CUNG_RUN_NGAT/);
+  // đoạn sửa tay chép từ KUNN tháng trước còn ghi cứng ngày trả lãi đầu tiên → thành ô tự tính theo ngày GN
+  { const r = await kunn.evaluate((el) => { const d = document.createElement('div'); d.className = 'dp'; d.innerHTML = '<span class="dr">Ngày trả lãi: hàng tháng vào ngày 25, ngày trả lãi đầu tiên </span><span class="dr"><b>25/12/2020</b>.</span>'; el.appendChild(d); const n = window.BKAPP.wFixDates(el); const f = d.querySelector('.df[data-f="ngay_tra_lai_dau"]'); const out = [n, !!f, d.textContent.includes('25/12/2020')]; d.remove(); return out; });
+    assert.deepEqual(r, [1, true, false], 'ngày cố định đổi thành ô ngay_tra_lai_dau'); }
   await kunn.locator('.dbrkt').click(); await page.keyboard.press('Control+Enter');
   await kunn.locator('.dbrkt').waitFor({ state: 'detached' });
   assert.match(await kunn.innerText(), /CHU_CUNG_RUN_NGAT/, 'bỏ ngắt trang không xóa chữ cùng run');
