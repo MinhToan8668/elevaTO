@@ -18,7 +18,11 @@ không đăng nhập, không máy chủ, không cần mạng (trừ khi dùng AI
   - Bảng kê theo **PO / đơn đặt hàng / hợp đồng** (chưa có hóa đơn) cũng đọc được; bảng trình bày lạ thì AI đọc từng dòng.
   - Hồ sơ không cần nữa: nút 🗑 ở từng dòng / trong hồ sơ (hoàn tác bằng ↶). Việc cần làm của công ty ẩn được (✕).
   - Theo dõi KUNN: dòng tổng dư nợ; **ghi chú từng KUNN** — KH trả nợ 1 phần (trừ vào dư nợ hiển thị), gia hạn / đổi
-    ngày trả (đáo hạn theo ngày mới), quá hạn đang xử lý, đã tất toán (thôi nhắc), ghi chú tự do.
+    ngày trả (đáo hạn theo ngày mới), quá hạn đang xử lý, đã tất toán (thôi nhắc), ghi chú tự do. Gia hạn chỉ áp cho KUNN
+    đang vay, ngày mới phải sau đáo hạn hiện tại; gia hạn ghi sau khi KH đã trả hết không đổi đáo hạn (giữ lịch sử trả trễ).
+  - **Đáo hạn / hạn nộp bản gốc rơi vào cuối tuần hoặc ngày lễ** (danh sách ở Cài đặt → 5. Ngày nghỉ lễ, Tết): KH trả
+    vào ngày làm việc kế tiếp vẫn là đúng hạn — không tính trễ / quá hạn; số ngày quá hạn tính từ ngày làm việc đó.
+    Ghi chú Excel “gia hạn đến dd/mm/yyyy” (hoặc AI đọc ra) → đáo hạn mới.
   - **Bổ sung ngay trong mục kiểm tra**: thiếu hạn mức → nhập tại chỗ; thiếu / cũ CIC → thả file hoặc nhập tay ngày + nhóm nợ;
     thiếu giấy nộp NSNN, HĐMB / PO, chứng từ của một dòng → thả file đúng loại; dòng bảng kê sai → sửa dòng; TK lệch → dùng TK
     trên chứng từ. Mục đạt tick xanh, lỗi đỏ. Bảng kê sửa / thêm / xóa dòng được, mọi thay đổi ghi **Lịch sử thay đổi**,
@@ -37,7 +41,8 @@ không đăng nhập, không máy chủ, không cần mạng (trừ khi dùng AI
     cho xem trước, đổi sheet / cột, hoặc nhờ AI nhận cột. Cách đọc lưu theo công ty; file sửa (thêm dòng, chèn cột,
     dời tiêu đề) bấm **Đọc lại** vẫn đúng — tool tìm lại cột theo tên tiêu đề đã nhớ.
   - **Dư nợ đọc từ file Excel QUẢN LÝ GIẢI NGÂN** của công ty (sheet KHE_UOC, DANH_MUC, UBG — xem `giaingan/`):
-    gốc còn lại, hạn mức, khả dụng, đáo hạn, thu nợ; thông tin công ty còn trống được lấy từ DANH_MUC. Tool chỉ đọc file.
+    gốc còn lại, hạn mức, khả dụng, đáo hạn, thu nợ; thông tin công ty lấy từ DANH_MUC (đọc lại file mới thì ô chưa sửa tay
+    cập nhật theo file, ô đã sửa tay mà khác file thì hỏi “Cập nhật theo file”). Lãi suất ghi chữ “8,5%” đọc được. Tool chỉ đọc file.
   - File KH gửi lưu trên máy (IndexedDB) và thư mục chung (`BangKe_GiaiNgan/files/`), hồ sơ ở `hs_<id>.json`.
 - **Tải bảng kê khách hàng gửi** (.xls/.xlsx/.csv, mỗi khách một kiểu): tự tìm sheet, hàng tiêu đề, cột
   (nhà cung cấp, số/ngày hóa đơn, tiền hóa đơn, tiền vay…), số KUNN & ngày trong dòng “Theo KU nhận nợ số … ngày …”.
@@ -107,7 +112,9 @@ không đăng nhập, không máy chủ, không cần mạng (trừ khi dùng AI
   lãi suất** hàng loạt cho KUNN đang vay (tất cả / theo gói / không theo gói, cộng trừ điểm % hoặc đặt bằng, xem trước,
   bỏ chọn từng KUNN). Bảng theo dõi hiện LS cũ → mới.
 - **📦 Theo gói** (tab Theo dõi KUNN): mỗi gói lãi suất / UBG — đã giải ngân, dư nợ hiện tại, hạn mức gói, còn lại, danh
-  sách KUNN; KUNN không theo gói tách riêng; **⬇ Xuất Excel** (sheet tổng hợp + chi tiết KUNN).
+  sách KUNN; KUNN không theo gói tách riêng; **⬇ Xuất Excel** (sheet tổng hợp + chi tiết KUNN). Còn lại = hạn mức gói − đã GN
+  − hồ sơ chờ GN (như kiểm tra hồ sơ); vượt hạn mức hiện % thật và số vượt; mã gói không có trong danh sách UBG báo riêng
+  (không coi là gói hết hiệu lực); KUNN giải ngân ngoài Từ ngày → Đến ngày của gói được đánh dấu.
 - **Nhắc hạn mức & gói** (trang đầu + việc cần làm của công ty): hạn mức sắp / đã hết hạn duy trì (≤ 60 ngày), hạn mức
   mới sắp hiệu lực, gói sắp hết hiệu lực (≤ 30 ngày), gói đã dùng ≥ 90% hạn mức gói.
 - **＋ Thêm KUNN** (tab Theo dõi KUNN): KUNN chưa làm qua hồ sơ trên tool — nhập số KUNN, ngày GN, số tiền, số ngày vay
