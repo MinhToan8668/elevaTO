@@ -392,3 +392,18 @@ test('gộp bảng kê theo NCC: nhóm quá 25 dòng không gộp ô, ghi tên N
   assert.ok(!ncc.slice(1, 31).some((p) => /vMerge/.test(p)), 'nhóm 30 dòng: không gộp');
   assert.ok(/vMerge w:val="restart"/.test(ncc[32]) && /<w:vMerge\/>/.test(ncc[33]), 'nhóm 2 dòng: gộp');
 });
+
+test('ngày trả lãi đầu tiên: KUNN cũ ghi “đầu tiên 25/12/2026” (không có “là ngày”) vẫn thành trường; tính lại theo ngày GN mỗi lần', () => {
+  const r = learnOf(KUNN_BODY.replace('ngày trả lãi đầu tiên là ngày 25/10/2026', 'ngày trả lãi đầu tiên 25/12/2026'));
+  assert.equal(r.values.ngay_tra_lai_dau, '25/12/2026');
+  assert.ok(texts(r.doc).some((x) => /đầu tiên \{\{ngay_tra_lai_dau\}\}\./.test(x)), 'ngày cố định thành trường');
+  // mẫu đã lưu từ trước còn ghi cứng ngày → learnDates đổi thành trường (một lần)
+  const d = DOCX.parse(docXml(P('Ngày trả lãi: hàng tháng vào ngày 25, ngày trả lãi đầu tiên ', '25/12/2026', '.') + P('Thời hạn vay: 3 tháng, đến ngày 04/03/2027.')));
+  assert.equal(DOCX.learnDates(d), 2);
+  assert.deepEqual(texts(d), ['Ngày trả lãi: hàng tháng vào ngày 25, ngày trả lãi đầu tiên {{ngay_tra_lai_dau}}.', 'Thời hạn vay: 3 tháng, đến ngày {{ngay_dao_han}}.']);
+  assert.equal(DOCX.learnDates(d), 0, 'đã là trường thì không đổi nữa');
+  // như tool Excel: ngày N của tháng GN nếu ngày GN < N, ngược lại tháng sau; chưa có ngày trả lãi → mặc định 25
+  const f = (gn, tl) => DOCX.calc({ ngay_gn: gn, ngay_tra_lai: tl }, DOCX.prepLists([], [])).ngay_tra_lai_dau;
+  assert.deepEqual([f('04/12/2026', ''), f('24/12/2026', '25'), f('25/12/2026', '25'), f('26/12/2026', ''), f('19/01/2027', '10'), f('31/01/2027', '30')],
+    ['25/12/2026', '25/12/2026', '25/01/2027', '25/01/2027', '10/02/2027', '28/02/2027']);
+});
