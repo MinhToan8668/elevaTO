@@ -281,7 +281,7 @@ test('ghi KUNN mới vào file bảng kê tổng hợp có sẵn (bỏ qua KUNN 
   assert.equal(await page.locator('.home .trow').count(), 0, 'trang đầu không liệt kê hồ sơ gốc quá hạn');
   await shot(page, '5-home');
   await page.locator('.ccard', { hasText: 'Công ty Kappa' }).click();
-  const task = page.locator('.trow', { hasText: 'KUNN 5500777(9).26 quá hạn hồ sơ gốc' });
+  const task = page.locator('.trow', { hasText: 'KUNN 5500777(9).26 trễ nộp hồ sơ gốc' });
   await task.waitFor();
   await task.click();
   await page.locator('.ctabs a.act', { hasText: 'Theo dõi KUNN' }).waitFor();

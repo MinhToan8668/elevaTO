@@ -3568,7 +3568,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
         for (const b of hs.bo_sung || []) {
           const han = iso(b.han); if (b.xong || !han) continue;
           const d = BK.daysBetween(today, han);
-          if (d <= 7) T(`bs:${hs.id}:${b.ten}`, d < 0 ? 3 : 2, `Bổ sung ${b.ten} — KUNN ${hs.so_kunn || ''}`, d < 0 ? `quá hạn ${-d} ngày` : `hạn ${dmy(han)}`, { hs: hs.id });
+          if (d <= 7) T(`bs:${hs.id}:${b.ten}`, d < 0 ? 3 : 2, `Bổ sung ${b.ten} — KUNN ${hs.so_kunn || ''}`, d < 0 ? `trễ nộp ${-d} ngày` : `hạn ${dmy(han)}`, { hs: hs.id });
         }
         if (hs.done) continue;
         const n = counts(cs || []);
@@ -3585,7 +3585,7 @@ Trả JSON: {"docs":[{"loai":"hoa_don","trang":"1-2","conf":0.95,"f":{"so":"830"
       for (const k of kunns) {
         if (pending(k) || (k.hsId && hsBs.has(k.hsId))) continue;   // chưa giải ngân / hồ sơ đã có danh sách bổ sung riêng (nhắc ở trên)
         const s = BK.kunnSummary(k, { hanNgay, today });
-        if (s.quaHan) T(`goc:${k.id}`, 3, `KUNN ${k.so_kunn} quá hạn hồ sơ gốc ${s.quaHan} ngày`, 'quá hạn', { kunn: k.id });
+        if (s.quaHan) T(`goc:${k.id}`, 3, `KUNN ${k.so_kunn} trễ nộp hồ sơ gốc ${s.quaHan} ngày`, 'trễ nộp', { kunn: k.id });
         else if (!s.done && s.han && BK.daysBetween(today, s.han) <= 5) T(`goc:${k.id}`, 2, `KUNN ${k.so_kunn} sắp hết hạn hồ sơ gốc`, `hạn ${dmy(s.han)}`, { kunn: k.id });
       }
       { const have = new Set((ledger ? ledger.kunns : []).map((x) => soKey(x.so))); const tk = new Map(kunns.map((k) => [soKey(k.so_kunn), k])); const rows = (ledger ? ledger.kunns.map((x) => ({ so: x.so, goi: x.goi || (tk.get(soKey(x.so)) || {}).goi || '', goc: x.goc })) : []).concat(kunns.filter((k) => !have.has(soKey(k.so_kunn))).map((k) => ({ so: k.so_kunn, goi: k.goi, goc: k.manual ? k.so_tien || 0 : BK.sum((k.lines || []).map((l) => l.tien_gn)) })));
@@ -4561,7 +4561,7 @@ function months12(today = BK.todayISO()) {
 const AGE = ['1–30 ngày', '31–60 ngày', '61–90 ngày', 'Trên 90 ngày'];
 const ageOf = (q) => (q <= 30 ? 0 : q <= 60 ? 1 : q <= 90 ? 2 : 3);
 const gocCls = (s) => (s.done ? 'done' : s.quaHan ? 'qua' : s.goc === 'thieu' ? 'thieu' : 'chua');
-const GOC_CLS = { done: ['Đã nhận đủ', 'p-ok'], thieu: ['Nhận thiếu', 'p-warn'], chua: ['Chưa nhận, trong hạn', 'p-mute'], qua: ['Quá hạn', 'p-err'], xl: ['Chỉ có trong file Excel', 'p-mute'] };
+const GOC_CLS = { done: ['Đã nhận đủ', 'p-ok'], thieu: ['Nhận thiếu', 'p-warn'], chua: ['Chưa nhận, trong hạn', 'p-mute'], qua: ['Trễ nộp bản gốc', 'p-err'], xl: ['Chỉ có trong file Excel', 'p-mute'] };
 function portfolio(kunns) {
   const today = BK.todayISO(), ms = months12(today), byM = Object.fromEntries(ms.map((k) => [k, { v: 0, n: 0 }]));
   const goc = { done: 0, thieu: 0, chua: 0, qua: 0 }, aging = [0, 0, 0, 0], overdue = [];
@@ -4582,9 +4582,9 @@ const gocSegs = (g, cid) => [
   { label: 'Đã nhận đủ', value: g.done, color: VC.good, act: A({ act: 'kl', goc: 'done', cid }) },
   { label: 'Nhận thiếu', value: g.thieu, color: VC.warn, act: A({ act: 'kl', goc: 'thieu', cid }) },
   { label: 'Chưa nhận, trong hạn', value: g.chua, color: VC.idle, act: A({ act: 'kl', goc: 'chua', cid }) },
-  { label: 'Quá hạn', value: g.qua, color: VC.crit, act: A({ act: 'kl', goc: 'qua', cid }) },
+  { label: 'Trễ nộp', value: g.qua, color: VC.crit, act: A({ act: 'kl', goc: 'qua', cid }) },
 ];
-const agingBars = (a, cid) => hBars(AGE.map((l, i) => ({ label: l, value: a[i], tip: `Quá hạn ${l}: ${a[i]} KUNN — bấm để xem`, act: A({ act: 'kl', goc: 'qua', age: i, cid }) })), { color: VC.crit, fmt: (v) => `${v} KUNN` });
+const agingBars = (a, cid) => hBars(AGE.map((l, i) => ({ label: l, value: a[i], tip: `Trễ nộp bản gốc ${l}: ${a[i]} KUNN — bấm để xem`, act: A({ act: 'kl', goc: 'qua', age: i, cid }) })), { color: VC.crit, fmt: (v) => `${v} KUNN` });
 const panel = (title, sub, body, extra = '', cls = '') => `<section class="card panel ${cls}"><header><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</header><div class="pbody">${body}</div></section>`;
 const more = (label, act) => `<button class="lnk" ${act}>${label} →</button>`;
 function tile(label, value, sub = '', { tone = '', icon = '', spark = '', meter = null, act = '' } = {}) {
@@ -4675,7 +4675,7 @@ function chartsRow(pf, cid) {
   const dimTxt = S.chart.dim === 'hd' ? 'theo ngày hóa đơn' : 'theo ngày giải ngân';
   return `<div class="grid-a">
     ${panel(`Giải ngân theo ${sr.quarter ? 'quý' : 'tháng'}`, `${periodLabel(sr.range)} · ${dimTxt} · tổng ${shortMoney(sr.total)} · bấm cột để xem KUNN`, colChart(sr.pts, { act: (p) => A({ act: 'kl', month: p.key, by: S.chart.dim, cid }) }), chartCtl())}
-    ${panel('Hồ sơ gốc', `${pf.n} KUNN · hạn ${hanNgay()} ngày sau GN · bấm để xem`, segBar(gocSegs(pf.goc, cid)) + '<div class="sub2">Quá hạn bao lâu</div>' + agingBars(pf.aging, cid), more('Chưa đủ hồ sơ', A({ act: 'kl', goc: 'pending', cid })))}
+    ${panel('Hồ sơ gốc', `${pf.n} KUNN · hạn ${hanNgay()} ngày sau GN · bấm để xem`, segBar(gocSegs(pf.goc, cid)) + '<div class="sub2">Trễ nộp bản gốc bao lâu</div>' + agingBars(pf.aging, cid), more('Chưa đủ hồ sơ', A({ act: 'kl', goc: 'pending', cid })))}
   </div>`;
 }
 
@@ -4766,7 +4766,7 @@ function renderLedgerTab(el, c) {
     ${tile('Còn lại chưa giải ngân', shortMoney(sum.con_lai), `${sum.n_mot_phan} hóa đơn GN 1 phần`, { icon: '◐', act: A({ act: 'il', st: 'mot_phan', cid }) })}
     ${tile('Hóa đơn vượt / trùng', String(sum.n_vuot), sum.n_vuot ? 'cần xử lý' : 'không có', { tone: sum.n_vuot ? 'crit' : 'good', icon: sum.n_vuot ? '⚠' : '✓', act: A({ act: 'il', st: 'loi', cid }) })}
     ${tile('Hồ sơ gốc đã nhận đủ', pf.pctDone + '%', `${pf.goc.done}/${pf.n} KUNN`, { meter: pf.pctDone, tone: pf.pctDone === 100 ? 'good' : '', act: A({ act: 'kl', goc: 'pending', cid }) })}
-    ${tile('KUNN quá hạn hồ sơ gốc', String(sum.n_qua_han), sum.n_qua_han ? `lâu nhất ${sum.max_qua_han} ngày` : 'không có', { tone: sum.n_qua_han ? 'crit' : 'good', icon: sum.n_qua_han ? '⏱' : '✓', act: A({ act: 'kl', goc: 'qua', cid }) })}
+    ${tile('KUNN trễ nộp hồ sơ gốc', String(sum.n_qua_han), sum.n_qua_han ? `lâu nhất ${sum.max_qua_han} ngày` : 'không có', { tone: sum.n_qua_han ? 'crit' : 'good', icon: sum.n_qua_han ? '⏱' : '✓', act: A({ act: 'kl', goc: 'qua', cid }) })}
   </div>
   ${c.ledger && c.ledger.kunns.length > S.kunns.length ? `<div class="note warn bulkn"><div><b>${S.kunns.length}/${c.ledger.kunns.length} KUNN đã có danh sách hóa đơn.</b> Số tiền giải ngân các tháng ở dưới đã tính đủ ${c.ledger.kunns.length} KUNN theo file Excel theo dõi.<br>Muốn tool kiểm tra hóa đơn trùng / vượt cho các KUNN cũ: chọn các file bảng kê cũ (file Excel liệt kê hóa đơn của từng KUNN mà KH đã gửi) — chọn nhiều file một lần được.</div><button class="btn sm pri" id="bBulk">⬆ Thêm file bảng kê cũ</button></div>` : ''}
   ${S.kunns.length || xk.length ? chartsRow(pf, cid) + monthTable(S.kunns.concat(xk)) : `<div class="card empty" style="margin-bottom:12px">Khách hàng chưa có KUNN nào. Bấm <b>⬆ Nạp bảng kê mới cho KH này</b> để nạp bảng kê khách hàng gửi.</div>`}
@@ -4808,7 +4808,7 @@ function dashboardHtml() {
       <td style="min-width:150px"><div class="ib"><i style="width:${g ? Math.max(2, (g / maxGn12) * 100) : 0}%"></i></div><div class="hist">${g ? shortMoney(g) : '—'}</div></td>
       <td class="num">${s.n_mot_phan ? `${shortMoney(s.con_lai)}<div class="hist">${s.n_mot_phan} HĐ</div>` : '—'}</td>
       <td>${s.n_vuot ? `<span class="pill p-err">⚠ ${s.n_vuot} lỗi</span>` : '<span class="pill p-ok">✓ OK</span>'}</td>
-      <td style="min-width:120px"><div class="mini"><i style="width:${pct}%"></i></div><div class="hist">${pct}% đủ${s.n_qua_han ? ` · <b style="color:var(--err)">${s.n_qua_han} quá hạn</b>` : ''}</div></td></tr>`;
+      <td style="min-width:120px"><div class="mini"><i style="width:${pct}%"></i></div><div class="hist">${pct}% đủ${s.n_qua_han ? ` · <b style="color:var(--err)">${s.n_qua_han} trễ nộp</b>` : ''}</div></td></tr>`;
   }).join('');
   const now = new Date();
   const head = `<div class="ph"><div><div class="crumb">Danh mục giải ngân theo hóa đơn</div><h1>Tổng quan</h1><div class="sub">${cs.length} khách hàng · ${pf.n} KUNN · số liệu đến ${now.toLocaleDateString('vi-VN')} · hạn hồ sơ gốc ${hanNgay()} ngày sau GN</div></div><span style="flex:1"></span>
@@ -4820,12 +4820,12 @@ function dashboardHtml() {
     ${tile('Còn lại chưa giải ngân', shortMoney(tot('con_lai')), `${tot('n_mot_phan')} hóa đơn GN 1 phần`, { icon: '◐', act: A({ act: 'il', st: 'mot_phan' }) })}
     ${tile('Hóa đơn vượt / trùng', String(nVuot), nVuot ? `${errs.length} khách hàng cần xử lý` : 'không có', { tone: nVuot ? 'crit' : 'good', icon: nVuot ? '⚠' : '✓', act: A({ act: 'il', st: 'loi' }) })}
     ${tile('Hồ sơ gốc đã nhận đủ', pf.pctDone + '%', `${pf.goc.done}/${pf.n} KUNN`, { meter: pf.pctDone, tone: pf.pctDone === 100 ? 'good' : '', act: A({ act: 'kl', goc: 'pending' }) })}
-    ${tile('KUNN quá hạn hồ sơ gốc', String(nQua), nQua ? `lâu nhất ${Math.max(0, ...cs.map((c) => (summaryOf(c.id) || {}).max_qua_han || 0))} ngày` : 'không có', { tone: nQua ? 'crit' : 'good', icon: nQua ? '⏱' : '✓', act: A({ act: 'kl', goc: 'qua' }) })}
+    ${tile('KUNN trễ nộp hồ sơ gốc', String(nQua), nQua ? `lâu nhất ${Math.max(0, ...cs.map((c) => (summaryOf(c.id) || {}).max_qua_han || 0))} ngày` : 'không có', { tone: nQua ? 'crit' : 'good', icon: nQua ? '⏱' : '✓', act: A({ act: 'kl', goc: 'qua' }) })}
   </div>
   ${chartsRow(pf, '')}
   <div class="grid-a grid-b">
     ${panel('Khách hàng', `Xếp theo giải ngân ${periodLabel(rg)} · bấm để mở`, `<div class="tw"><table class="t click"><thead><tr><th>Khách hàng</th><th class="right">Tổng giải ngân</th><th>GN 12 tháng gần nhất</th><th class="right">Còn lại chưa GN</th><th>Hóa đơn</th><th>Hồ sơ gốc</th></tr></thead><tbody>${rows}</tbody></table></div>`, '', 'fill')}
-    ${panel('Việc cần làm', todo.length ? `${errs.length} khách hàng lỗi hóa đơn · ${pf.overdue.length} KUNN quá hạn hồ sơ gốc` : '', todo.length ? `<ul class="todo">${todo.join('')}</ul>` : '<div class="okbox">✓ Không có việc tồn — không có hóa đơn lỗi, không KUNN nào quá hạn hồ sơ gốc.</div>', '', 'fill')}
+    ${panel('Việc cần làm', todo.length ? `${errs.length} khách hàng lỗi hóa đơn · ${pf.overdue.length} KUNN trễ nộp hồ sơ gốc` : '', todo.length ? `<ul class="todo">${todo.join('')}</ul>` : '<div class="okbox">✓ Không có việc tồn — không có hóa đơn lỗi, không KUNN nào trễ nộp hồ sơ gốc.</div>', '', 'fill')}
   </div>`;
 }
 
@@ -4867,7 +4867,7 @@ function openKunnList(f) {
     <select class="inp" id="dM" style="width:auto"><option value="">Mọi tháng giải ngân</option>${f.month && !months.includes(f.month) ? `<option value="${esc(f.month)}">${periodLabel(f.month)}</option>` : ''}${[...new Set(months.map((x) => x.slice(0, 4)))].map((y) => `<option value="${y}">Năm ${y}</option>`).join('')}${months.map((x) => `<option value="${x}">Tháng ${+x.slice(5)}/${x.slice(0, 4)}</option>`).join('')}</select>
     <select class="inp" id="dBy" style="width:auto"><option value="gn">theo ngày giải ngân</option><option value="hd">theo ngày hóa đơn</option></select>
     <select class="inp" id="dG" style="width:auto"><option value="">Mọi tình trạng hồ sơ gốc</option><option value="pending">Chưa đủ hồ sơ gốc</option>${Object.entries(GOC_CLS).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join('')}</select>
-    <select class="inp" id="dA" style="width:auto"><option value="">Mọi mức quá hạn</option>${AGE.map((l, i) => `<option value="${i}">Quá hạn ${l}</option>`).join('')}</select>
+    <select class="inp" id="dA" style="width:auto"><option value="">Mọi mức trễ nộp</option>${AGE.map((l, i) => `<option value="${i}">Trễ nộp ${l}</option>`).join('')}</select>
     <input class="inp" id="dQ" placeholder="Tìm số KUNN…" style="width:170px"><span style="flex:1"></span><button class="btn sm" id="dX">⬇ Xuất Excel danh sách</button></div>
     <div id="dSum" class="hist" style="margin:4px 0 8px"></div><div class="card tw" style="max-height:62vh"><table class="t click"><thead><tr><th>Khách hàng</th><th>Số KUNN</th><th>Ngày GN</th><th>Ngày ĐH</th><th class="right">Số tiền</th><th class="right">Dòng</th><th>Hồ sơ gốc</th><th>Hạn nộp</th><th>Chứng từ còn thiếu</th></tr></thead><tbody id="dB"></tbody></table></div></div>`);
   $('#dC', m).value = f.cid; $('#dM', m).value = f.month; $('#dBy', m).value = f.by || 'gn'; $('#dG', m).value = f.goc; $('#dA', m).value = String(f.age);
@@ -4881,7 +4881,7 @@ function openKunnList(f) {
     const nX = cur.filter((x) => x.xl).length;
     $('#dSum', m).textContent = `${cur.length} KUNN · tổng ${money(BK.sum(cur.map((x) => x.s.tong_gn)))}${nX ? ` · ${cur.length - nX} có bảng kê trong tool, ${nX} chỉ có trong file Excel (chưa có danh sách hóa đơn)` : ''} · bấm vào dòng để mở KUNN`;
     $('#dB', m).innerHTML = cur.slice(0, 1000).map(({ k, c: cc, s, cls, xl }) => `<tr ${xl ? A({ act: 'kx', cid: cc.id, so: k.so_kunn }) : A({ act: 'open', cid: cc.id, k: k.id })} class="${cls === 'qua' ? 'bad' : ''}"><td>${esc(cc.name)}</td><td><b>${esc(k.so_kunn)}</b></td><td>${dd(k.ngay_gn)}</td><td>${dd(k.ngay_dh)}</td><td class="num">${money(s.tong_gn)}</td><td class="num">${xl ? '—' : s.n}</td>
-      <td><span class="pill ${GOC_CLS[cls][1]}">${cls === 'qua' ? `Quá hạn ${s.quaHan} ngày` : GOC_CLS[cls][0]}</span>${xl ? '<div class="hist">chưa nạp bảng kê vào tool</div>' : `<div class="hist">${s.nDa}/${s.n} dòng đã nhận</div>`}</td><td>${dd(s.han)}</td>
+      <td><span class="pill ${GOC_CLS[cls][1]}">${cls === 'qua' ? `📄 Trễ nộp bản gốc ${s.quaHan} ngày` : GOC_CLS[cls][0]}</span>${xl ? '<div class="hist">chưa nạp bảng kê vào tool</div>' : `<div class="hist">${s.nDa}/${s.n} dòng đã nhận</div>`}</td><td>${dd(s.han)}</td>
       <td class="hist" style="max-width:260px">${esc([...new Set(k.lines.map((l) => l.thieu).filter(Boolean))].slice(0, 4).join('; '))}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Không có KUNN khớp bộ lọc</td></tr>';
   };
   ['dC', 'dM', 'dBy', 'dG', 'dA'].forEach((id) => { $('#' + id, m).onchange = draw; });
@@ -5032,7 +5032,7 @@ function renderKunnTab(body, an) {
     return true;
   });
   body.innerHTML = `<div class="bar"><input class="inp" id="kq" placeholder="Tìm số KUNN, nhà cung cấp, số hóa đơn…" value="${esc(S.q)}" style="min-width:300px">
-    <select class="inp" id="kfg"><option value="all">Mọi KUNN</option><option value="pending" ${S.fGoc === 'pending' ? 'selected' : ''}>Chưa đủ hồ sơ gốc</option><option value="qua_han" ${S.fGoc === 'qua_han' ? 'selected' : ''}>Quá hạn hồ sơ gốc</option></select>
+    <select class="inp" id="kfg"><option value="all">Mọi KUNN</option><option value="pending" ${S.fGoc === 'pending' ? 'selected' : ''}>Chưa đủ hồ sơ gốc</option><option value="qua_han" ${S.fGoc === 'qua_han' ? 'selected' : ''}>Trễ nộp hồ sơ gốc</option></select>
     <label style="font-size:13px"><input type="checkbox" id="kff" ${S.fFlag ? 'checked' : ''}> Chỉ KUNN có cảnh báo</label>
     <span class="muted" style="font-size:12.5px">${list.length}/${S.kunns.length} KUNN</span>${S.q ? '<button class="btn sm" id="kclr">✕ Bỏ lọc, xem tất cả KUNN</button>' : ''}<span style="flex:1"></span>
     <button class="btn sm" id="kopen">Mở hết</button><button class="btn sm" id="kclose">Thu gọn</button></div>
@@ -5058,7 +5058,7 @@ function kunnCard(k, s, an, q) {
     <span class="m">GN ${dd(k.ngay_gn) || '?'}${k.ngay_dh ? ' · ĐH ' + dd(k.ngay_dh) : ''} · ${s.n} dòng · ${money(s.tong_gn)}${k.so_tien != null && Math.abs(k.so_tien - s.tong_gn) > 1 ? ` <span class="pill p-warn" title="Số tiền KUNN ghi trên bảng kê">KUNN ${money(k.so_tien)}</span>` : ''}</span>
     ${nErr ? `<span class="pill p-err">${nErr} lỗi HĐ</span>` : ''}${nWarn ? `<span class="pill p-warn">${nWarn} cần xem</span>` : ''}${nTiep ? `<span class="pill p-info">${nTiep} GN tiếp</span>` : ''}
     <span class="sp"></span>${gocPill(s.goc)}<span class="m">${s.nDa}/${s.n} dòng</span>
-    ${s.quaHan ? `<span class="pill p-err">quá hạn ${s.quaHan} ngày</span>` : !s.done && s.han ? `<span class="m">hạn ${dd(s.han)}</span>` : ''}</div>
+    ${s.quaHan ? `<span class="pill p-err">📄 trễ nộp bản gốc ${s.quaHan} ngày</span>` : !s.done && s.han ? `<span class="m">hạn ${dd(s.han)}</span>` : ''}</div>
   ${open ? `<div class="kbody"><div class="bar">
       <button class="btn sm ok" data-allgoc="${k.id}">✓ Đã nhận đủ hồ sơ gốc cả KUNN</button>
       <button class="btn sm" data-selgoc="${k.id}" data-v="da_nhan">✓ Dòng đã chọn: đã nhận</button>
@@ -5488,7 +5488,7 @@ function renderGocTab(body) {
   const list = S.kunns.map((k) => ({ k, s: BK.kunnSummary(k, { hanNgay: hanNgay(), today }) })).filter(({ s }) => !s.done)
     .sort((a, b) => b.s.quaHan - a.s.quaHan || (a.k.ngay_gn || '').localeCompare(b.k.ngay_gn || ''));
   body.innerHTML = `<div class="note">Hạn nộp hồ sơ gốc mặc định: <b>${hanNgay()} ngày</b> sau ngày giải ngân (đổi trong Cài đặt), hoặc theo “Hạn bổ sung” đặt riêng cho từng KUNN.</div>
-  <div class="card tw"><table class="t"><thead><tr><th>KUNN</th><th>Ngày GN</th><th>Hạn</th><th>Quá hạn</th><th class="right">Số tiền</th><th>Đã nhận</th><th>Nhận thiếu</th><th>Chưa nhận</th><th>Chứng từ còn thiếu</th><th></th></tr></thead><tbody>
+  <div class="card tw"><table class="t"><thead><tr><th>KUNN</th><th>Ngày GN</th><th>Hạn nộp</th><th>Trễ nộp</th><th class="right">Số tiền</th><th>Đã nhận</th><th>Nhận thiếu</th><th>Chưa nhận</th><th>Chứng từ còn thiếu</th><th></th></tr></thead><tbody>
   ${list.map(({ k, s }) => { const thieu = [...new Set(k.lines.map((l) => l.thieu).filter(Boolean))];
     return `<tr class="${s.quaHan ? 'bad' : ''}"><td><b>${esc(k.so_kunn)}</b></td><td>${dd(k.ngay_gn)}</td><td>${dd(s.han)}</td><td>${s.quaHan ? `<span class="pill p-err">${s.quaHan} ngày</span>` : '<span class="pill p-mute">trong hạn</span>'}</td>
     <td class="num">${money(s.tong_gn)}</td><td class="num">${s.nDa}/${s.n}</td><td class="num">${s.nThieu || ''}</td><td class="num">${s.nChua || ''}</td><td class="hist" style="max-width:320px">${thieu.slice(0, 6).map(esc).join('; ')}${thieu.length > 6 ? '…' : ''}</td>
@@ -7917,7 +7917,7 @@ function renderCoOverview(body, c) {
       ${tile(`Giải ngân năm ${year}`, shortMoney(gnYear), `${ksGn.filter((k) => (k.ngay_gn || '').startsWith(year)).length} KUNN${ks.length > ksGn.length ? ` · ${ks.length - ksGn.length} chờ GN` : ''}`, { act: A({ ctab: 'so' }) })}
       ${tile('Đáo hạn gần nhất', nextDh ? dd(nextDh.dao_han) : '—', nextDh ? `KUNN ${nextDh.so} · ${shortMoney(nextDh.con_lai)}` : 'không có', { act: A({ ctab: 'kunn' }) })}
       ${(() => { const q = qhStats(c, krows); return tile('Quá hạn trả nợ', `${q.on.length} lần`, q.on.length ? `${q.dang.length ? `${q.dang.length} KUNN đang quá hạn · ` : ''}lâu nhất ${q.max} ngày` : 'chưa từng quá hạn', { tone: q.dang.length ? 'crit' : q.on.length ? 'warn' : '', act: A({ ctab: 'kunn', kf: 'qh' }) }); })()}
-      ${tile('Chờ bổ sung bản gốc', `${bsPend.length} KUNN`, bsQua.length ? `${bsQua.length} quá hạn` : bsPend.length ? 'chưa quá hạn' : 'không có', { tone: bsQua.length ? 'crit' : '', act: A({ ctab: 'kunn', kf: 'bs' }) })}
+      ${tile('Chờ bổ sung bản gốc', `${bsPend.length} KUNN`, bsQua.length ? `${bsQua.length} trễ nộp` : bsPend.length ? 'còn trong hạn' : 'không có', { tone: bsQua.length ? 'crit' : '', act: A({ ctab: 'kunn', kf: 'bs' }) })}
     </div>
     ${(() => { const ts = companyTasks(c); return ts.length ? `<section class="card panel"><header><h3>Việc cần làm của công ty</h3><span class="hist">${ts.length} việc</span></header><div class="tlist">${ts.slice(0, V.allTasks ? 200 : 6).map((t, i) => `<div class="trow2"><button class="trow" data-task="${i}"><span class="${SEV[t.sev][1]}">${SEV[t.sev][0]}</span><span>${esc(t.text)}</span><em>${esc(t.when || '')}</em></button><button class="rowdel" data-tdis="${i}" title="Ẩn việc này (đã xử lý / không cần)" aria-label="Ẩn việc">✕</button></div>`).join('')}</div>${ts.length > 6 && !V.allTasks ? `<button class="lnk" id="tMore">Xem cả ${ts.length} việc →</button>` : ''}</section>` : ''; })()}
     <section class="card panel"><header><h3>Hồ sơ giải ngân đang làm</h3><button class="lnk" data-ctab2="hoso">Xem tất cả hồ sơ →</button></header>
@@ -8480,8 +8480,8 @@ function renderCoKunn(body, c) {
   const keysNow = new Set(list.map(rk)); for (const k of [...V.kms]) if (!keysNow.has(k)) V.kms.delete(k);
   const multi = list.filter((r) => V.kms.has(rk(r)));
   const needPill = (r) => { const n = r.need; if (!n) return '<span class="m">—</span>'; if (n.src === 'goc') return gocPill(r); if (n.none) return '<span class="m">Không cần</span>'; if (n.done) return '<span class="pill p-ok">✓ Đã nhận đủ</span>';
-    return `<span class="pill ${n.qua ? 'p-err' : 'p-warn'}">${n.qua ? `✕ Quá hạn ${n.qua} ngày` : `! Chờ ${n.pend.length} bản gốc`}</span><div class="hist">${n.pend.map((b) => esc(b.ten)).join(', ')}${n.han ? ` · hạn ${dd(n.han)}` : ''}</div>`; };
-  const gocPill = (r) => !r.s ? '<span class="m">—</span>' : r.s.done ? '<span class="pill p-ok">✓ Đủ</span>' : r.s.quaHan ? `<span class="pill p-err">✕ Quá hạn ${r.s.quaHan} ngày</span>` : `<span class="pill p-warn">! Thiếu ${r.s.n - r.s.nDa}/${r.s.n}</span><div class="hist">hạn ${dd(r.s.han)}</div>`;
+    return `<span class="pill ${n.qua ? 'p-err' : 'p-warn'}">${n.qua ? `📄 Trễ nộp bản gốc ${n.qua} ngày` : `! Chờ ${n.pend.length} bản gốc`}</span><div class="hist">${n.pend.map((b) => esc(b.ten)).join(', ')}${n.han ? ` · hạn ${dd(n.han)}` : ''}</div>`; };
+  const gocPill = (r) => !r.s ? '<span class="m">—</span>' : r.s.done ? '<span class="pill p-ok">✓ Đủ</span>' : r.s.quaHan ? `<span class="pill p-err">📄 Trễ nộp bản gốc ${r.s.quaHan} ngày</span>` : `<span class="pill p-warn">! Thiếu ${r.s.n - r.s.nDa}/${r.s.n}</span><div class="hist">hạn ${dd(r.s.han)}</div>`;
   const hist = (so) => (S.store.log || []).filter((x) => x.customerId === c.id && so && x.text && x.text.includes(so)).slice(0, 12);
   const histHtml = (so) => { const h = hist(so); return h.length ? `<details class="khist"><summary>Lịch sử thay đổi (${h.length})</summary><ul>${h.map((x) => `<li>${esc(x.text)}<small>${esc(x.by || '')} · ${new Date(x.at).toLocaleString('vi-VN')}</small></li>`).join('')}</ul></details>` : ''; };
   const det = (r) => {
@@ -8755,7 +8755,7 @@ function exportTongHop(c) {
   c = cust(c.id) || c;
   const today = BK.todayISO(), rows = kunnRowsOf(c), wb = XLSX.utils.book_new();
   const sheet = (aoa, w, name) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = w.map((x) => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, name); };
-  const st = (r) => { const n = r.need; if (!n) return ''; if (n.none) return 'Không cần'; if (n.done) return 'Đã nhận đủ'; return (n.qua ? `Quá hạn ${n.qua} ngày` : 'Đang chờ') + (n.src === 'goc' ? ` (${n.nDa}/${n.n} hóa đơn)` : ` (${n.pend.map((b) => b.ten).join(', ')})`); };
+  const st = (r) => { const n = r.need; if (!n) return ''; if (n.none) return 'Không cần'; if (n.done) return 'Đã nhận đủ'; return (n.qua ? `Trễ nộp bản gốc ${n.qua} ngày` : 'Đang chờ') + (n.src === 'goc' ? ` (${n.nDa}/${n.n} hóa đơn)` : ` (${n.pend.map((b) => b.ten).join(', ')})`); };
   const src = (r) => (r.x ? (r.k ? 'File Excel + tool' : 'File Excel') : r.k && r.k.manual ? 'Nhập tay' : r.k && r.k.hsId ? 'Hồ sơ giải ngân' : 'Bảng kê');
   const head = [`TỔNG HỢP THEO DÕI KUNN — ${c.name}`], info = [`Ngày lập: ${dd(today)} · ${userName()}`];
   sheet([head, info, [], ['Số KUNN', 'Ngày giải ngân', 'Ngày đáo hạn', 'Còn (ngày)', 'Số tiền giải ngân', 'Đã thu', 'Dư nợ vay (gốc)', 'LS ban đầu %', 'LS hiện tại %', 'Gói / UBG', 'Bên thụ hưởng', 'Bổ sung bản gốc', 'Hạn bổ sung', 'Trạng thái', 'Nguồn', 'Ghi chú quản lý'],
