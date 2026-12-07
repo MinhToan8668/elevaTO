@@ -474,8 +474,20 @@ export function cohortInfo(cfg) {
     remaining,
     percent: Math.min(100, Math.round((total / max) * 100)),
     earlyBird: cfg.pricing && cfg.pricing.earlyBird ? moneyShort(cfg.pricing.earlyBird) : '',
+    regular: cfg.pricing && cfg.pricing.regular > (cfg.pricing.earlyBird || 0) ? moneyShort(cfg.pricing.regular) : '',
+    // Gói tự học qua video (recorded) — chỉ hiện khi bot đang bật (/tuhoc) và có giá.
+    ...goiVideo(cfg.pricing),
     schedule: cfg.schedule ? [cfg.schedule.days, cfg.schedule.time].filter(Boolean).join(' · ') : '',
     start: ngayKhaiGiang(cfg.cohort.startDate),
+  };
+}
+
+function goiVideo(p) {
+  if (!p || p.showSelfPaced === false || !(Number(p.selfPaced) > 0)) return { selfPaced: '', savePct: 0 };
+  const live = Number(p.earlyBird) || Number(p.regular) || 0;
+  return {
+    selfPaced: moneyShort(p.selfPaced),
+    savePct: live > p.selfPaced ? Math.round((1 - p.selfPaced / live) * 100) : 0,
   };
 }
 
