@@ -180,6 +180,21 @@ nav.stuck{border-bottom-color:var(--border);background:rgba(8,8,8,.92)}
 .slot-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;
   margin-top:14px;font-size:12.5px;color:var(--muted)}
 .slot-foot b{color:var(--emerald);font-weight:600}
+/* So sánh 2 gói trong thẻ số chỗ: cùng kiểu kính, giá gói video chữ xanh như tiêu đề */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.plan{display:flex;flex-direction:column;gap:2px;min-width:0;padding:11px 13px 10px;text-align:left;cursor:pointer;
+  font:inherit;font-size:12px;line-height:1.35;color:var(--muted);border-radius:var(--r-sm);
+  background:var(--card);border:1px solid var(--border2);transition:transform .25s var(--ease),border-color .2s}
+.plan:hover{transform:translateY(-2px);border-color:var(--border3)}
+.plan:active{transform:scale(.97)}
+.plan:focus-visible{outline:2px solid var(--emerald);outline-offset:2px}
+.plan small{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan b{display:flex;align-items:baseline;gap:7px;margin-top:2px;font-family:var(--ff-head);font-size:22px;font-weight:800;
+  letter-spacing:-.02em;color:var(--white)}
+.plan b s{font-size:12.5px;font-weight:600;color:var(--muted2);letter-spacing:0}
+.plan b s:empty{display:none}
+.plan.video small,.plan.video b{color:var(--emerald)}
+.plan-d i{font-style:normal;color:var(--emerald);margin-left:2px}
 .slot-rows{margin-top:20px;padding-top:18px;border-top:1px solid var(--border);
   display:flex;flex-direction:column;gap:11px}
 .slot-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
@@ -813,12 +828,24 @@ footer a:hover{color:var(--emerald)}
         <span data-tpl="Cohort mở khi đủ {{slots.max}} người"></span>
         <b data-tpl="còn {{computed.remaining}} suất"></b>
       </div>
+      <!-- So sánh 2 gói (giống ô khoá học trên link-bio). Bấm ô nào mở form với gói đó chọn sẵn. -->
+      <div class="plans" data-show="computed.price.showPlans">
+        <button class="plan" type="button" data-open>
+          <small data-tpl="🎥 Live · {{computed.cohortLabel}}"></small>
+          <b><span data-bind="computed.price.earlyBirdTr"></span><s data-bind="computed.price.regularTr"></s></b>
+          <span class="plan-d">Học cùng lớp, hỏi trực tiếp</span>
+        </button>
+        <button class="plan video" type="button" data-open data-plan="selfpaced">
+          <small>🎬 Học qua video</small>
+          <b data-bind="computed.price.selfPacedTr"></b>
+          <span class="plan-d">Học ngay, tối ưu thời gian học <i aria-hidden="true">↗</i></span>
+        </button>
+      </div>
       <div class="slot-rows">
-        <div class="slot-row">
+        <div class="slot-row" data-show="computed.price.noPlans">
           <span>Học phí Early Bird</span>
           <b><i class="thr" data-bind="computed.price.regular"></i><span data-bind="computed.price.earlyBird"></span></b>
         </div>
-        <div class="slot-row" data-show="pricing.showSelfPaced"><span>Gói tự học (recorded)</span><b data-bind="computed.price.selfPaced"></b></div>
         <div class="slot-row kg" data-show="computed.startDate.has"><span>Khai giảng dự kiến</span><b><span data-bind="computed.startDate.text"></span><small data-bind="computed.startDate.con"></small></b></div>
         <div class="slot-row"><span>Lịch học</span><b data-bind="computed.scheduleShort"></b></div>
         <div class="slot-row"><span>Số buổi</span><b data-tpl="{{schedule.sessions}} buổi × {{schedule.hoursPerSession}} tiếng"></b></div>
@@ -1476,6 +1503,13 @@ function money(n){
   n=Number(n)||0;
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'đ';
 }
+/* "3tr", "1,5tr" — cách viết của khối so sánh 2 gói, giống link-bio */
+function moneyTr(n){
+  n=Number(n)||0;
+  if(n>=1e6) return (Math.round(n/1e6*10)/10).toString().replace('.',',')+'tr';
+  if(n>=1e3) return Math.round(n/1e3)+'k';
+  return String(n);
+}
 function moneyShort(n){
   n=Number(n)||0;
   if(n>=1e6){var m=n/1e6;return (Math.round(m*10)/10).toString().replace('.',',')+'M'}
@@ -1532,7 +1566,10 @@ function compute(c){
       regular:money(reg2), regularShort:moneyShort(reg2),
       selfPaced:money(c.pricing.selfPaced), selfPacedShort:moneyShort(c.pricing.selfPaced),
       saveAmount:money(Math.max(0,reg2-eb)),
-      savePercent: reg2>0?Math.round((reg2-eb)/reg2*100):0
+      savePercent: reg2>0?Math.round((reg2-eb)/reg2*100):0,
+      earlyBirdTr:moneyTr(eb), regularTr:reg2>eb?moneyTr(reg2):'', selfPacedTr:moneyTr(c.pricing.selfPaced),
+      showPlans:!!(c.pricing.showSelfPaced && Number(c.pricing.selfPaced)>0),
+      noPlans:!(c.pricing.showSelfPaced && Number(c.pricing.selfPaced)>0)
     }
   };
   return c;
