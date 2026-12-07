@@ -104,10 +104,32 @@ function liveBlock(l) {
       // Có ngày khai giảng mà lớp đang mở → hiện ngày thay cho chữ trạng thái (chấm xanh nhấp nháy đã nói "đang mở").
       h('span', { class: 'live-tag' + (cohort.isOpen ? '' : ' off') }, h('span', { class: 'pulse' }),
         cohort.label + ' · ' + (cohort.isOpen && cohort.start ? 'Khai giảng ' + cohort.start : cohort.status)),
-      cohort.earlyBird ? h('span', { class: 'live-price' }, 'Early bird ', h('b', {}, cohort.earlyBird)) : null),
+      // Đã có khối so sánh 2 gói bên dưới (giá Live nằm trong đó) thì thôi nhắc lại giá ở dòng này.
+      cohort.earlyBird && !(cohort.selfPaced && l.cta) ? h('span', { class: 'live-price' }, 'Early bird ', h('b', {}, cohort.earlyBird)) : null),
     h('div', { class: 'meter', role: 'img', 'aria-label': `${cohort.total} trên ${cohort.max} chỗ đã được giữ` },
       h('i', { class: 'meter-fill', 'data-pct': String(cohort.percent) })),
     h('div', { class: 'live-row small' }, h('span', {}, left), cohort.schedule ? h('span', {}, cohort.schedule) : null));
+}
+
+/**
+ * So sánh 2 gói ngay trong ô khoá học: Live cùng cohort ↔ Học qua video. Ô video là một link
+ * riêng nằm TRÊN lớp phủ của ô, mở thẳng form đăng ký gói tự học trên trang khoá học (#dang-ky-tu-hoc).
+ */
+function plansBlock(l) {
+  if (!l.live || !cohort || !cohort.selfPaced || !cohort.earlyBird) return null;
+  const goc = safeUrl(l.ctaUrl) || safeUrl(l.url);
+  if (!goc) return null;
+  let videoUrl;
+  try { const u = new URL(goc, location.href); u.hash = 'dang-ky-tu-hoc'; videoUrl = u.href; } catch { return null; }
+  return h('div', { class: 'plans' },
+    h('div', { class: 'plan' },
+      h('small', {}, '🎥 Live · ' + cohort.label),
+      h('b', {}, cohort.earlyBird, cohort.regular ? h('s', {}, cohort.regular) : null),
+      h('span', {}, 'Học cùng lớp, hỏi trực tiếp')),
+    h('a', { class: 'plan video', ...linkAttrs(videoUrl) },
+      h('small', {}, '🎬 Học qua video'),
+      h('b', {}, cohort.selfPaced),
+      h('span', {}, 'Học ngay, tối ưu thời gian học ', h('i', { html: svg('arrow') }))));
 }
 
 /** Lưới nút công cụ trong một ô. Nằm TRÊN lớp link phủ cả ô, nên bấm nút nào đi đúng công cụ đó. */
@@ -143,7 +165,8 @@ function tile(l, i) {
       h('div', { class: 'f-top' }, chip(l), text, badge(l)),
       live,
       tools,
-      l.cta ? h('a', { class: 'cta', ...linkAttrs(safeUrl(l.ctaUrl) || l.url) }, l.cta, h('span', { html: svg('arrow') })) : null);
+      l.cta ? h('a', { class: 'cta', ...linkAttrs(safeUrl(l.ctaUrl) || l.url) }, l.cta, h('span', { html: svg('arrow') })) : null,
+      plansBlock(l));
   } else {
     const attrs = { class: `tile lg ${l.size}` };
     el = sheet

@@ -431,3 +431,13 @@ test('cohortInfo: ngày khai giảng (cohort.startDate) → "15/11"; không có 
   assert.equal(cohortInfo(cfg('2026-02-31')).start, '');
   assert.equal(cohortInfo(cfg(undefined)).start, '');
 });
+
+test('cohortInfo: giá học qua video để so với Live, chỉ khi gói tự học đang bật', () => {
+  const base = { cohort: { number: 9, status: 'open' }, slots: { max: 10, base: 0, registered: 3 },
+    pricing: { earlyBird: 3000000, regular: 4000000, selfPaced: 1500000, showSelfPaced: true } };
+  const c = cohortInfo(base);
+  assert.equal(c.selfPaced, '1,5tr');
+  assert.equal(c.regular, '4tr');
+  assert.equal(cohortInfo({ ...base, pricing: { ...base.pricing, showSelfPaced: false } }).selfPaced, '', 'tắt gói tự học thì không hiện');
+  assert.equal(cohortInfo({ ...base, pricing: { earlyBird: 3000000 } }).selfPaced, '', 'không có giá thì không hiện');
+});
