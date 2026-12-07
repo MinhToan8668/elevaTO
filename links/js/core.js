@@ -483,12 +483,8 @@ export function cohortInfo(cfg) {
 }
 
 function goiVideo(p) {
-  if (!p || p.showSelfPaced === false || !(Number(p.selfPaced) > 0)) return { selfPaced: '', savePct: 0 };
-  const live = Number(p.earlyBird) || Number(p.regular) || 0;
-  return {
-    selfPaced: moneyShort(p.selfPaced),
-    savePct: live > p.selfPaced ? Math.round((1 - p.selfPaced / live) * 100) : 0,
-  };
+  if (!p || p.showSelfPaced === false || !(Number(p.selfPaced) > 0)) return { selfPaced: '' };
+  return { selfPaced: moneyShort(p.selfPaced) };
 }
 
 /** Ngày khai giảng dự kiến (YYYY-MM-DD, bot đặt bằng /khaigiang) → "15/11"; không có / sai dạng → ''. */

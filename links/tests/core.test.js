@@ -438,7 +438,6 @@ test('cohortInfo: giá học qua video để so với Live, chỉ khi gói tự 
   const c = cohortInfo(base);
   assert.equal(c.selfPaced, '1,5tr');
   assert.equal(c.regular, '4tr');
-  assert.equal(c.savePct, 50);
   assert.equal(cohortInfo({ ...base, pricing: { ...base.pricing, showSelfPaced: false } }).selfPaced, '', 'tắt gói tự học thì không hiện');
   assert.equal(cohortInfo({ ...base, pricing: { earlyBird: 3000000 } }).selfPaced, '', 'không có giá thì không hiện');
 });
