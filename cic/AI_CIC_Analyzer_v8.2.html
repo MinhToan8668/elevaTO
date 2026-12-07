@@ -946,6 +946,7 @@ body.dm-only #_toast{top:16px!important}
 .tl-mtx table.tl-stk tr.hi td.fx{background:#FFF4EC!important}
 .tl-mtx tr.tl-sub td{padding-top:.18rem;padding-bottom:.18rem;font-size:.92em;color:var(--tx2);border-top:1px dashed var(--bd)}
 .tl-mtx tr.tl-sub td .d1{font-weight:400}
+.tl-mtx tr.tl-sub td .tl-mini{font-size:inherit;color:inherit}
 .tl-mtx tr.tl-sub .tl-subn{padding-left:1.1rem;position:relative}
 .tl-mtx tr.tl-sub .tl-subn:before{content:'';position:absolute;left:.35rem;top:.1em;bottom:.45em;width:.45rem;border-left:1px solid var(--bd);border-bottom:1px solid var(--bd)}
 .tl-mtx tr.tl-sub-nh .tl-subn,.tl-mtx tr.tl-subtot .tl-subn{color:var(--tx)}
@@ -995,7 +996,10 @@ body.dm-only #_toast{top:16px!important}
 .tl-ph{font-size:1rem;margin:.8rem 0 .5rem;color:var(--ac);border-bottom:2px solid var(--ac);padding-bottom:.2rem}
 .tl-snaps span i{font-style:normal;color:var(--tx3)}
 /* In: khổ ngang, mọi thứ vừa 1000px */
-body.tl-printing .tl-chart{width:1000px!important;height:330px!important}
+body.tl-printing .tl-chart{width:1040px!important;height:330px!important}
+body.tl-printing .tl-mtx{overflow:visible!important}
+@media print{#_toast,.cic-srch{display:none!important}}
+body.tl-printing .tl-mtx table.tl-stk,body.tl-printing .tl-mtx table.d{width:100%!important;min-width:0!important}
 body.tl-printing .tl-chart.sm{height:260px!important}
 body.tl-printing .tl-grid2{display:block}
 body.tl-printing .tl-grid2>*{margin-bottom:.8rem}
@@ -9502,7 +9506,7 @@ function _tlMtx(M,cfg){
   let h='<div class="tw"><div class="th"><span class="tt">'+cfg.title+(cfg.sub?' <span class="tl-mini">'+cfg.sub+'</span>':'')+'</span><span class="tc">'+(cfg.right||'')+'</span></div>';
   chunks.forEach(([a,b],ci)=>{
     if(chunks.length>1)h+='<div class="tl-chunk">Kỳ '+cols[a].label+' → '+cols[b-1].label+' <span>(phần '+(ci+1)+'/'+chunks.length+')</span></div>';
-    h+='<div class="tl-mtx"><table class="d tl-stk"><colgroup><col style="width:'+nameW+'px">'+fix.map(f=>'<col style="width:'+f.w+'px">').join('')+cols.slice(a,b).map(()=>'<col style="width:'+cw+'px">').join('')+'</colgroup>'
+    h+='<div class="tl-mtx"><table class="d tl-stk"><colgroup><col style="width:'+nameW+'px">'+fix.map(f=>'<col style="width:'+f.w+'px">').join('')+cols.slice(a,b).map(()=>P?'<col>':'<col style="width:'+cw+'px">').join('')+'</colgroup>'
       +'<thead><tr><th class="'+fxCls(0)+'"'+fxSt(0)+'>'+cfg.nameHead+'</th>'+fix.map((f,i)=>'<th class="c '+fxCls(i+1)+'"'+fxSt(i+1)+'>'+f.t+'</th>').join('')
       +cols.slice(a,b).map((c,i)=>{const k=a+i;return '<th class="c'+(TL.sel===k?' sel':'')+'" onclick="tlSelCol('+k+')" title="Bấm để xem chi tiết kỳ '+c.label+'">'+c.label+'</th>';}).join('')+'</tr></thead><tbody>';
     cfg.rows.forEach(r=>{
@@ -9673,7 +9677,7 @@ function tlHtmlCal(M){
   const P=!!TL._print;const per=P?Math.max(4,Math.floor((1000-170)/62)):months.length;
   for(let a=0;a<months.length;a+=per){const ms=months.slice(a,a+per);
     if(months.length>per)h+='<div class="tl-chunk">Kỳ '+_tlMonLbl(ms[0])+' → '+_tlMonLbl(ms[ms.length-1])+'</div>';
-    h+='<div class="tw"><div class="th"><span class="tt">Lịch tra CIC theo kỳ <span class="tl-mini">mỗi ô: ngày tra → ngày số liệu (SL); <b>in đậm</b> = bản đại diện kỳ</span></span></div><div class="tl-mtx"><table class="d tl-stk tl-cal"><colgroup><col style="width:'+(P?170:230)+'px">'+ms.map(()=>'<col style="width:'+(P?62:96)+'px">').join('')+'</colgroup><thead><tr><th class="fx fxl"'+(P?'':' style="left:0"')+'>Công ty</th>'
+    h+='<div class="tw"><div class="th"><span class="tt">Lịch tra CIC theo kỳ <span class="tl-mini">mỗi ô: ngày tra → ngày số liệu (SL); <b>in đậm</b> = bản đại diện kỳ</span></span></div><div class="tl-mtx"><table class="d tl-stk tl-cal"><colgroup><col style="width:'+(P?170:230)+'px">'+ms.map(()=>P?'<col>':'<col style="width:96px">').join('')+'</colgroup><thead><tr><th class="fx fxl"'+(P?'':' style="left:0"')+'>Công ty</th>'
       +ms.map(m=>{const n=M.rows.filter(r=>r.snaps.some(s=>bk(s)===m)).length;return '<th class="c">'+_tlMonLbl(m)+'<span class="d2 '+(n<M.rows.length?'tl-up':'tl-dn')+'">'+n+'/'+M.rows.length+'</span></th>';}).join('')+'</tr></thead><tbody>';
     M.rows.slice().sort((x,y)=>y.snaps.length-x.snaps.length||x.name.localeCompare(y.name,'vi')).forEach(r=>{
       h+='<tr><td class="fx fxl"'+(P?'':' style="left:0"')+' title="MST '+r.mst+'"><a style="cursor:pointer;color:var(--ac)" onclick="tlFocusCo(\''+r.mst+'\')">'+_dmEsc(shortName(r.name).substring(0,40))+'</a></td>'
@@ -9699,14 +9703,14 @@ function tlRenderBody(keepTab){
   const tabs=[['ov','Tổng quan'],['tctd','Dư nợ theo TCTD'],['co','Dư nợ theo công ty'],['od','Nợ quá hạn / nhóm ≥2'],['tsbd','Tài sản bảo đảm'],['cal','Độ phủ bản tra'],['src','Nguồn dữ liệu']];
   const keep={};if(keepTab)document.querySelectorAll('#tlBody .tl-mtx').forEach((m,i)=>{keep[i]=m.scrollLeft;});
   let h='<div class="tl-tabs">'+tabs.map(t=>'<button class="tl-tab'+(TL.tab===t[0]?' on':'')+'" data-t="'+t[0]+'" onclick="tlTab(\''+t[0]+'\',this)">'+t[1]+'</button>').join('')+'</div>';
-  const pn=(id,html)=>'<div class="tl-pn'+(TL.tab===id?' on':'')+'" id="tlpn-'+id+'">'+(TL._print?'<h2 class="tl-ph">'+(tabs.find(t=>t[0]===id)||[])[1]+'</h2>':'')+(typeof _tlCtxStrip==='function'?_tlCtxStrip(M,id):'')+html+'</div>';
+  const pn=(id,html)=>'<div class="tl-pn'+(TL.tab===id||TL._print?' on':'')+'" id="tlpn-'+id+'">'+(TL._print?'<h2 class="tl-ph">'+(tabs.find(t=>t[0]===id)||[])[1]+'</h2>':'')+(typeof _tlCtxStrip==='function'?_tlCtxStrip(M,id):'')+html+'</div>';
   h+=pn('ov',tlHtmlOverview(M))+pn('tctd',tlHtmlBankMatrix(M));
   h+=pn('co',tlHtmlCoMatrix(M));
   h+=pn('od',typeof tlHtmlOverdue==='function'?tlHtmlOverdue(M):'')+pn('tsbd',tlHtmlColl(M))+pn('cal',tlHtmlCal(M));
   if(!TL._print)h+=pn('src',tlHtmlSources(M));
   const sy=window.scrollY;el.innerHTML=h;if(keepTab)window.scrollTo(0,sy);
   document.querySelectorAll('#tlBody .tl-mtx').forEach((m,i)=>{if(m.classList.contains('tl-wrap'))return;m.scrollLeft=(keepTab&&keep[i]!=null)?keep[i]:m.scrollWidth;});
-  if(!TL._print)setTimeout(tlDrawCharts,20);
+  setTimeout(tlDrawCharts,20);
 }
 function _tlWin(M){
   const n=M.cols.length;if(TL._print||!TL.win||TL.win>=n)return {s:0,e:n-1,w:n,n};
@@ -9780,7 +9784,7 @@ function tlHtmlTopBanks(M){
   const rows=[...a1.banks.values()].filter(b=>_tlMv(b)>0).sort((x,y)=>_tlMv(y)-_tlMv(x)).slice(0,10);
   const tot=_tlMv(a1)||1;
   return '<table class="d" style="font-size:.74rem"><thead><tr><th>TCTD</th><th class="c" style="text-align:right!important">'+_tlMetricLbl()+'</th><th class="c" style="text-align:right!important">Tỷ trọng</th><th class="c" style="text-align:right!important">Δ so '+(a0?a0.label:'')+'</th></tr></thead><tbody>'
-    +rows.map(b=>{const p=a0?a0.banks.get(b.key):null;const share=_tlMv(b)/tot*100;return '<tr class="rowbtn" onclick="tlHiBank(\''+_dmEsc(b.key)+'\');tlTab(\'tctd\')"><td>'+_dmEsc(tctdLabel(b.name))+(_tlIsBig4(b.name)?'<span class="tl-b4">BIG4</span>':'')+(share>=10?'<span class="tl-big">'+share.toFixed(0)+'%</span>':'')+'</td><td class="am">'+fm(_tlMv(b))+'</td><td class="am">'+share.toFixed(1).replace('.',',')+'%</td><td class="am">'+(a0&&f!==l?_tlDelta(_tlMv(b),p?_tlMv(p):0):'—')+'</td></tr>';}).join('')
+    +rows.map(b=>{const p=a0?a0.banks.get(b.key):null;const share=_tlMv(b)/tot*100;return '<tr class="rowbtn" onclick="tlHiBank(\''+_dmEsc(b.key)+'\');tlTab(\'tctd\')"><td>'+_dmEsc(tctdLabel(b.name))+(_tlIsBig4(b.name)?'<span class="tl-b4">BIG4</span>':'')+(share>=10?'<span class="tl-big">'+share.toFixed(0)+'%</span>':'')+'</td><td class="am" style="text-align:right">'+fm(_tlMv(b))+'</td><td class="am" style="text-align:right">'+share.toFixed(1).replace('.',',')+'%</td><td class="am" style="text-align:right">'+(a0&&f!==l?_tlDelta(_tlMv(b),p?_tlMv(p):0):'—')+'</td></tr>';}).join('')
     +'</tbody></table>';
 }
 function tlHtmlColDetail(M,i){
@@ -10627,7 +10631,7 @@ function tlHtmlRisk(M){
     // tab Đánh giá
     const tabs=el.querySelector('.tl-tabs');
     if(tabs&&!tabs.querySelector('[data-t="rk"]')){const b=document.createElement('button');b.className='tl-tab'+(TL.tab==='rk'?' on':'');b.dataset.t='rk';b.innerHTML='<span class="tl-dotlv '+((M._assess||tlAssess(M)).lv)+'"></span>Đánh giá rủi ro';b.onclick=()=>tlTab('rk',b);tabs.insertBefore(b,tabs.children[1]||null);}
-    if(!document.getElementById('tlpn-rk')){const p=document.createElement('div');p.className='tl-pn'+(TL.tab==='rk'?' on':'');p.id='tlpn-rk';p.innerHTML=(TL._print?'<h2 class="tl-ph">Đánh giá rủi ro</h2>':'')+tlHtmlRisk(M);const ov=document.getElementById('tlpn-ov');ov.parentNode.insertBefore(p,ov.nextSibling);}
+    if(!document.getElementById('tlpn-rk')){const p=document.createElement('div');p.className='tl-pn'+(TL.tab==='rk'||TL._print?' on':'');p.id='tlpn-rk';p.innerHTML=(TL._print?'<h2 class="tl-ph">Đánh giá rủi ro</h2>':'')+tlHtmlRisk(M);const ov=document.getElementById('tlpn-ov');ov.parentNode.insertBefore(p,ov.nextSibling);}
     if(TL.tab==='rk'){document.querySelectorAll('#tlBody .tl-pn').forEach(x=>x.classList.toggle('on',x.id==='tlpn-rk'));}
     if(!TL._print&&!el.querySelector('.tl-crumb'))el.insertAdjacentHTML('afterbegin',_tlCrumb(M));
     _tlNavBtns();

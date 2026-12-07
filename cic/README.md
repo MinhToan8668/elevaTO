@@ -352,3 +352,4 @@ File mẫu để thử được gửi riêng ngoài repo.
 - Ô tìm ẩn khi kho chưa có S10A; không tìm thấy thì báo rõ để dán S10A.
 - Diễn biến › Dư nợ theo TCTD: mỗi TCTD tách dòng **Ngắn hạn (NH)** và **Trung–dài hạn (TDH)** (thêm "Nợ vay khác", "Ngoại bảng + Trái phiếu" khi có, để các dòng con cộng đúng bằng dòng TCTD), kèm dòng Tổng NH / Tổng TDH; Δ vẫn chỉ tính trên công ty có bản tra ở cả hai kỳ. Nút "Ẩn NH / TDH" để gọn bảng; Excel "TCTD x Ky" có cùng các dòng.
 - "Số TCTD có …" đếm theo đúng chỉ tiêu đang xem (trước đây đếm cả TCTD chỉ có ngoại bảng/trái phiếu nên lệch với số dòng trong bảng).
+- In PDF (Diễn biến): bảng ma trận trải hết bề ngang A4 ngang (cột kỳ chia đều phần còn lại), biểu đồ 1040px; nếu màn hình làm mới trong lúc chuẩn bị in (VD đồng bộ xong) vẫn vẽ lại biểu đồ và giữ mọi tab — trước đây có thể ra biểu đồ trống; ẩn thông báo nổi và ô tìm khi in.
