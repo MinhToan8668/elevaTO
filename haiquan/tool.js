@@ -208,12 +208,14 @@ function HQ_TOOL(BASE, TEST) {
     '.t{display:inline-block;padding:0 6px;border-radius:9px;font-size:11.5px;font-weight:600;white-space:nowrap}' +
     '.ok{background:#dcfce7;color:#047857}.bad{background:#fde9e7;color:#c00000}.w{background:#eef2f7;color:#667085}.y{background:#fff6dc;color:#7a4b00}' +
     'details{margin-top:6px}summary{cursor:pointer;color:#0b5cad;font-weight:600}.n{color:#667085;font-size:11.5px}' +
-    '</style><div class="p"><div class="h"><span>⚡ Tool tờ khai HQ</span><span><button id="min" title="Thu nhỏ">–</button><button id="cls" title="Đóng">×</button></span></div><div class="b" id="body">' +
-    '<details id="setup"><summary>Thiết lập (MST, CCCD, Gemini)</summary>' +
-    '<div class="g"><div><label>MST / Mã doanh nghiệp</label><input type="text" id="mst"></div><div><label>Số CCCD / CMT</label><input type="text" id="cccd"></div></div>' +
-    '<label>Gemini API key (đọc captcha) — để trống thì tự gõ captcha</label><input type="password" id="key" autocomplete="off" placeholder="AIza…">' +
+    '</style><div class="p"><div class="h"><span>⚡ Tool tờ khai HQ</span><span><button id="gear" title="Cài đặt (Gemini key)">⚙</button><button id="min" title="Thu nhỏ">–</button><button id="cls" title="Đóng">×</button></span></div><div class="b" id="body">' +
+    '<div id="cfg" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #c9d3e0;border-radius:8px;background:#f8fafc">' +
+    '<b>⚙ Cài đặt</b><label>Gemini API key (đọc captcha)</label><div class="g" style="align-items:center"><input type="password" id="key" autocomplete="new-password" placeholder="AIza…" style="flex:1"><button class="x s" id="eye" title="Hiện/ẩn key" style="flex:0;margin:0">👁</button></div>' +
     '<div class="g"><div><label>Model</label><input type="text" id="model"></div><div><label>&nbsp;</label><label style="color:#1d2939"><input type="checkbox" id="gem"> Tự đọc captcha bằng Gemini</label></div></div>' +
-    '<div class="n">Lưu trong trình duyệt máy này. Ảnh captcha được gửi tới Google Gemini để đọc.</div></details>' +
+    '<div class="n">Key lưu trong trình duyệt máy này, chỉ gửi tới Google Gemini. Để trống thì tự gõ captcha.</div><button class="x" id="cfgOk">Xong</button><button class="x s" id="cfgDel">Xoá key</button></div>' +
+    '<details id="setup"><summary>Thông tin chung (MST, CCCD)</summary>' +
+    '<div class="g"><div><label>MST / Mã doanh nghiệp</label><input type="text" id="mst"></div><div><label>Số CCCD / CMT</label><input type="text" id="cccd"></div></div></details>' +
+    '<div class="n" id="gstat" style="margin-top:4px"></div>' +
     '<details id="nap"><summary>Nạp danh sách tờ khai</summary><label>Copy cột Tờ khai (kèm các cột khác cũng được) từ Excel/Word rồi dán vào đây</label>' +
     '<textarea id="ta" placeholder="108000000001&#10;108000000002"></textarea><button class="x" id="load">Nạp danh sách</button><button class="x s" id="clr">Xoá danh sách</button></details>' +
     '<div><button class="x" id="go">▶ Bắt đầu</button><button class="x s" id="stop">⏸ Dừng</button><button class="x s" id="skip">⏭ Bỏ qua</button></div>' +
@@ -234,12 +236,23 @@ function HQ_TOOL(BASE, TEST) {
     el.onchange = function () {
       S.cfg[a[1]] = el.value.trim();
       if (a[1] === 'mst' || a[1] === 'cccd') S.list.forEach(function (it) { if (a[1] === 'mst' && !it.dnRieng) it.dn = S.cfg.mst; if (a[1] === 'cccd' && !it.cmtRieng) it.cmt = S.cfg.cccd; });
-      save(); render();
+      save(); render(); if (a[1] === 'key') gstat();
     };
   });
   if (!S.cfg.model) S.cfg.model = 'gemini-2.5-flash', $('model').value = S.cfg.model;
   $('gem').checked = S.cfg.gemini !== false;
-  $('gem').onchange = function () { S.cfg.gemini = $('gem').checked; save(); };
+  $('gem').onchange = function () { S.cfg.gemini = $('gem').checked; save(); gstat(); };
+  function gstat() {
+    $('gstat').innerHTML = S.cfg.key && S.cfg.gemini !== false ? 'Captcha: Gemini đọc tự động ✓ <a id="g2" style="color:#0b5cad;cursor:pointer">đổi</a>'
+      : 'Captcha: tự gõ — <a id="g2" style="color:#0b5cad;cursor:pointer">⚙ thêm Gemini API key</a> để tool tự đọc';
+    $('g2').onclick = openCfg;
+  }
+  function openCfg() { var c = $('cfg'); c.style.display = c.style.display === 'none' ? 'block' : 'none'; $('key').type = 'password'; }
+  $('gear').onclick = openCfg;
+  $('eye').onclick = function () { $('key').type = $('key').type === 'password' ? 'text' : 'password'; };
+  $('cfgOk').onclick = function () { $('key').onchange(); $('key').type = 'password'; $('cfg').style.display = 'none'; };
+  $('cfgDel').onclick = function () { $('key').value = ''; $('key').onchange(); };
+  gstat();
   if (!S.cfg.mst) $('setup').open = true;
   if (!S.list.length) $('nap').open = true;
 

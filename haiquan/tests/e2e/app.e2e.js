@@ -132,7 +132,15 @@ async function moTool(params, n) {
   await bam();
   await site.locator('#mst').fill('4000000000'); await site.locator('#mst').dispatchEvent('change');
   await site.locator('#cccd').fill('012345678901'); await site.locator('#cccd').dispatchEvent('change');
-  await site.locator('#key').fill('test-key'); await site.locator('#key').dispatchEvent('change');
+  // Gemini key nằm trong ⚙ Cài đặt, mặc định ẩn, ô nhập dạng mật khẩu
+  assert.equal(await site.locator('#key').isVisible(), false);
+  assert.match(await site.locator('#gstat').textContent(), /tự gõ/);
+  await site.locator('#gear').click();
+  assert.equal(await site.locator('#key').getAttribute('type'), 'password');
+  await site.locator('#key').fill('test-key');
+  await site.locator('#cfgOk').click();
+  assert.equal(await site.locator('#key').isVisible(), false);
+  assert.match(await site.locator('#gstat').textContent(), /Gemini đọc tự động/);
   await site.locator('#ta').fill(BANG_KE);
   await site.locator('#load').click();
   assert.match(await site.locator('#msg').textContent(), /Đã nạp 3 tờ khai/);
