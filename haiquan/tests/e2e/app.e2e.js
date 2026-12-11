@@ -168,7 +168,7 @@ async function moTool(params, n, opt = {}) {
   assert.match(await site.locator('#msg').textContent(), /Đã nạp 3 tờ khai/);
   await site.locator('#go').click();
   const S = () => site.evaluate(() => JSON.parse(localStorage.getItem('hq_tool_v1') || '{}')).catch(() => ({}));
-  return { ctx, site, errors, bam, S, geminiCalls: () => geminiCalls };
+  return { ctx, site, errors, bam, S, ten: (params.match(/[a-z]+=\w+/g) || ['ajax']).join('_').replace(/=/g, ''), geminiCalls: () => geminiCalls };
 }
 async function choXong(t, n, onTick) {
   const t0 = Date.now();
@@ -202,6 +202,14 @@ async function kiemTra(t, s) {
   assert.match(doc, /Đã thông quan ngày 14-04-2026 16:39:12/);
   assert.match(doc, /CHƯA THÔNG QUAN — ô Ngày thông quan trống/);
   assert.match(doc, /KHÔNG TÌM THẤY TỜ KHAI/);
+  // mọi chế độ: ảnh 1 dải dọc — header → footer, cắt ngang theo khung nội dung, không dính bảng tool
+  const dims = await t.site.evaluate(() => new Promise((res) => {
+    const rq = indexedDB.open('hq_tool_img', 1);
+    rq.onsuccess = () => { const q = rq.result.transaction('img').objectStore('img').get('108000000001'); q.onsuccess = () => res([q.result.w, q.result.h]); };
+  }));
+  assert.ok(Math.abs(dims[0] - 926 * 1.5) < 6, 'bề ngang ' + dims[0]);
+  assert.ok(dims[1] > 800 * 1.5 + 100, 'ảnh cao hơn màn hình (có phần tràn): ' + dims[1]);
+  if (SHOTS) fs.writeFileSync(path.join(SHOTS, 'chup_' + (t.ten || 'x') + '.jpg'), await z.file('word/media/image1.jpeg').async('nodebuffer'));
   return z;
 }
 
@@ -210,17 +218,7 @@ test('AJAX: bookmarklet tự chạy cả danh sách, captcha sai thì thử lạ
   const s = await choXong(t, 3);
   assert.ok(t.geminiCalls() >= 4, 'có thử lại sau captcha sai');
   const z = await kiemTra(t, s);
-  // ảnh: nguyên trang (header → footer), bề ngang = khung 890px ± 18px, tỉ lệ 1,5
-  const dims = await t.site.evaluate(() => new Promise((res) => {
-    const rq = indexedDB.open('hq_tool_img', 1);
-    rq.onsuccess = () => { const q = rq.result.transaction('img').objectStore('img').get('108000000001'); q.onsuccess = () => res([q.result.w, q.result.h]); };
-  }));
-  assert.ok(Math.abs(dims[0] - 926 * 1.5) < 6, 'bề ngang ' + dims[0]);
-  assert.ok(dims[1] > 800 * 1.5 + 100, 'ảnh cao hơn màn hình (có phần tràn): ' + dims[1]);
-  if (SHOTS) {
-    fs.writeFileSync(path.join(SHOTS, 'chup.jpg'), await z.file('word/media/image1.jpeg').async('nodebuffer'));
-    await t.site.screenshot({ path: path.join(SHOTS, 'panel.png') });
-  }
+  if (SHOTS) await t.site.screenshot({ path: path.join(SHOTS, 'panel.png') });
   // copy kết quả
   await t.site.locator('#copy').click();
   assert.match(await t.site.locator('#msg').textContent(), /Đã copy/);

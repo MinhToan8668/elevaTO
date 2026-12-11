@@ -205,7 +205,7 @@ function HQ_TOOL(BASE, TEST) {
   if (TEST) return CORE;
 
   // ==================================================================== chạy trên trang HQ
-  var VERSION = '2026.12.11-6';
+  var VERSION = '2026.12.11-7';
   if (window.__hqTool) {
     if (window.__hqTool.v === VERSION) { window.__hqTool.show(); return; }
     // bảng của bản cũ còn mở trên trang: gỡ đi rồi mở bản này
@@ -572,9 +572,11 @@ function HQ_TOOL(BASE, TEST) {
         if (r0.width < W0 - 40) { x = Math.max(0, Math.floor(r0.left - 18)); width = Math.min(W0 - x, Math.ceil(r0.width + 36)); }
       }
     }
+    var an = host.style.visibility; host.style.visibility = 'hidden'; // chắc chắn ảnh không dính bảng tool
+    try {
     var cv = await w.html2canvas(de, { x: x, y: 0, width: width, height: H0, scrollX: 0, scrollY: 0, windowWidth: w.innerWidth, windowHeight: w.innerHeight,
       scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false, ignoreElements: function (el) { return el === host || el === fr; } });
-    w.scrollTo(sx, sy);
+    } finally { host.style.visibility = an; w.scrollTo(sx, sy); }
     return { data: cv.toDataURL('image/jpeg', 0.9), w: cv.width, h: cv.height };
   }
 
