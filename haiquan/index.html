@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tool tra cứu tờ khai Hải quan</title>
+<link rel="icon" href="../favicon.ico">
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#1d2939;--muted:#667085;--line:#dfe5ee;--blue:#0b5cad;--yel:#f5b400}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Arial,sans-serif}
+.w{max-width:820px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:24px;margin:0 0 4px;color:var(--blue)}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+h2{font-size:17px;margin:0 0 10px}
+ol{margin:0;padding-left:22px}li{margin:6px 0}
+.bm{display:inline-block;background:var(--yel);color:#1d2939;font-weight:700;padding:10px 18px;border-radius:8px;text-decoration:none;border:2px dashed #b88600;cursor:grab}
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+code{background:#eef2f7;padding:1px 6px;border-radius:4px}
+.warn{background:#fff6dc;border-color:#f3d27a}
+.ok{color:#079455;font-weight:600;margin-left:8px}
+.red{color:#c00000;font-weight:600}
+</style></head><body><div class="w">
+<h1>Tool tra cứu tờ khai Hải quan</h1>
+<p class="sub">Tự điền Số tờ khai, Mã doanh nghiệp, Số CCCD trên trang Tra cứu thông tin tờ khai của customs.gov.vn, đọc captcha bằng Gemini,
+chụp nguyên trang kết quả và xuất Word. Tờ khai <span class="red">chưa thông quan</span> được báo đỏ ngay.</p>
+
+<div class="card"><h2>Bước 1: Cài tool (chỉ làm 1 lần)</h2>
+<ol>
+<li>Bật thanh Favorites: nhấn <code>Ctrl + Shift + B</code>.</li>
+<li>Kéo nút vàng dưới đây thả lên thanh Favorites:<br><br><a class="bm" id="bm" href="#">⚡ Tool tờ khai HQ</a><br><br></li>
+<li>Nếu không kéo được: bấm <button id="copyBm">Copy link tool</button><span id="ok1" class="ok"></span><br>
+Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tên <code>Tool tờ khai HQ</code>, dán vào ô <b>URL</b> rồi Save.</li>
+<li>Muốn tool tự đọc captcha: lấy API key Gemini miễn phí ở <b>Google AI Studio → Get API key</b>. Không có key thì tool dừng ở mỗi tờ khai để bạn gõ captcha.</li>
+</ol></div>
+
+<div class="card"><h2>Bước 2: Chạy</h2>
+<ol>
+<li>Mở trang <b>Tra cứu thông tin tờ khai hải quan</b> (<a href="https://www.customs.gov.vn/index.jsp?pageId=136&amp;cid=93" target="_blank" rel="noopener">customs.gov.vn → Dịch vụ công trực tuyến → Tra cứu thông tin tờ khai</a>).</li>
+<li>Bấm <b>⚡ Tool tờ khai HQ</b> trên thanh Favorites. Bảng điều khiển hiện ở góc phải dưới.</li>
+<li>Lần đầu: mở <b>Thiết lập</b>, điền <b>MST</b>, <b>Số CCCD</b> (dùng chung cho cả danh sách) và <b>Gemini API key</b>.</li>
+<li>Copy cột <b>Tờ khai thông quan</b> trong file bảng kê (copy luôn cả mấy cột bên cạnh cũng được: tool tự nhận số tờ khai 12 chữ số, số HĐ / invoice đưa vào ghi chú,
+ô gộp nhiều dòng chỉ tra 1 lần), dán vào ô trong bảng, bấm <b>Nạp danh sách</b>.</li>
+<li>Bấm <b>▶ Bắt đầu</b>. Với từng tờ khai, tool điền form, đọc captcha (sai thì tự làm lại), bấm <b>Lấy thông tin</b>,
+chụp <b>nguyên trang</b> từ băng "HẢI QUAN VIỆT NAM" xuống hết chân trang (phần tràn khỏi màn hình cũng vào ảnh) rồi sang tờ kế tiếp.</li>
+<li>Ô <b>Ngày thông quan</b> trống thì tờ khai được note <span class="red">CHƯA THÔNG QUAN</span> ngay trong khung đỏ của bảng. Tool còn cảnh báo:
+không tìm thấy tờ khai, còn nợ thuế, Luồng Đỏ, chưa qua khu vực giám sát, mã đơn vị trên kết quả khác MST đã nhập.</li>
+<li>Chạy xong, bấm <b>⬇ Tải Word</b>: đầu file là bảng tổng hợp (dòng chưa thông quan tô đỏ), sau đó mỗi tờ khai một trang gồm trạng thái và ảnh chụp.
+Times New Roman 13, lề trên/dưới 0,7", trái/phải 0,8". Bấm <b>Copy kết quả</b> để dán bảng tổng hợp vào Excel.</li>
+</ol></div>
+
+<div class="card warn"><h2>Lưu ý</h2>
+<ol>
+<li>Tool nhớ tiến độ. Nếu trang bị tải lại hoặc lỡ đóng, mở lại trang tra cứu và bấm ⚡ Tool tờ khai HQ, tool chạy tiếp đúng chỗ.
+Muốn tra lại một tờ khai thì bấm vào số tờ khai đó trong bảng.</li>
+<li>Khi chạy, trang tra cứu được mở lại trong một khung phủ kín màn hình (nhìn y như trang gốc) để bấm xong trang có tải lại cũng không mất.
+Nếu trang không cho mở trong khung, tool chạy thẳng trên trang: mỗi lần trang tải lại sau khi bấm, bạn bấm ⚡ thêm lần nữa.</li>
+<li>Gemini đọc sai captcha 3 lần liền thì tool chuyển sang chờ bạn gõ (ô captcha viền cam, gõ xong nhấn Enter).</li>
+<li>Không chụp được ảnh (trang chặn tải thư viện chụp): tự chụp bằng <code>Win + Shift + S</code>, bấm 📷 ở dòng tờ khai trong bảng tool rồi <code>Ctrl + V</code>.</li>
+<li>Danh sách, kết quả, ảnh và Gemini key chỉ lưu trong trình duyệt máy này. Thứ duy nhất gửi ra ngoài là ảnh captcha (gửi tới Google Gemini để đọc).</li>
+</ol></div>
+</div>
+<script src="tool.js"></script>
+<script>
+var base = /^https?:/.test(location.protocol) ? location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') : 'https://minhtoan8668.github.io/elevaTO/haiquan/';
+var bm = 'javascript:' + encodeURIComponent('(' + HQ_TOOL.toString() + ')(' + JSON.stringify(base) + ');void 0');
+document.getElementById('bm').href = bm;
+document.getElementById('bm').onclick = function (e) { e.preventDefault(); alert('Hãy KÉO nút này lên thanh Favorites, không bấm trực tiếp ở đây.'); };
+function cp(t, id) { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); document.getElementById(id).textContent = 'Đã copy ✓'; } catch (e) {} ta.remove(); }
+document.getElementById('copyBm').onclick = function () { cp(bm, 'ok1'); };
+</script>
+</body></html>
