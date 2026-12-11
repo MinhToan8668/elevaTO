@@ -74,6 +74,16 @@ function HQ_TOOL(BASE, TEST) {
     });
     return thuTu.map(function (k) { var x = out[k]; return { tk: x.tk, dn: x.dn || mst || '', cmt: x.cmt || cccd || '', ghichu: x.notes.join(' · ') }; });
   }
+  /** Lấy mã captcha từ câu trả lời của AI (có khi kèm chữ "The captcha is …"). */
+  function layMa(s) {
+    s = String(s || '').trim();
+    var t = sachCaptcha(s); if (t) return t;
+    var lines = s.split(/\n/).map(function (l) { return l.replace(/[`'"*\s.:]/g, ''); }).filter(function (l) { return /^[0-9a-zA-Z]{4,6}$/.test(l); });
+    if (lines.length) return lines[lines.length - 1].toLowerCase();
+    var BO = /^(the|this|that|code|text|image|captcha|reads|answer|characters?|letters?|here|says|is|are|cannot|read|sorry|unable|clear|with|from|what|your|there|which|seems|looks|appears)$/i;
+    var m = (s.match(/\b[0-9a-zA-Z]{4,6}\b/g) || []).filter(function (x) { return !BO.test(x); });
+    return m.length ? m[m.length - 1].toLowerCase() : '';
+  }
   function sachCaptcha(s) { var t = String(s || '').replace(/[^0-9a-zA-Z]/g, '').toLowerCase(); return t.length >= 4 && t.length <= 6 ? t : ''; }
   function textGemini(j) { try { return j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''); } catch (e) { return ''; } }
 
@@ -164,7 +174,7 @@ function HQ_TOOL(BASE, TEST) {
     ].concat(files));
   }
 
-  var CORE = { phanTich: phanTich, danhGia: danhGia, docDan: docDan, sachCaptcha: sachCaptcha, textGemini: textGemini, buildDocx: buildDocx, zip: zip, crc32: crc32 };
+  var CORE = { layMa: layMa, phanTich: phanTich, danhGia: danhGia, docDan: docDan, sachCaptcha: sachCaptcha, textGemini: textGemini, buildDocx: buildDocx, zip: zip, crc32: crc32 };
   if (TEST) return CORE;
 
   // ==================================================================== chạy trên trang HQ
@@ -219,13 +229,15 @@ function HQ_TOOL(BASE, TEST) {
     '<details id="nap"><summary>Nạp danh sách tờ khai</summary><label>Copy cột Tờ khai (kèm các cột khác cũng được) từ Excel/Word rồi dán vào đây</label>' +
     '<textarea id="ta" placeholder="108000000001&#10;108000000002"></textarea><button class="x" id="load">Nạp danh sách</button><button class="x s" id="clr">Xoá danh sách</button></details>' +
     '<div><button class="x" id="go">▶ Bắt đầu</button><button class="x s" id="stop">⏸ Dừng</button><button class="x s" id="skip">⏭ Bỏ qua</button></div>' +
-    '<div class="m" id="msg">Nạp danh sách rồi bấm Bắt đầu.</div><div class="al" id="al"></div>' +
+    '<div class="m" id="msg">Nạp danh sách rồi bấm Bắt đầu.</div><div id="log" class="n" style="max-height:66px;overflow:auto;margin-top:4px;white-space:pre-wrap"></div><div class="al" id="al"></div>' +
     '<div id="tbl"></div>' +
     '<div><button class="x" id="word">⬇ Tải Word</button><button class="x s" id="copy">Copy kết quả</button><button class="x s" id="reset">Xoá kết quả</button></div>' +
-    '<div class="n" style="margin-top:6px">Ảnh tự chụp: bấm 📷 ở dòng tờ khai rồi Ctrl+V ảnh (Win+Shift+S).</div>' +
+    '<div class="n" style="margin-top:6px">Ảnh tự chụp: bấm 📷 ở dòng tờ khai rồi Ctrl+V ảnh (Win+Shift+S). Captcha không chạy: bấm <a id="diag" style="color:#0b5cad;cursor:pointer">🔍 Chẩn đoán</a> rồi dán gửi người hỗ trợ.</div>' +
     '</div></div>';
   var $ = function (id) { return root.getElementById(id); };
   var ui = $('body');
+  var diag = {};
+  function log(t) { var l = $('log'); if (!l) return; var d0 = new Date(); l.textContent = (l.textContent ? l.textContent + '\n' : '') + d0.toTimeString().slice(0, 8) + ' ' + t; l.scrollTop = 1e9; }
   function msg(t, c) { var m = $('msg'); m.textContent = t; m.className = 'm' + (c ? ' ' + c : ''); }
   window.__hqTool = { show: function () { host.style.display = 'block'; } };
   $('cls').onclick = function () { if (running && !confirm('Đang chạy. Đóng bảng sẽ dừng tool?')) return; stopFlag = true; host.style.display = 'none'; };
@@ -341,27 +353,81 @@ function HQ_TOOL(BASE, TEST) {
     for (var i = 0; i < bs.length; i++) if (/lấy thông tin/i.test(bs[i].innerText || bs[i].value || '')) return bs[i];
     return null;
   }
-  function captchaImg(d, inp) {
-    var el = inp, img = null;
-    for (var k = 0; k < 4 && el && !img; k++) { el = el.parentElement; if (el) img = el.querySelector('img, canvas'); }
-    if (!img) Array.prototype.forEach.call(d.querySelectorAll('img, canvas'), function (x) { if (!img && /captcha/i.test((x.src || '') + x.id + x.className)) img = x; });
-    return img;
+  // ---- captcha: tìm phần tử hiển thị mã (ảnh / canvas / chữ HTML / ảnh nền) cạnh ô "Nhập mã Captcha"
+  function captchaEl(d, inp) {
+    var el = inp, found = null;
+    for (var k = 0; k < 4 && el && !found; k++) {
+      el = el.parentElement; if (!el) break;
+      found = el.querySelector('img, canvas, svg');
+      if (!found) Array.prototype.some.call(el.querySelectorAll('*'), function (x) { // mã viết bằng chữ
+        if (x.querySelector('input,button,select') || !textCaptcha(x)) return false;
+        found = x; return true;
+      });
+      if (!found) Array.prototype.some.call(el.querySelectorAll('*'), function (x) {
+        if (x === inp || x.contains(inp) || x.querySelector('input,button')) return false;
+        var bg = (x.ownerDocument.defaultView.getComputedStyle(x).backgroundImage || '');
+        if (/url\(/.test(bg) || /captcha/i.test(x.id + ' ' + x.className)) { found = x; return true; }
+        return false;
+      });
+    }
+    if (!found) Array.prototype.some.call(d.querySelectorAll('img, canvas, [id*=aptcha], [class*=aptcha]'), function (x) {
+      if (x !== inp && x.tagName !== 'INPUT' && /captcha/i.test((x.src || '') + x.id + x.className)) { found = x; return true; } return false;
+    });
+    return found;
   }
-  async function captchaPng(img) {
-    if (img.tagName === 'CANVAS') return img.toDataURL('image/png');
-    for (var i = 0; i < 50 && !(img.complete && img.naturalWidth); i++) await sleep(100);
-    var k = 3, c = document.createElement('canvas'); // phóng to 3 lần cho Gemini đọc rõ
-    c.width = (img.naturalWidth || img.width) * k; c.height = (img.naturalHeight || img.height) * k;
-    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
-    try { return c.toDataURL('image/png'); } catch (e) { return null; }
+  function textCaptcha(el) { // mã viết bằng chữ HTML (không phải ảnh): đọc thẳng
+    if (!el || /^(IMG|CANVAS|SVG|svg)$/.test(el.tagName)) return '';
+    var t = (el.innerText || el.textContent || '').replace(/\s+/g, '');
+    return /^[0-9a-zA-Z]{4,6}$/.test(t) ? t : '';
+  }
+  function toPng(src, k) {
+    var c = document.createElement('canvas');
+    c.width = (src.naturalWidth || src.width) * k; c.height = (src.naturalHeight || src.height) * k;
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png'); // ném lỗi nếu ảnh khác domain (canvas bị "bẩn")
+  }
+  /** → { code } nếu đọc thẳng được, { png } để gửi Gemini, hoặc { why } khi không lấy được. Ghi cách đã dùng vào diag. */
+  async function layCaptcha(d, inp) {
+    var el = captchaEl(d, inp);
+    diag.captchaTag = el ? el.tagName + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className : '') : 'không thấy';
+    if (!el) return { why: 'Không tìm thấy ảnh captcha cạnh ô nhập' };
+    var t = textCaptcha(el); if (t) { diag.captchaCach = 'chữ HTML'; return { code: t }; }
+    if (el.tagName === 'CANVAS') { try { diag.captchaCach = 'canvas'; return { png: el.toDataURL('image/png') }; } catch (e) {} }
+    if (el.tagName === 'IMG') {
+      for (var i = 0; i < 50 && !(el.complete && el.naturalWidth); i++) await sleep(100);
+      try { diag.captchaCach = 'ảnh'; return { png: toPng(el, 3) }; } catch (e) { diag.captchaLoi = 'canvas bẩn: ' + e.message; }
+      // ảnh không vẽ lại được: tự tải một mã mới (cùng phiên đăng nhập), hiện lên trang và gửi đúng ảnh đó
+      try {
+        var r = await fetch(el.src.replace(/([?&])_hq=\d+/, '$1') + (el.src.indexOf('?') < 0 ? '?' : '&') + '_hq=' + Date.now(), { credentials: 'include', cache: 'no-store' });
+        var blob = await r.blob(), url = URL.createObjectURL(blob), im = new Image();
+        await new Promise(function (res, rej) { im.onload = res; im.onerror = rej; im.src = url; });
+        el.src = url; diag.captchaCach = 'tải lại ảnh';
+        return { png: toPng(im, 3) };
+      } catch (e) { diag.captchaLoi = (diag.captchaLoi || '') + ' | tải lại: ' + e.message; }
+    }
+    // cách cuối: chụp đúng vùng captcha
+    try {
+      var w = el.ownerDocument.defaultView;
+      if (await ensureLib(w)) {
+        var cv = await w.html2canvas(el, { scale: 3, backgroundColor: '#ffffff', logging: false, useCORS: true });
+        diag.captchaCach = 'chụp vùng'; return { png: cv.toDataURL('image/png') };
+      }
+    } catch (e) { diag.captchaLoi = (diag.captchaLoi || '') + ' | chụp: ' + e.message; }
+    return { why: 'Không lấy được ảnh captcha (' + (diag.captchaLoi || el.tagName) + ')' };
   }
   async function gemini(png) {
-    var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(S.cfg.model || 'gemini-2.5-flash') + ':generateContent', {
+    var model = S.cfg.model || 'gemini-2.5-flash', gc = { temperature: 0 };
+    if (/2\.5-flash/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 }; // trả lời ngay, không "nghĩ"
+    var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': S.cfg.key },
-      body: JSON.stringify({ contents: [{ parts: [{ text: 'This image is a website captcha of about 5 characters (lowercase letters and/or digits). Reply with only those characters, no spaces, no explanation.' }, { inline_data: { mime_type: 'image/png', data: png.split(',')[1] } }] }], generationConfig: { temperature: 0 } })
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'This image is a website captcha of about 5 characters (lowercase letters and/or digits). Reply with only those characters, no spaces, no explanation.' }, { inline_data: { mime_type: 'image/png', data: png.split(',')[1] } }] }], generationConfig: gc })
     });
-    if (!r.ok) throw new Error('Gemini ' + r.status + ': ' + (await r.text()).slice(0, 150));
-    return sachCaptcha(textGemini(await r.json()));
+    if (!r.ok) throw new Error('Gemini ' + r.status + ': ' + (await r.text()).slice(0, 200));
+    var raw = textGemini(await r.json());
+    diag.geminiTraLoi = raw;
+    var c = layMa(raw);
+    if (!c) throw new Error('Gemini trả lời "' + raw.slice(0, 60) + '" — không ra mã 4–6 ký tự');
+    return c;
   }
   function bodyText(d) { try { return d.body.innerText || ''; } catch (e) { return ''; } }
   function kind(m) {
@@ -418,7 +484,7 @@ function HQ_TOOL(BASE, TEST) {
 
   async function ghiNhan(it, out, m2) {
     var text = bodyText(D()), shot = null;
-    try { shot = await snap(); } catch (e) { shot = null; }
+    try { shot = await snap(); if (!shot) log('⚠ Không nạp được thư viện chụp — tự chụp và bấm 📷'); } catch (e) { shot = null; log('⚠ Chụp lỗi: ' + e.message); }
     var r = out === 'ok' ? { status: 'ok', fields: phanTich(text, it.tk, it.dn || S.cfg.mst) } : { status: 'khong_thay', fields: {}, msg: m2 };
     if (shot) await imgPut(it.tk, shot); else r.noImg = true;
     return r;
@@ -437,18 +503,23 @@ function HQ_TOOL(BASE, TEST) {
       var ci = findInput(d, /captcha|mã xác/i), btn = findButton(d);
       if (!ci || !btn) return { status: 'loi', msg: 'Không thấy ô captcha / nút Lấy thông tin' };
       var code = '';
-      if (!manual) {
-        try { var img = captchaImg(d, ci), png = img && (await captchaPng(img)); code = png ? await gemini(png) : ''; }
-        catch (e) { msg('Gemini lỗi: ' + e.message + ' — chuyển sang gõ tay', 'y'); manual = true; }
-      }
+      var why = '';
+      try {
+        var cap = await layCaptcha(d, ci);
+        if (cap.code) code = cap.code;
+        else if (!manual && cap.png) code = await gemini(cap.png);
+        else if (cap.why) why = cap.why;
+      } catch (e) { why = e.message; }
+      if (why) log('⚠ ' + why);
+      if (why && /Gemini (400|401|403|404)/.test(why)) manual = true; // key/model sai: hỏi lại mỗi tờ cũng vô ích
       var before = bodyText(d), n0 = loads, t0 = Date.now(), out = '', m2 = '', relAt = 0;
       alerts.length = 0; skipFlag = false;
       if (direct) { S.wait = { tk: it.tk }; save(); } // trang tải lại thì lần bấm ⚡ sau đọc kết quả ngay
-      if (code) { setVal(ci, code); btn.click(); msg('Tờ khai ' + it.tk + ' — captcha "' + code + '", đang chờ kết quả…'); }
+      if (code) { setVal(ci, code); btn.click(); log(it.tk + ': captcha "' + code + '" (' + (diag.captchaCach || '') + ')'); msg('Tờ khai ' + it.tk + ' — captcha "' + code + '", đang chờ kết quả…'); }
       else {
         ci.style.outline = '3px solid #f59e0b'; ci.focus();
         ci.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } };
-        msg('Tờ khai ' + it.tk + ': GÕ CAPTCHA trên trang rồi Enter (hoặc bấm Lấy thông tin).', 'y');
+        msg('Tờ khai ' + it.tk + ': GÕ CAPTCHA trên trang rồi Enter (hoặc bấm Lấy thông tin).' + (why ? ' Lý do: ' + why : manual && !S.cfg.key ? ' (chưa có Gemini key — bấm ⚙)' : ''), 'y');
       }
       while (!out) {
         await sleep(300);
@@ -466,7 +537,7 @@ function HQ_TOOL(BASE, TEST) {
       if (direct) { delete S.wait; save(); }
       if (out === 'ok' || out === 'khong_thay') return ghiNhan(it, out, m2);
       last = m2 || (out === 'het' ? 'Không thấy kết quả' : out);
-      if (out === 'captcha') { wrong++; msg('Sai captcha (' + wrong + '), thử lại…', 'y'); if (wrong >= 3 && !manual) manual = true; }
+      if (out === 'captcha') { wrong++; log(it.tk + ': trang báo sai captcha'); msg('Sai captcha (' + wrong + '), thử lại…', 'y'); if (wrong >= 3 && !manual) manual = true; }
       else msg(last + ' — thử lại', 'y');
     }
     return { status: 'loi', msg: last || 'Hết số lần thử' };
@@ -561,6 +632,21 @@ function HQ_TOOL(BASE, TEST) {
     ta.remove();
   };
 
+  $('diag').onclick = async function () {
+    var d = D() || document, ci = findInput(d, /captcha|mã xác/i), out = { url: location.href, khung: fr ? 'iframe' : direct ? 'thẳng trên trang' : 'chưa chạy', model: S.cfg.model, coKey: !!S.cfg.key, gemini: S.cfg.gemini };
+    try {
+      if (ci) {
+        var el = ci; for (var k = 0; k < 3 && el.parentElement; k++) el = el.parentElement;
+        out.htmlQuanhCaptcha = el.outerHTML.replace(/\s+/g, ' ').slice(0, 3000);
+        var cap = await layCaptcha(d, ci); out.layCaptcha = cap.code ? { code: cap.code } : cap.png ? { png: cap.png.length + ' ký tự' } : cap;
+        if (cap.png && S.cfg.key) { try { out.geminiDoc = await gemini(cap.png); } catch (e) { out.geminiLoi = e.message; } }
+      } else out.loi = 'Không thấy ô Nhập mã Captcha';
+    } catch (e) { out.loi = e.message; }
+    out.diag = diag; out.nhatKy = $('log').textContent.slice(-1500);
+    var t = JSON.stringify(out, null, 1), ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); msg('Đã copy thông tin chẩn đoán (không có key). Dán gửi người hỗ trợ.'); } catch (e) { msg('Không copy được', 'r'); }
+    ta.remove();
+  };
   render();
   if (S.running && S.idx < S.list.length) { msg('Chạy tiếp từ tờ khai ' + (S.idx + 1) + '…'); setTimeout(start, 600); }
 }

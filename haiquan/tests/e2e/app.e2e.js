@@ -32,6 +32,15 @@ function ketQua(tk, dn) {
     `<tr><th rowspan="2">Thông tin thuế</th><th>Sắc thuế</th><th>Phải nộp</th><th>Đã nộp</th><th>Còn lại</th></tr><tr><td>Thuế giá trị gia tăng</td><td>5,850,893</td><td>5,850,893</td><td>${d.con}</td></tr></table>` +
     '<h4>THÔNG TIN NGƯỜI KIỂM TRA</h4><table class="t"><tr><td><b>Trạng thái xử lý: Hoàn thành xử lý</b><br><br><b>Công chức kiểm tra hồ sơ: Nguyễn Văn A</b><br><br><b>Công chức kiểm tra hàng hóa:</b><br><br><b>Thời gian hiển thị: 11/12/2026 15:19:07</b></td></tr></table>';
 }
+// 3 kiểu hiển thị captcha: ảnh <img> (mặc định), ảnh nền CSS (kieu=bg), chữ HTML từng ô (kieu=text)
+function capHtml(q) {
+  if (q.get('kieu') === 'bg') return `<div id="ci" style="display:inline-block;width:60px;height:22px;background:url(/captcha?${Date.now()}) no-repeat"></div>`;
+  if (q.get('kieu') === 'text') {
+    code = Math.random().toString(36).replace(/[^a-z]/g, '').padEnd(5, 'x').slice(0, 5);
+    return `<span id="ci" style="font:italic 15px serif;border:1px solid #99f">${code.split('').map((c) => '<i style="margin:0 3px">' + c + '</i>').join('')}</span>`;
+  }
+  return `<img id="ci" src="/captcha?${Date.now()}" width="60" height="22">`;
+}
 function trang(q) {
   const reload = q.get('mode') === 'reload';
   let kq = '', script = '';
@@ -53,7 +62,7 @@ h4{color:#0b6db8;text-align:center}footer{background:#0b4ea2;color:#fff;height:1
 <form id="f" onsubmit="return false"><input type="hidden" name="mode" value="${reload ? 'reload' : ''}">
 <label>Số tờ khai:</label><input name="tk" placeholder="Số tờ khai" value="${v('tk')}"><label>Mã doanh nghiệp:</label><input name="dn" placeholder="Mã doanh nghiệp" value="${v('dn')}">
 <label>Số chứng minh thư:</label><input name="cmt" placeholder="Số chứng minh thư" value="${v('cmt')}"><br>
-<span><input name="cap" placeholder="Nhập mã Captcha"> <img id="ci" src="/captcha?${Date.now()}" width="60" height="22"> <button type="button" onclick="ci.src='/captcha?'+Date.now()">⟳</button></span><br>
+<span><input name="cap" placeholder="Nhập mã Captcha"> ${capHtml(q)} <button type="button" onclick="var c=document.getElementById('ci');if(c.tagName==='IMG')c.src='/captcha?'+Date.now()">⟳</button></span><br>
 <button type="button" id="lay"><i>🔍</i> Lấy thông tin</button></form><div id="kq">${kq}</div></div></div></div>
 <footer><div class="c">Cổng Thông tin điện tử Cục Hải quan (giả lập)</div></footer>
 <script>
@@ -111,13 +120,13 @@ const BANG_KE = [
   '4\t\tHĐ-04/2026\t4,725.00\t108000000003\t24,570.00\tINV-04',
 ].join('\n');
 
-async function moTool(params, n) {
+async function moTool(params, n, opt = {}) {
   const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1366, height: 800 } });
   let geminiCalls = 0;
   await ctx.route('https://generativelanguage.googleapis.com/**', (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST' } });
     geminiCalls++;
-    const text = geminiCalls === 1 ? 'zzzzz' : code; // lần đầu sai → tool phải tự thử lại
+    const text = geminiCalls === 1 ? 'zzzzz' : opt.verbose ? 'The captcha is: ' + code : code; // lần đầu sai → tool phải tự thử lại
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }) });
   });
   const errors = [];
@@ -231,5 +240,28 @@ test('Trang chặn khung + tải lại khi bấm: bấm ⚡ lại sau mỗi lầ
     if (!coPanel) { await t.site.waitForLoadState(); await t.bam(); }
   });
   await kiemTra(t, s);
+  await t.ctx.close();
+});
+
+test('Captcha là ảnh nền CSS + Gemini trả lời dài dòng: vẫn tự đọc và nhập', async () => {
+  const t = await moTool('&kieu=bg', 3, { verbose: true });
+  const s = await choXong(t, 3);
+  await kiemTra(t, s);
+  assert.ok(t.geminiCalls() >= 4);
+  assert.match(await t.site.locator('#log').textContent(), /captcha "[a-z]{5}" \(chụp vùng\)/);
+  await t.ctx.close();
+});
+
+test('Captcha là chữ HTML: đọc thẳng, không cần Gemini', async () => {
+  const t = await moTool('&kieu=text', 3);
+  const s = await choXong(t, 3);
+  await kiemTra(t, s);
+  assert.equal(t.geminiCalls(), 0);
+  // nút Chẩn đoán copy được thông tin, không lộ key
+  await t.site.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await t.site.locator('#diag').click();
+  await t.site.waitForFunction(() => true);
+  const m = await t.site.locator('#msg').textContent();
+  assert.match(m, /Đã copy thông tin chẩn đoán/);
   await t.ctx.close();
 });
