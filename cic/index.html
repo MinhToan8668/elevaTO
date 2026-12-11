@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tool hỏi tin CIC</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#1d2939;--muted:#667085;--line:#dfe5ee;--blue:#0b5cad;--yel:#f5b400}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Arial,sans-serif}
+.w{max-width:820px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:24px;margin:0 0 4px;color:var(--blue)}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+h2{font-size:17px;margin:0 0 10px}
+ol{margin:0;padding-left:22px}li{margin:6px 0}
+.bm{display:inline-block;background:var(--yel);color:#1d2939;font-weight:700;padding:10px 18px;border-radius:8px;text-decoration:none;border:2px dashed #b88600;cursor:grab}
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+code{background:#eef2f7;padding:1px 6px;border-radius:4px}
+.warn{background:#fff6dc;border-color:#f3d27a}
+.ok{color:#079455;font-weight:600;margin-left:8px}
+</style></head><body><div class="w">
+<h1>Tool CIC</h1>
+<p class="sub">Tự điền Tên khách hàng, Số ĐKKD, Mã số thuế (= MST) và Địa chỉ (Việt Nam) rồi bấm Hỏi tin lần lượt cho từng công ty.</p>
+
+<div class="card"><h2>Tool 1: Hỏi tin (trang "Hỏi tin khách hàng CIC"). Bước 1: Cài tool (chỉ làm 1 lần)</h2>
+<ol>
+<li>Bật thanh Favorites: nhấn <code>Ctrl + Shift + B</code>.</li>
+<li>Kéo nút vàng dưới đây thả lên thanh Favorites:<br><br><a class="bm" id="bm" href="#">⚡ Tool CIC</a><br><br></li>
+<li>Nếu không kéo được: bấm <button id="copyBm">Copy link tool</button><span id="ok1" class="ok"></span><br>
+Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tên <code>Tool CIC</code>, dán vào ô <b>URL</b> rồi Save.</li>
+</ol></div>
+
+<div class="card"><h2>Bước 2: Chạy</h2>
+<ol>
+<li>Mở trang <b>Hỏi tin khách hàng CIC</b>. Chọn <b>Loại khách hàng</b> và <b>Loại sản phẩm</b> như bình thường.</li>
+<li>Bấm <b>⚡ Tool CIC</b> trên thanh Favorites. Bảng điều khiển sẽ hiện ở góc phải dưới.</li>
+<li>Copy 2 cột <b>Tên công ty + MST</b> (copy luôn cột STT cũng được) từ Word hoặc Excel, dán vào ô trong bảng, bấm <b>Nạp danh sách</b>.</li>
+<li>Bấm <b>▶ Bắt đầu</b>. Tool điền thông tin và bấm <b>Hỏi tin</b>. Khi danh sách hiện ra, bạn kiểm tra rồi bấm <b>Xác nhận hỏi tin</b>. Tool tự bấm <b>Hỏi bản tin mới</b> và chuyển sang công ty kế tiếp.</li>
+<li>Muốn tool tự bấm luôn nút Xác nhận thì tick ô <b>Tự bấm "Xác nhận hỏi tin"</b>. Với công ty đã có bản tin trong 10 ngày, tool <b>luôn dừng lại chờ bạn quyết định</b> để tránh mất phí hỏi trùng.</li>
+<li>Chạy xong, bấm <b>Copy kết quả</b> rồi dán vào Excel để lưu Mã yêu cầu của từng công ty.</li>
+</ol></div>
+
+<div class="card"><h2>Tool 2: Lấy báo cáo S10A / R20 (trang "Tra cứu theo khách hàng")</h2>
+<ol>
+<li><b>Cài:</b> kéo nút xanh này lên thanh Favorites:<br><br><a class="bm" id="bm2" href="#" style="background:#0e7a4d;color:#fff;border-color:#085a38">📄 Lấy báo cáo CIC</a> &nbsp; hoặc <button id="copyBm2">Copy link tool 2</button><span id="ok3" class="ok"></span><br><br></li>
+<li><b>Cho phép pop-up (bắt buộc, làm 1 lần):</b> bấm biểu tượng ổ khóa cạnh địa chỉ <code>cis.vib</code>, chọn <b>Permissions for this site</b> (Quyền cho trang này), tìm mục <b>Pop-ups and redirects</b> và chọn <b>Allow</b>. Nếu không cho phép, trình duyệt sẽ chặn cửa sổ báo cáo do tool mở ra.</li>
+<li><b>In PDF:</b> tool lấy hết báo cáo trước. Sau đó bạn bấm <b>🖨 In PDF tiếp theo</b> (hoặc nhấn Enter), hộp thoại in hiện ra với tên file đặt sẵn, bạn bấm <b>Save</b>. Lặp lại: <b>Enter → Save → Enter → Save…</b> cho tới hết. Lần đầu chọn máy in <b>Save as PDF</b> (hoặc Foxit PDF) và thư mục lưu, Edge sẽ nhớ cho các lần sau.</li>
+<li><b>Chạy:</b> mở trang <b>Tra cứu theo khách hàng</b>, bấm <b>📄 Lấy báo cáo CIC</b>. Dán bảng gồm <b>Tên công ty, MST, Tên viết tắt</b> (cột viết tắt không bắt buộc; nếu không có, tool tự rút gọn tên dễ hiểu, ví dụ "CÔNG TY TNHH MTV PHỤ TÙNG TRƯỜNG HẢI" thành "PHỤ TÙNG TRƯỜNG HẢI". Bấm vào tên viết tắt ✎ trong bảng tool để sửa). Bấm <b>Nạp danh sách</b> rồi <b>Bắt đầu</b>.</li>
+<li>Với từng công ty, tool sẽ: nhập MST, bấm Tra cứu, chọn bản S10A/R20 <b>mới nhất có trạng thái "Đã trả gói tin"</b>, bấm Xác nhận ở hộp cam kết, mở báo cáo, lưu nội dung rồi đóng cửa sổ báo cáo.</li>
+<li>Chạy xong, bấm <b>⬇ Tải Word S10A</b> và <b>⬇ Tải Word R20</b>. Mỗi loại ra 1 file Word chứa báo cáo của các công ty nối liền nhau theo đúng thứ tự danh sách, mỗi công ty bắt đầu ở trang mới. Mở bằng Word rồi Save As .docx nếu cần.</li>
+<li>Muốn lấy đúng đợt vừa hỏi tin, điền ô <b>"Chỉ lấy bản tin hỏi từ ngày"</b>. Công ty nào không có bản tin phù hợp sẽ ghi <b>KHÔNG CÓ BẢN TIN</b> trong nhật ký.</li>
+</ol></div>
+<div class="card warn"><h2>Lưu ý</h2>
+<ol>
+<li>Tool nhớ tiến độ. Nếu trang bị tải lại hoặc lỡ đóng, bạn mở lại trang và bấm ⚡ Tool CIC, tool sẽ chạy tiếp đúng chỗ. Muốn chạy lại một công ty thì bấm vào tên công ty đó trong danh sách.</li>
+<li>Nếu tool báo lỗi (ví dụ trang bắt chọn lại Loại sản phẩm), bạn sửa trên trang rồi bấm <b>▶ Tiếp tục</b>.</li>
+<li>Nếu bấm nút trên trang mà không ăn (trang bị đơ), bấm <b>Bấm Xác nhận giúp</b> hoặc <b>Gỡ lớp che</b> trong bảng tool.</li>
+<li>Mỗi lần hỏi tin CIC đều <b>tính phí</b>. Nên chạy thử 2–3 công ty ở chế độ tự bấm Xác nhận trước, thấy ổn rồi mới bật chạy tự động.</li>
+<li>Nếu ngân hàng có quy định về việc dùng script trên hệ thống nội bộ, bạn hỏi IT trước khi dùng.</li>
+</ol></div>
+
+<div class="card"><h2>Cách dự phòng: dán vào Console</h2>
+<p>Nếu không dùng được Favorites: trên trang CIC nhấn <code>F12</code>, chọn tab <b>Console</b>, dán code rồi nhấn Enter. Lần đầu Edge sẽ yêu cầu gõ <code>allow pasting</code> trước khi cho dán.</p>
+<button id="copyCode">Copy code</button><span id="ok2" class="ok"></span></div>
+</div>
+<script type="text/plain" id="src2">(function () {
+  'use strict';
+  if (window.__cicRep) { window.__cicRep.show(); return; }
+
+  var LS = 'cicRep_v1';
+  var S;
+  try { S = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { S = {}; }
+  S.list = S.list || []; S.idx = S.idx || 0; S.done = S.done || {}; S.log = S.log || [];
+  if (S.s10 === undefined) S.s10 = true;
+  if (S.r20 === undefined) S.r20 = true;
+  if (S.pdf === undefined) S.pdf = true;
+  if (S.auto === undefined) S.auto = true;
+  if (!S.closeMode || S.closeMode === 'print') S.closeMode = 'now';
+  S.from = S.from || ''; if (S.v !== 2) { S.dfmt = 'dd.mm.yy'; S.v = 2; } S.delay = S.delay || 800;
+  function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+
+  var running = false, stopFlag = false, skipFlag = false;
+  var PRODUCTS = [{ k: 's10', code: 'S10A' }, { k: 'r20', code: 'R20' }];
+
+  /* ---------- helpers ---------- */
+  function norm(t) { return (t || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function visible(el) { if (!el) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  function bodyText() { return norm(document.body.innerText); }
+  function waitFor(fn, timeout) {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function tick() {
+        if (stopFlag || skipFlag) return res(null);
+        var v = null; try { v = fn(); } catch (e) {}
+        if (v) return res(v);
+        if (timeout && Date.now() - t0 > timeout) return res(null);
+        setTimeout(tick, 400);
+      })();
+    });
+  }
+  function findInput(label) {
+    var want = norm(label);
+    var labels = Array.prototype.filter.call(document.querySelectorAll('label,span,p,th,b,strong,div'),
+      function (e) { return e.childElementCount <= 3 && e.textContent.length < 40 && norm(e.textContent) === want && visible(e); });
+    var inputs = Array.prototype.filter.call(document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=button]):not([type=submit]),textarea'), visible);
+    for (var i = 0; i < labels.length; i++) {
+      var lr = labels[i].getBoundingClientRect(), best = null, bs = Infinity;
+      inputs.forEach(function (el) {
+        var r = el.getBoundingClientRect(), dy = r.top - lr.top, dx = Math.abs(r.left - lr.left);
+        if (dy < -5 || dy > 90 || dx > 60) return;
+        if (dy + dx * 2 < bs) { bs = dy + dx * 2; best = el; }
+      });
+      if (best) return best;
+    }
+    return null;
+  }
+  function findBtn(text) {
+    var want = norm(text);
+    var all = Array.prototype.filter.call(document.querySelectorAll('button,a,input[type=button],input[type=submit],[role=button]'),
+      function (b) { return visible(b) && norm(b.innerText || b.value) === want; });
+    return all.length ? all[all.length - 1] : null; // nút trong popup thường nằm cuối trang
+  }
+  function setVal(el, v) {
+    el.focus();
+    var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+    el.blur();
+  }
+  function parseDate(t) { var m = (t || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? { d: ('0' + m[1]).slice(-2), m: ('0' + m[2]).slice(-2), y: m[3] } : null; }
+  function fmtDate(o) {
+    if (!o) return 'NA';
+    return S.dfmt === 'dd.mm.yyyy' ? o.d + '.' + o.m + '.' + o.y : S.dfmt === 'ddmmyyyy' ? o.d + o.m + o.y : o.d + '.' + o.m + '.' + o.y.slice(2);
+  }
+  function deaccent(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); }
+  var LEGAL = ['CONG TY', 'TNHH', 'CO PHAN', 'CTCP', 'CP', 'MOT THANH VIEN', 'MTV', 'CHI NHANH', 'HOP DANH', 'DOANH NGHIEP TU NHAN', 'DNTN'];
+  var GENERIC = ['SAN XUAT', 'THUONG MAI', 'DICH VU', 'DAU TU', 'XUAT NHAP KHAU', 'XUAT KHAU', 'NHAP KHAU', 'XNK', 'KY THUAT', 'CONG NGHIEP',
+    'PHAT TRIEN', 'XAY DUNG', 'LAP RAP', 'PHAN PHOI', 'KINH DOANH', 'TM', 'DV', 'SX', 'TMDV', 'GIAI PHAP', 'CONG NGHE', 'VAN TAI', 'O TO',
+    'DU LICH', 'HA TANG', 'VA', 'VIET NAM'];
+  function cutWords(name, lists) {
+    var words = name.replace(/\(.*?\)/g, ' ').replace(/khu công nghiệp/gi, 'KCN').replace(/[,;\-–]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    var key = words.map(function (w) { return deaccent(w).toUpperCase(); });
+    var keep = words.map(function () { return true; });
+    lists.forEach(function (list) {
+      list.forEach(function (ph) {
+        var pw = ph.split(' ');
+        for (var i = 0; i + pw.length <= key.length; i++) {
+          var ok = true;
+          for (var j = 0; j < pw.length; j++) if (key[i + j] !== pw[j]) { ok = false; break; }
+          if (ok) for (j = 0; j < pw.length; j++) keep[i + j] = false;
+        }
+      });
+    });
+    return words.filter(function (w, i) { return keep[i]; }).join(' ');
+  }
+  function autoAbbr(name) {
+    var a = cutWords(name, [LEGAL, GENERIC]);
+    if (!a) a = cutWords(name, [LEGAL]);
+    return (a || name).toUpperCase();
+  }
+  function fillAbbr(list) {
+    list.forEach(function (c) { if (!c.abbr) { c.abbr = autoAbbr(c.name); c.auto = true; } });
+    var cnt = {};
+    list.forEach(function (c) { cnt[c.abbr] = (cnt[c.abbr] || 0) + 1; });
+    list.forEach(function (c) { if (c.auto && cnt[c.abbr] > 1) c.abbr = cutWords(c.name, [LEGAL]).toUpperCase(); });
+    cnt = {};
+    list.forEach(function (c) { cnt[c.abbr] = (cnt[c.abbr] || 0) + 1; });
+    var seen = {};
+    list.forEach(function (c) { if (cnt[c.abbr] > 1) { seen[c.abbr] = (seen[c.abbr] || 0) + 1; c.abbr += ' (' + seen[c.abbr] + ')'; } });
+    return list;
+  }
+  function safeName(s) { return s.replace(/[\\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim(); }
+
+  /* ---------- IndexedDB lưu nội dung báo cáo ---------- */
+  var dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise(function (res, rej) {
+      var r = indexedDB.open('cicRep', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('rep'); };
+      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+    });
+    return dbp;
+  }
+  function dbOp(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var tx = d.transaction('rep', mode); var st = tx.objectStore('rep'); var q = fn(st); tx.oncomplete = function () { res(q && q.result); }; tx.onerror = function () { rej(tx.error); }; }); }); }
+  function dbPut(k, v) { return dbOp('readwrite', function (st) { return st.put(v, k); }); }
+  function dbAll() { return dbOp('readonly', function (st) { return st.getAll(); }); }
+  function dbClear() { return dbOp('readwrite', function (st) { return st.clear(); }); }
+
+  /* ---------- bắt cửa sổ báo cáo ---------- */
+  var lastWin = null;
+  var openCalls = 0, patched = [], opened = [];
+  function closeAll() { opened.forEach(function (x) { try { x.close(); } catch (e) {} }); opened = []; }
+  function patchOpen(win) {
+    try {
+      if (!win || win.__cicOpenWrap && win.open === win.__cicOpenWrap) return;
+      var orig = win.__cicOrigOpen || win.open;
+      win.__cicOrigOpen = orig;
+      win.__cicOpenWrap = function () {
+        openCalls++;
+        var w = orig.apply(win, arguments);
+        lastWin = w || 'blocked'; if (w) { lastReport = w; opened.push(w); if (!running && S.auto) manualGrab(w); }
+        return w;
+      };
+      win.open = win.__cicOpenWrap;
+      if (patched.indexOf(win) < 0) patched.push(win);
+    } catch (e) {}
+  }
+  function patchAll(win) {
+    patchOpen(win);
+    try { for (var i = 0; i < win.frames.length; i++) { try { void win.frames[i].document; patchAll(win.frames[i]); } catch (e) {} } } catch (e) {}
+  }
+  patchAll(window);
+  var patchTimer = setInterval(function () { patchAll(window); }, 1000);
+
+  /* ---------- bảng kết quả ---------- */
+  function table() {
+    var th = Array.prototype.find.call(document.querySelectorAll('th,td'), function (c) { return norm(c.innerText) === 'mã yêu cầu' && visible(c); });
+    if (!th) return null;
+    var heads = Array.prototype.map.call(th.parentElement.children, function (c) { return norm(c.innerText); });
+    function col(name) { for (var i = 0; i < heads.length; i++) if (heads[i].indexOf(name) === 0) return i; return -1; }
+    var idx = { ma: col('mã yêu cầu'), loai: col('loại sản phẩm'), tt: col('trạng thái'), hoi: col('ngày hỏi'), tl: col('ngày trả lời'), mst: col('mã số thuế') };
+    var rows = Array.prototype.filter.call(document.querySelectorAll('tr'), function (tr) {
+      return visible(tr) && tr.children.length === heads.length && tr.querySelector('td') && !tr.querySelector('th');
+    }).map(function (tr) {
+      var c = tr.children;
+      function t(i) { return i >= 0 ? c[i].innerText.trim() : ''; }
+      return { tr: tr, ma: t(idx.ma), loai: norm(t(idx.loai)), tt: norm(t(idx.tt)), hoi: t(idx.hoi), tl: t(idx.tl), text: tr.innerText };
+    });
+    return rows;
+  }
+
+  async function search(mst) {
+    var kw = findInput('Từ khóa');
+    if (!kw) throw new Error('Không thấy ô "Từ khóa". Mở đúng trang "Tra cứu theo khách hàng".');
+    setVal(kw, mst);
+    await sleep(300);
+    var b = findBtn('Tra cứu'); if (!b) throw new Error('Không thấy nút "Tra cứu".');
+    b.click();
+    await sleep(1500);
+    var stable = 0;
+    return await waitFor(function () {
+      var rows = table() || [];
+      if (rows.length && rows.every(function (r) { return r.text.indexOf(mst) >= 0; })) return rows;
+      if (!rows.length && bodyText().indexOf('không có dữ liệu') >= 0) { if (++stable > 4) return 'none'; } else stable = 0;
+      return null;
+    }, 30000);
+  }
+
+  function pickRow(rows, code) {
+    var from = S.from ? S.from.replace(/-/g, '') : '';
+    var c = rows.filter(function (r) {
+      if (r.loai !== code.toLowerCase()) return false;
+      if (r.tt && r.tt.indexOf('đã trả') < 0) return false;
+      if (from) { var d = parseDate(r.hoi); if (!d || (d.y + d.m + d.d) < from) return false; }
+      return true;
+    });
+    c.sort(function (a, b) { return (+b.ma || 0) - (+a.ma || 0); });
+    return c[0] || null;
+  }
+
+  /* chờ cửa sổ báo cáo tải xong */
+  async function waitReady(w, timeout) {
+    var last = -1, same = 0, t0 = Date.now();
+    while (Date.now() - t0 < timeout) {
+      if (!w || w.closed || (running && (stopFlag || skipFlag))) return false;
+      try {
+        var d = w.document;
+        if (d && d.body) {
+          var n = d.body.innerText.length;
+          // trang CIC ghi báo cáo bằng document.write và không gọi document.close() -> readyState kẹt ở 'loading',
+          // nên chỉ dựa vào nội dung: > 500 ký tự và đứng yên ~1,2 giây
+          if (n > 500 && n === last) { if (++same >= 3) return true; } else same = 0;
+          last = n;
+        }
+      } catch (e) {}
+      await sleep(400);
+    }
+    return false;
+  }
+
+  /* bạn tự bấm mở báo cáo (tool không chạy) -> tự lưu nội dung rồi đóng popup */
+  var grabbing = false;
+  async function manualGrab(w) {
+    if (grabbing) return; grabbing = true;
+    try {
+      msg('Đang lấy dữ liệu báo cáo vừa mở...');
+      if (!(await waitReady(w, 60000))) { msg('Báo cáo không tải xong, popup để nguyên cho bạn xem.', true); return; }
+      var ex = extract(w), txt = w.document.body.innerText;
+      function field(re) { var m = txt.match(re); return m ? m[1].trim() : ''; }
+      var code = (field(/Số:\s*([A-Z0-9]+)/) || 'CIC').toUpperCase();
+      var name = field(/Tên khách hàng\s*\n?\s*([^\n]+)/i);
+      var mst = field(/Mã số thuế\s*\n?\s*([\d-]+)/i);
+      var ma = field(/Mã số phiếu:?\s*\n?\s*(\d+)/i);
+      var c = S.list.filter(function (x) { return mst && x.mst === mst; })[0];
+      var i = c ? S.list.indexOf(c) : 100000 + Object.keys(S.manual = S.manual || {}).length;
+      var fname = safeName(((c && c.abbr) || autoAbbr(name || 'KH')) + ' ' + code + ' ' + fmtDate(ex.sent));
+      var key = 'M_' + (ma || Date.now());
+      await dbPut(key, { i: i, sp: code, name: name, mst: mst, ma: ma, css: ex.css, links: ex.links, html: ex.html, fname: fname });
+      S.manual = S.manual || {}; S.manual[key] = 1;
+      S.log.push({ stt: c ? i + 1 : '', name: name, mst: mst, sp: code, ma: ma, file: fname }); save();
+      if (S.closeMode === 'keep') {
+        // để popup cho bạn tự in rồi tự tắt; đặt sẵn tiêu đề = tên file PDF
+        try { w.document.title = fname; } catch (e) {}
+        try { w.focus(); } catch (e) {}
+        refreshPrint();
+        msg('✓ Đã lưu dữ liệu: ' + fname + '\nPopup để nguyên – in xong bạn tự tắt tab.');
+        var watch = setInterval(function () {
+          if (!w.closed) return;
+          clearInterval(watch); window.focus();
+          msg('✓ Đã xong: ' + fname + '\nBấm mở báo cáo khác để lấy tiếp.');
+        }, 500);
+        return;
+      }
+      closeAll(); try { w.close(); } catch (e) {}
+      window.focus();
+      refreshPrint();
+      msg('✓ Đã lưu ' + fname + ' và đóng popup.\nBấm mở báo cáo khác để lấy tiếp.');
+    } catch (e) {
+      msg('Không lấy được báo cáo vừa mở: ' + (e.message || e), true);
+    } finally { grabbing = false; }
+  }
+
+  async function openReport(row) {
+    lastWin = null;
+    var btn = row.tr.querySelector('button,a,[role=button],i,span.fa');
+    if (!btn) throw new Error('Không thấy nút mở báo cáo ở dòng ' + row.ma);
+    btn.click();
+    var ok = await waitFor(function () { return lastWin || findBtn('Xác nhận'); }, 8000);
+    if (!lastWin && ok) { await sleep(300); findBtn('Xác nhận').click(); }
+    var w = await waitFor(function () { return lastWin; }, 20000);
+    if (w === 'blocked') throw new Error('Trình duyệt chặn cửa sổ báo cáo. Cho phép Pop-up cho cis.vib (xem hướng dẫn) rồi bấm Tiếp tục.');
+    if (!w) throw new Error('Tool không bắt được cửa sổ báo cáo (mã ' + row.ma + ', số lần mở cửa sổ tool thấy: ' + openCalls + '). Bấm "🔍 Kiểm tra nút Print" rồi gửi kết quả cho người hỗ trợ.');
+    var ready = await waitReady(w, 60000);
+    if (!ready) { try { w.close(); } catch (e) {} throw new Error('Cửa sổ báo cáo không tải xong (mã ' + row.ma + ').'); }
+    return w;
+  }
+
+  function extract(w) {
+    var d = w.document;
+    var css = Array.prototype.map.call(d.querySelectorAll('style'), function (s) { return s.textContent; }).join('\n');
+    var links = Array.prototype.map.call(d.querySelectorAll('link[rel=stylesheet]'), function (l) { return '<link rel="stylesheet" href="' + l.href + '">'; }).join('');
+    var body = d.body.cloneNode(true);
+    Array.prototype.forEach.call(body.querySelectorAll('script,noscript'), function (e) { e.remove(); });
+    Array.prototype.forEach.call(body.querySelectorAll('button,input[type=button]'), function (e) { if (/print/i.test(e.innerText || e.value)) e.remove(); });
+    Array.prototype.forEach.call(body.querySelectorAll('img'), function (img, i) {
+      var src = d.querySelectorAll('img')[i]; if (src && src.src) img.setAttribute('src', src.src);
+    });
+    var sent = parseDate(((d.body.innerText.match(/gửi báo cáo:?\s*([\d\/]+)/i) || [])[1]) || '');
+    return { css: css, links: links, html: body.innerHTML, sent: sent };
+  }
+
+  /* In PDF: tìm nút Print trong cửa sổ báo cáo (kể cả iframe), ép tên file = title trước khi in */
+  var lastReport = null;
+  function docsOf(win) {
+    var out = [];
+    try { out.push(win.document); } catch (e) { return out; }
+    Array.prototype.forEach.call(win.document.querySelectorAll('iframe,frame'), function (f) {
+      try { if (f.contentDocument) out = out.concat(docsOf(f.contentWindow)); } catch (e) {}
+    });
+    return out;
+  }
+  function printCandidates(win) {
+    var res = [];
+    docsOf(win).forEach(function (d) {
+      Array.prototype.forEach.call(d.querySelectorAll('*'), function (el) {
+        var tag = el.tagName;
+        if (/^(HTML|BODY|HEAD|SCRIPT|STYLE|TABLE|TBODY|TR)$/.test(tag)) return;
+        var txt = ((el.childElementCount === 0 || /^(BUTTON|A|INPUT)$/.test(tag)) ? (el.innerText || el.value || '') : '').trim();
+        var attrs = [el.getAttribute('title'), el.getAttribute('alt'), el.getAttribute('aria-label'), el.id, typeof el.className === 'string' ? el.className : ''].join(' ');
+        var oc = el.getAttribute('onclick') || el.getAttribute('href') || '';
+        var score = 0;
+        if (/^(print|in|in báo cáo|in bản tin)$/i.test(txt)) score += 3;
+        if (/print/i.test(attrs)) score += 2;
+        if (/print/i.test(oc)) score += 2;
+        if (/^(BUTTON|A|INPUT)$/.test(tag)) score += 1;
+        if (score >= 2) res.push({ el: el, score: score, tag: tag, txt: txt.slice(0, 40), oc: oc.slice(0, 150), attrs: attrs.trim().slice(0, 80) });
+      });
+    });
+    res.sort(function (x, y) { return y.score - x.score; });
+    return res;
+  }
+  function realClick(el) {
+    var v = el.ownerDocument.defaultView;
+    try { el.focus(); } catch (e) {}
+    ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach(function (t) {
+      try { el.dispatchEvent(new v.MouseEvent(t, { bubbles: true, cancelable: true, view: v, button: 0 })); } catch (e) {}
+    });
+    el.click();
+  }
+  async function printReport(w, fname, extra) {
+    var state = { started: false, done: false };
+    function hook(win) {
+      if (!win || win.__cicHooked) return;
+      try {
+        win.__cicHooked = true;
+        win.addEventListener('beforeprint', function () { state.started = true; try { win.document.title = fname; } catch (e) {} });
+        win.addEventListener('afterprint', function () { state.done = true; });
+        var op = win.print;
+        win.print = function () {
+          state.started = true;
+          try { win.document.title = fname; } catch (e) {}
+          try { return op.apply(win, arguments); } finally { state.done = true; }
+        };
+        var oo = win.open;
+        win.open = function () { var nw = oo.apply(win, arguments); if (nw) { extra.push(nw); hook(nw); } return nw; };
+        Array.prototype.forEach.call(win.document.querySelectorAll('iframe,frame'), function (f) { try { hook(f.contentWindow); } catch (e) {} });
+        new win.MutationObserver(function (ms) {
+          ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) {
+            if (n.tagName === 'IFRAME' || n.tagName === 'FRAME') try { hook(n.contentWindow); } catch (e) {}
+          }); });
+        }).observe(win.document.documentElement, { childList: true, subtree: true });
+      } catch (e) {}
+    }
+    docsOf(w).forEach(function (d) { try { d.title = fname; } catch (e) {} });
+    hook(w);
+    try { w.focus(); } catch (e) {}
+    await sleep(500);
+    var c = printCandidates(w);
+    if (c.length) realClick(c[0].el);
+    await waitFor(function () { return state.started || state.done; }, 8000);
+    if (!state.started && !state.done) {
+      // nút Print không phản hồi -> in trực tiếp cửa sổ báo cáo
+      msg('🖨 ' + fname + '\n(Không bấm được nút Print, tool in trực tiếp.) Kiểm tra tên file rồi bấm Save.', true);
+      try { w.print(); } catch (e) {}
+    }
+    if (!state.done) await waitFor(function () { return state.done; }, 180000);
+  }
+
+  function diagnose() {
+    var w = lastReport && !lastReport.closed ? lastReport : (lastWin && lastWin !== 'blocked' && !lastWin.closed ? lastWin : null);
+    var info = { captured: !!w, openCalls: openCalls, pageFrames: window.frames.length, patchedWins: patched.length, title: '', url: '', frames: 0, cands: [] };
+    try {
+      var r0 = (table() || [])[0];
+      if (r0) info.rowBtn = (r0.tr.querySelector('button,a,[role=button],i,span') || r0.tr.children[0]).outerHTML.slice(0, 400);
+      var xn = findBtn('Xác nhận'); if (xn) info.confirmBtn = xn.outerHTML.slice(0, 400);
+    } catch (e) {}
+    if (!w) {
+      var t0 = JSON.stringify(info, null, 1);
+      var ta0 = document.createElement('textarea'); ta0.value = t0; root.appendChild(ta0); ta0.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta0.remove();
+      msg('Tool CHƯA bắt được cửa sổ báo cáo nào. Đã copy thông tin, dán gửi người hỗ trợ:\n' + t0.slice(0, 700), true);
+      return;
+    }
+    try { info.title = w.document.title; info.url = w.location.href; info.frames = w.document.querySelectorAll('iframe,frame').length; } catch (e) { info.err = String(e); }
+    info.cands = printCandidates(w).slice(0, 8).map(function (x) { return x.tag + ' | ' + x.txt + ' | ' + x.attrs + ' | ' + x.oc; });
+    try { info.topHtml = w.document.body.innerHTML.slice(0, 600); } catch (e) {}
+    var t = JSON.stringify(info, null, 1);
+    var ta = document.createElement('textarea'); ta.value = t; root.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    msg('Đã copy thông tin kiểm tra (dán gửi cho người hỗ trợ):\n' + t.slice(0, 700), true);
+  }
+
+
+  /* ---------- In PDF: bạn bấm nút (cú bấm thật) -> in bản sao báo cáo ngay trên trang này ---------- */
+  S.printed = S.printed || {};
+  var pqueue = [];
+  async function refreshPrint(focus) {
+    var all = await dbAll();
+    all.sort(function (a, b) { return a.i - b.i || (a.sp < b.sp ? 1 : -1); });
+    pqueue = all.filter(function (r) { return r.fname && !S.printed[r.fname]; });
+    var total = all.filter(function (r) { return r.fname; }).length;
+    $('pinfo').textContent = total ? ('Đã in ' + (total - pqueue.length) + '/' + total + (pqueue.length ? ' – tiếp: ' + pqueue[0].fname : ' ✓')) : '';
+    $('pbtn').disabled = !pqueue.length;
+    if (focus && pqueue.length) $('pbtn').focus();
+  }
+  function printRec(rec) {
+    var fr = document.createElement('iframe');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(fr);
+    var d = fr.contentDocument;
+    d.open();
+    d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(rec.fname) + '</title>' + rec.links + '<style>' + rec.css + '</style></head><body>' + rec.html + '</body></html>');
+    d.close();
+    return fr;
+  }
+  async function printNext() {
+    if (!pqueue.length) await refreshPrint();
+    var rec = pqueue[0];
+    if (!rec) { msg('Không còn báo cáo nào chờ in.'); return; }
+    var fr = printRec(rec);
+    // chờ ảnh (logo CIC) tải xong, tối đa 1,5 giây
+    var imgs = fr.contentDocument.images, t0 = Date.now();
+    while (Date.now() - t0 < 1500 && Array.prototype.some.call(imgs, function (im) { return !im.complete; })) await sleep(100);
+    var oldTitle = document.title;
+    document.title = rec.fname;
+    msg('🖨 ' + rec.fname + '\nKiểm tra tên file rồi bấm Save (hoặc Enter).', true);
+    try {
+      fr.contentWindow.focus();
+      if (window.__cicPrintHook) window.__cicPrintHook(fr.contentDocument.title); else fr.contentWindow.print();
+    } catch (e) { msg('Lỗi in: ' + (e.message || e), true); }
+    document.title = oldTitle;
+    S.printed[rec.fname] = 1; save();
+    setTimeout(function () { fr.remove(); }, 1000);
+    await refreshPrint(true);
+    msg(pqueue.length ? 'Đã in: ' + rec.fname + '\nNhấn Enter (hoặc bấm 🖨) để in tiếp: ' + pqueue[0].fname : '✅ Đã in hết các báo cáo.');
+  }
+
+  async function run() {
+    if (running) return;
+    if (!S.list.length) { msg('Chưa có danh sách.', true); return; }
+    running = true; stopFlag = false; S.running = true; save(); render();
+    try {
+      while (!stopFlag && S.idx < S.list.length) {
+        skipFlag = false;
+        var c = S.list[S.idx];
+        var dn = S.done[S.idx] = S.done[S.idx] || {};
+        var todo = PRODUCTS.filter(function (p) { return S[p.k] && !dn[p.code]; });
+        for (var j = 0; j < todo.length && !stopFlag && !skipFlag; j++) {
+          var p = todo[j];
+          msg('(' + (S.idx + 1) + '/' + S.list.length + ') ' + c.name + '\nĐang tra cứu ' + p.code + '...');
+          var rows = await search(c.mst);
+          if (stopFlag || skipFlag) break;
+          if (!rows) throw new Error('Tra cứu MST ' + c.mst + ' không ra kết quả (quá 30 giây).');
+          var row = rows === 'none' ? null : pickRow(rows, p.code);
+          if (!row) {
+            dn[p.code] = 'none'; save();
+            S.log.push({ stt: S.idx + 1, name: c.name, mst: c.mst, sp: p.code, ma: 'KHÔNG CÓ BẢN TIN', file: '' });
+            continue;
+          }
+          msg('(' + (S.idx + 1) + '/' + S.list.length + ') ' + c.name + '\nĐang mở báo cáo ' + p.code + ' – mã ' + row.ma);
+          var w = await openReport(row);
+          var ex;
+          try { ex = extract(w); } finally { if (!ex) closeAll(); }
+          var dt = parseDate(row.tl) || parseDate(row.hoi) || ex.sent;
+          var fname = safeName((c.abbr || autoAbbr(c.name)) + ' ' + p.code + ' ' + fmtDate(dt));
+          await dbPut(p.code + '_' + ('0000' + S.idx).slice(-5), { i: S.idx, sp: p.code, name: c.name, mst: c.mst, ma: row.ma, css: ex.css, links: ex.links, html: ex.html, fname: fname });
+          var extra = [];
+
+          extra.forEach(function (x) { try { x.close(); } catch (e) {} });
+          try { w.close(); } catch (e) {}
+          closeAll(); window.focus();
+          dn[p.code] = row.ma; save();
+          S.log.push({ stt: S.idx + 1, name: c.name, mst: c.mst, sp: p.code, ma: row.ma, file: fname });
+          await sleep(S.delay);
+        }
+        if (stopFlag) break;
+        if (skipFlag) continue;
+        S.idx++; save(); render();
+      }
+      if (S.idx >= S.list.length) { S.running = false; save(); msg('✅ Đã lấy xong ' + S.list.length + ' công ty.\n• Bấm "🖨 In PDF tiếp theo" (hoặc Enter) để in lần lượt từng báo cáo.\n• Bấm "Tải Word S10A / R20" để lấy file Word.'); refreshPrint(true); }
+    } catch (e) {
+      closeAll();
+      stopFlag = true; S.running = false; save();
+      msg('Lỗi: ' + (e.message || e) + '\nSửa xong bấm Tiếp tục.', true);
+    }
+    running = false; render();
+  }
+
+  async function download(code) {
+    var all = (await dbAll()).filter(function (r) { return r.sp === code; }).sort(function (a, b) { return a.i - b.i; });
+    if (!all.length) { msg('Chưa có báo cáo ' + code + ' nào.', true); return; }
+    var css = {}, links = {};
+    all.forEach(function (r) { css[r.css] = 1; links[r.links] = 1; });
+    var brk = '<br clear="all" style="page-break-before:always;mso-break-type:page-break">';
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+      '<head><meta charset="utf-8"><title>' + code + '</title>' + Object.keys(links).join('') +
+      '<style>' + Object.keys(css).join('\n') + '\n@page{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:36pt}</style></head><body>' +
+      all.map(function (r) { return '<div>' + r.html + '</div>'; }).join(brk) + '</body></html>';
+    var blob = new Blob(['﻿', html], { type: 'application/msword' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'CIC_' + code + '_' + all.length + 'cty_' + fmtDate(parseDate(new Date().toLocaleDateString('en-GB'))) + '.doc';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    msg('Đã tải file Word ' + code + ' (' + all.length + ' công ty, đúng thứ tự danh sách).');
+  }
+
+  /* ---------- parse danh sách ---------- */
+  function parse(txt) {
+    var out = [];
+    txt.split(/\r?\n/).forEach(function (line) {
+      var cells = line.split('\t').map(function (s) { return s.trim(); }).filter(Boolean);
+      var mst = '';
+      cells.forEach(function (c) { var d = c.replace(/[\s.]/g, ''); if (/^\d{9,10}(-\d{3})?$/.test(d)) mst = d; });
+      if (!mst) { var mm = line.match(/(?:^|\s)(\d{10}(?:-\d{3})?)(?:\s|$)/); if (mm) mst = mm[1]; }
+      if (!mst) return;
+      if (/^\d{9}(-|$)/.test(mst)) mst = '0' + mst;
+      var names = cells.filter(function (c) { return /[A-Za-zÀ-ỹ]/.test(c) && c.replace(/[\s.]/g, '') !== mst; })
+        .sort(function (a, b) { return b.length - a.length; });
+      var name = names[0] || line.replace(mst, '').replace(/^\s*\d+\s*/, '').trim();
+      var abbr = names.length > 1 ? names[names.length - 1] : '';
+      if (name) out.push({ name: name.replace(/\s+/g, ' '), mst: mst, abbr: abbr });
+    });
+    return out;
+  }
+
+  /* ---------- UI ---------- */
+  var host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483647;';
+  document.body.appendChild(host);
+  var root = host.attachShadow({ mode: 'open' });
+  root.innerHTML =
+    '<style>*{box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif;font-size:13px}' +
+    '.p{width:400px;background:#fff;border:1px solid #c9d3e0;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);color:#1d2939}' +
+    '.h{display:flex;align-items:center;justify-content:space-between;background:#0e7a4d;color:#fff;padding:8px 12px;border-radius:10px 10px 0 0;font-weight:600}' +
+    '.h button{background:none;border:0;color:#fff;cursor:pointer;font-size:16px;padding:0 4px}.b{padding:10px 12px;max-height:78vh;overflow:auto}' +
+    'textarea{width:100%;height:70px;border:1px solid #c9d3e0;border-radius:6px;padding:6px}' +
+    'input[type=text],input[type=date],input[type=number],select{border:1px solid #c9d3e0;border-radius:6px;padding:3px 6px}' +
+    '.row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}' +
+    '.btn{border:0;border-radius:6px;padding:6px 10px;cursor:pointer;background:#e8eef6;color:#1d2939}.go{background:#f5b400;font-weight:600}.stop{background:#d92d20;color:#fff}.dl{background:#0e7a4d;color:#fff}' +
+    '.st{margin:8px 0;padding:8px;border-radius:6px;background:#f2f6fb;white-space:pre-wrap}.st.warn{background:#fff4d6;border:1px solid #f5b400}' +
+    '.q{border:1px solid #e4e9f0;border-radius:6px;max-height:140px;overflow:auto}.q div{padding:3px 6px;border-bottom:1px solid #f0f2f5;display:flex;gap:6px}' +
+    '.q .cur{background:#fff4d6;font-weight:600}.q .ok{color:#079455}.q span.n{width:26px;color:#667085;flex:none}.q span.ab{cursor:pointer;color:#0b5cad;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.q span.t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.small{color:#667085;font-size:12px}</style>' +
+    '<div class="p"><div class="h"><span>Lấy báo cáo CIC (S10A / R20) · bản 29/10 (2)</span><span><button id="min">–</button><button id="x">×</button></span></div><div class="b" id="body">' +
+    '<div class="small">Dán bảng: Tên công ty + MST (+ cột Tên viết tắt nếu có):</div>' +
+    '<textarea id="data" placeholder="1&#9;CÔNG TY TNHH TẬP ĐOÀN CÔNG NGHIỆP TRƯỜNG HẢI&#9;4001241679&#9;THACO IND"></textarea>' +
+    '<div class="row"><button class="btn" id="load">Nạp danh sách</button><span id="cnt" class="small"></span></div>' +
+    '<div class="row"><label><input type="checkbox" id="s10"> S10A</label><label><input type="checkbox" id="r20"> R20</label></div>' +
+    '<div class="row"><label><input type="checkbox" id="auto"> Tự bấm mở báo cáo → tool tự lưu dữ liệu, rồi:</label>' +
+    '<select id="cmode"><option value="now">tự đóng popup ngay</option><option value="keep">để popup, tôi tự in rồi tự tắt</option></select></div>' +
+    '<div class="row">Chỉ lấy bản tin hỏi từ ngày: <input type="date" id="from"></div>' +
+    '<div class="row">Ngày trong tên file: <select id="dfmt"><option>dd.mm.yy</option><option>dd.mm.yyyy</option><option>ddmmyyyy</option></select></div>' +
+    '<div class="row"><button class="btn go" id="run">▶ Bắt đầu</button><button class="btn stop" id="stop">⏸ Dừng</button><button class="btn" id="skip">Bỏ qua cty</button></div>' +
+    '<div class="st" id="st">Sẵn sàng.</div><div class="q" id="q"></div>' +
+    '<div class="row"><button class="btn go" id="pbtn">🖨 In PDF tiếp theo</button><span id="pinfo" class="small"></span></div>' +
+    '<div class="row"><button class="btn dl" id="dS">⬇ Tải Word S10A</button><button class="btn dl" id="dR">⬇ Tải Word R20</button></div>' +
+    '<div class="row"><button class="btn" id="copy">Copy nhật ký</button><button class="btn" id="diag">🔍 Kiểm tra nút Print</button><button class="btn" id="reset">Xóa hết</button></div>' +
+    '</div></div>';
+  function $(id) { return root.getElementById(id); }
+  function msg(t, warn) { $('st').textContent = t; $('st').className = 'st' + (warn ? ' warn' : ''); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function render() {
+    $('auto').checked = S.auto; $('cmode').value = S.closeMode; $('s10').checked = S.s10; $('r20').checked = S.r20; $('from').value = S.from; $('dfmt').value = S.dfmt;
+    $('cnt').textContent = S.list.length ? 'Đã xong ' + S.idx + '/' + S.list.length : '';
+    $('run').textContent = running ? '… Đang chạy' : (S.idx > 0 && S.idx < S.list.length ? '▶ Tiếp tục' : '▶ Bắt đầu'); $('run').disabled = running;
+    $('q').innerHTML = S.list.map(function (c, i) {
+      return '<div class="' + (i === S.idx ? 'cur' : i < S.idx ? 'ok' : '') + '" data-i="' + i + '"><span class="n">' + (i < S.idx ? '✓' : i + 1) + '</span><span class="t">' + esc(c.name) + '</span><span class="ab" title="Bấm để sửa tên viết tắt">' + esc(c.abbr || autoAbbr(c.name)) + ' ✎</span></div>';
+    }).join('');
+    var cur = $('q').querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  }
+  $('load').onclick = function () {
+    var list = parse($('data').value);
+    if (!list.length) { msg('Không đọc được dòng nào có MST.', true); return; }
+    if (S.idx > 0 && !confirm('Nạp danh sách mới sẽ xóa tiến độ và nội dung báo cáo đã lấy. Tiếp tục?')) return;
+    S.list = fillAbbr(list); S.idx = 0; S.done = {}; S.log = []; S.printed = {}; save(); dbClear(); render(); refreshPrint();
+    msg('Đã nạp ' + list.length + ' công ty. Cột bên phải (✎) là tên viết tắt để đặt tên file PDF, bấm vào để sửa.');
+  };
+  ['s10', 'r20'].forEach(function (k) { $(k).onchange = function () { S[k] = this.checked; save(); }; });
+  $('auto').onchange = function () { S.auto = this.checked; save(); };
+  $('cmode').onchange = function () { S.closeMode = this.value; save(); };
+  $('from').onchange = function () { S.from = this.value; save(); };
+  $('dfmt').onchange = function () { S.dfmt = this.value; save(); };
+  $('run').onclick = run;
+  $('stop').onclick = function () { stopFlag = true; S.running = false; save(); msg('Đã tạm dừng.'); render(); };
+  $('skip').onclick = function () { if (S.idx < S.list.length) { S.log.push({ stt: S.idx + 1, name: S.list[S.idx].name, mst: S.list[S.idx].mst, sp: '', ma: 'BỎ QUA', file: '' }); S.idx++; } skipFlag = true; save(); render(); };
+  $('q').onclick = function (e) {
+    var d = e.target.closest('[data-i]'); if (!d) return;
+    var i = +d.getAttribute('data-i');
+    if (e.target.closest('.ab')) {
+      var v = prompt('Tên viết tắt dùng đặt tên file PDF:', S.list[i].abbr);
+      if (v && v.trim()) { S.list[i].abbr = v.trim(); S.list[i].auto = false; save(); render(); }
+      return;
+    }
+    if (running) return;
+    if (confirm('Chạy lại từ dòng ' + (i + 1) + ': ' + S.list[i].name + '?')) { S.idx = i; for (var k = i; k < S.list.length; k++) delete S.done[k]; save(); render(); }
+  };
+  $('pbtn').onclick = printNext;
+  $('dS').onclick = function () { download('S10A'); };
+  $('dR').onclick = function () { download('R20'); };
+  $('diag').onclick = diagnose;
+  $('copy').onclick = function () {
+    var t = 'STT\tTên công ty\tMST\tSản phẩm\tMã yêu cầu\tTên file PDF\n' + S.log.map(function (r) { return [r.stt, r.name, r.mst, r.sp, r.ma, r.file].join('\t'); }).join('\n');
+    var ta = document.createElement('textarea'); ta.value = t; root.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); msg('Đã copy nhật ký, dán vào Excel.'); } catch (e) {}
+    ta.remove();
+  };
+  $('reset').onclick = function () { if (running || !confirm('Xóa danh sách, tiến độ và nội dung báo cáo đã lấy?')) return; S.list = []; S.idx = 0; S.done = {}; S.log = []; S.printed = {}; save(); dbClear(); refreshPrint(); $('data').value = ''; render(); msg('Đã xóa.'); };
+  $('min').onclick = function () { var b = $('body'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
+  $('x').onclick = function () { stopFlag = true; clearInterval(patchTimer); patched.forEach(function (w) { try { w.open = w.__cicOrigOpen; } catch (e) {} }); host.remove(); delete window.__cicRep; };
+  window.__cicRep = { show: function () { $('body').style.display = ''; } };
+  render(); refreshPrint();
+  if (S.running && S.idx < S.list.length) msg('Phiên trước đang chạy dở ở công ty ' + (S.idx + 1) + '. Bấm Tiếp tục.', true);
+})();
+</script>
+<script type="text/plain" id="src">(function () {
+  'use strict';
+  if (window.__cicTool) { window.__cicTool.show(); return; }
+
+  var LS = 'cicTool_v1';
+  var S;
+  try { S = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { S = {}; }
+  S.list = S.list || []; S.idx = S.idx || 0; S.phase = S.phase || 'fill';
+  S.auto = !!S.auto; S.delay = S.delay || 800; S.addr = S.addr || 'Việt Nam'; S.log = S.log || [];
+  function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+
+  var running = false, stopFlag = false, skipFlag = false;
+
+  /* ---------- helpers ---------- */
+  function norm(t) { return (t || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function visible(el) { if (!el) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  function bodyText() { return norm(document.body.innerText); }
+
+  function findInput(label) {
+    var want = norm(label);
+    var labels = Array.prototype.filter.call(
+      document.querySelectorAll('label,span,div,p,th,td,b,strong,h5,h6'),
+      function (e) { return e.childElementCount <= 3 && e.textContent.length < 40 && norm(e.textContent) === want && visible(e); });
+    var inputs = Array.prototype.filter.call(
+      document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=button]):not([type=submit]),textarea'),
+      visible);
+    for (var i = 0; i < labels.length; i++) {
+      var l = labels[i];
+      if (l.htmlFor) { var byId = document.getElementById(l.htmlFor); if (byId && visible(byId)) return byId; }
+      var lr = l.getBoundingClientRect(), best = null, bestScore = Infinity;
+      inputs.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        var dy = r.top - lr.top, dx = Math.abs(r.left - lr.left);
+        if (dy < -5 || dy > 90 || dx > 60) return;
+        var s = dy + dx * 2;
+        if (s < bestScore) { bestScore = s; best = el; }
+      });
+      if (best) return best;
+    }
+    return null;
+  }
+
+  function findBtn(text) {
+    var want = norm(text);
+    return Array.prototype.find.call(
+      document.querySelectorAll('button,a,input[type=button],input[type=submit],[role=button]'),
+      function (b) { return visible(b) && norm(b.innerText || b.value) === want; }) || null;
+  }
+  function clickBtn(text) { var b = findBtn(text); if (b) { b.click(); return true; } return false; }
+
+  function setVal(el, v) {
+    el.focus();
+    var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+    el.blur();
+  }
+
+  function listHas(m) {
+    var tds = document.querySelectorAll('td');
+    if (!tds.length) return bodyText().indexOf(m) >= 0;
+    return Array.prototype.some.call(tds, function (td) { return visible(td) && td.innerText.indexOf(m) >= 0; });
+  }
+
+  function state() {
+    if (bodyText().indexOf('đã gửi hỏi tin thành công') >= 0 && findBtn('Hỏi bản tin mới')) return 'done';
+    if (findBtn('Xác nhận hỏi tin')) return 'confirm';
+    if (findInput('Tên khách hàng') && findBtn('Hỏi tin')) return 'form';
+    return '';
+  }
+
+  function blocker(btn) {
+    if (!btn) return null;
+    var r = btn.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return null;
+    var el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!el || el === btn || btn.contains(el) || el === host) return null;
+    return el;
+  }
+  function removeBlocker() {
+    var btn = findBtn('Xác nhận hỏi tin') || findBtn('Hỏi tin') || findBtn('Hỏi bản tin mới');
+    var el = blocker(btn), n = 0;
+    while (el && n < 5) {
+      var big = el;
+      while (big.parentElement && big.parentElement !== document.body && getComputedStyle(big).position !== 'fixed') big = big.parentElement;
+      big.style.setProperty('display', 'none', 'important'); n++;
+      el = blocker(btn);
+    }
+    document.body.classList.remove('modal-open'); document.body.style.overflow = '';
+    return n;
+  }
+
+  function codes() {
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('table'), function (tb) {
+      if (!visible(tb) || norm(tb.innerText).indexOf('mã yêu cầu') < 0) return;
+      Array.prototype.forEach.call(tb.querySelectorAll('tr'), function (tr) {
+        var td = tr.querySelector('td');
+        if (td) { var v = td.innerText.trim(); if (/^\d+$/.test(v)) out.push(v); }
+      });
+    });
+    return out;
+  }
+
+  function waitFor(fn, timeout) {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function tick() {
+        if (stopFlag || skipFlag) return res(null);
+        var v = null; try { v = fn(); } catch (e) {}
+        if (v) return res(v);
+        if (timeout && Date.now() - t0 > timeout) return res(null);
+        setTimeout(tick, 500);
+      })();
+    });
+  }
+
+  /* ---------- parse pasted data ---------- */
+  function parse(txt) {
+    var out = [];
+    txt.split(/\r?\n/).forEach(function (line) {
+      var cells = line.split('\t').map(function (s) { return s.trim(); }).filter(Boolean);
+      var mst = '';
+      cells.forEach(function (c) {
+        var d = c.replace(/[\s.]/g, '');
+        if (/^\d{9,10}(-\d{3})?$/.test(d)) mst = d;
+      });
+      if (!mst) { var mm = line.match(/(?:^|\s)(\d{10}(?:-\d{3})?)(?:\s|$)/); if (mm) mst = mm[1]; }
+      if (!mst) return;
+      if (/^\d{9}(-|$)/.test(mst)) mst = '0' + mst; // Excel làm mất số 0 đầu
+      var names = cells.filter(function (c) { return /[A-Za-zÀ-ỹ]/.test(c); })
+        .sort(function (a, b) { return b.length - a.length; });
+      var name = names[0] || line.replace(mst, '').replace(/^\s*\d+\s*/, '').trim();
+      if (name) out.push({ name: name.replace(/\s+/g, ' '), mst: mst });
+    });
+    return out;
+  }
+
+  /* ---------- main loop ---------- */
+  async function fill(c) {
+    var f = [['Tên khách hàng', c.name], ['Số ĐKKD', c.mst], ['Mã số thuế', c.mst], ['Địa chỉ', S.addr]];
+    for (var i = 0; i < f.length; i++) {
+      var el = findInput(f[i][0]);
+      if (!el) throw new Error('Không tìm thấy ô "' + f[i][0] + '" trên trang');
+      setVal(el, f[i][1]);
+      await sleep(150);
+    }
+  }
+
+  async function run() {
+    if (running) return;
+    if (!S.list.length) { msg('Chưa có danh sách. Dán dữ liệu rồi bấm "Nạp danh sách".'); return; }
+    running = true; stopFlag = false; S.running = true; save(); render();
+    try {
+      while (!stopFlag && S.idx < S.list.length) {
+        skipFlag = false;
+        var c = S.list[S.idx];
+
+        if (S.phase === 'fill') {
+          msg('Đang điền: ' + c.name);
+          var st = await waitFor(state, 20000);
+          if (stopFlag) break; if (skipFlag) continue;
+          if (st === 'done') {
+            clickBtn('Hỏi bản tin mới');
+            st = await waitFor(function () { return state() === 'form' ? 'form' : null; }, 20000);
+            if (stopFlag) break; if (skipFlag) continue;
+          }
+          if (!st) { pause('Không nhận ra màn hình hỏi tin. Mở đúng trang "Hỏi tin khách hàng CIC" rồi bấm Tiếp tục.'); break; }
+          await fill(c);
+          await sleep(S.delay);
+          if (!clickBtn('Hỏi tin')) { pause('Không thấy nút "Hỏi tin".'); break; }
+          S.phase = 'confirm'; save();
+        }
+
+        if (S.phase === 'confirm') {
+          msg('Chờ danh sách yêu cầu của: ' + c.name);
+          var st2 = await waitFor(function () {
+            var s = state();
+            return ((s === 'confirm' || s === 'done') && listHas(c.mst)) ? s : null;
+          }, 30000);
+          if (stopFlag) break; if (skipFlag) continue;
+          if (!st2) {
+            S.phase = 'fill'; save();
+            pause('Đã bấm Hỏi tin nhưng không thấy danh sách. Xem thông báo lỗi trên trang (ví dụ chưa chọn Loại sản phẩm), sửa xong bấm Tiếp tục.');
+            break;
+          }
+          if (st2 === 'confirm') {
+            var recent = bodyText().indexOf('trong vòng 10 ngày') >= 0;
+            if (S.auto && !recent) {
+              await sleep(S.delay);
+              clickBtn('Xác nhận hỏi tin');
+              msg('Đã bấm Xác nhận: ' + c.name);
+            } else if (recent) {
+              msg('⚠ ' + c.name + ' đã có bản tin gần đây. Tự kiểm tra rồi bấm Xác nhận trên trang, hoặc bấm "Bỏ qua".', true);
+            } else {
+              msg('Kiểm tra rồi bấm "Xác nhận hỏi tin" trên trang (' + c.name + ').', true);
+            }
+          }
+          S.phase = 'done'; save();
+        }
+
+        if (S.phase === 'done') {
+          var formTicks = 0, warned = false;
+          var st3 = await waitFor(function () {
+            var s = state();
+            if (s === 'done' && listHas(c.mst)) return 'done';
+            if (s === 'form') { if (++formTicks > 8) return 'lost'; } else formTicks = 0;
+            if (s === 'confirm' && !warned) {
+              var bl = blocker(findBtn('Xác nhận hỏi tin'));
+              if (bl) { warned = true; msg('⚠ Nút "Xác nhận hỏi tin" đang bị một lớp che (' + (bl.className || bl.tagName) + ') chặn chuột.\nThử nhấn Esc, hoặc bấm "Bấm Xác nhận giúp" / "Gỡ lớp che" ở dưới.', true); }
+            }
+            return null;
+          }, 0);
+          if (stopFlag) break; if (skipFlag) continue;
+          if (st3 === 'lost') {
+            S.phase = 'fill'; save();
+            pause('Không thấy danh sách của ' + c.name + ' nữa.\n• Nếu công ty này ĐÃ gửi thành công: bấm "Bỏ qua" (để không hỏi trùng, mất phí).\n• Nếu CHƯA gửi: bấm Tiếp tục để hỏi lại.');
+            break;
+          }
+          S.log.push({ stt: S.idx + 1, name: c.name, mst: c.mst, codes: codes().join(' '), time: new Date().toLocaleString('vi-VN') });
+          S.idx++; S.phase = 'fill'; save(); render();
+          msg('Đã gửi xong: ' + c.name);
+          if (S.idx < S.list.length) {
+            await sleep(S.delay);
+            clickBtn('Hỏi bản tin mới');
+            await waitFor(function () { return state() === 'form' ? 1 : null; }, 20000);
+            await sleep(S.delay);
+          }
+        }
+      }
+      if (S.idx >= S.list.length) { S.running = false; save(); msg('✅ Xong toàn bộ ' + S.list.length + ' công ty.'); }
+    } catch (e) {
+      S.phase = 'fill'; save();
+      pause('Lỗi: ' + (e.message || e));
+    }
+    running = false; render();
+  }
+
+  function pause(text) { stopFlag = true; S.running = false; save(); msg(text, true); }
+  function stop() { stopFlag = true; S.running = false; save(); msg('Đã tạm dừng.'); render(); }
+  function skip() {
+    if (S.idx < S.list.length) {
+      S.log.push({ stt: S.idx + 1, name: S.list[S.idx].name, mst: S.list[S.idx].mst, codes: 'BỎ QUA', time: new Date().toLocaleString('vi-VN') });
+      S.idx++;
+    }
+    S.phase = 'fill'; save(); skipFlag = true; render();
+    if (!running) msg('Đã bỏ qua. Bấm Tiếp tục để chạy công ty kế.');
+  }
+
+  /* ---------- UI (shadow DOM để không ảnh hưởng CSS trang) ---------- */
+  var host = document.createElement('div');
+  host.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;';
+  document.body.appendChild(host);
+  var root = host.attachShadow({ mode: 'open' });
+  root.innerHTML =
+    '<style>' +
+    '*{box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif;font-size:13px}' +
+    '.p{width:380px;background:#fff;border:1px solid #c9d3e0;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);color:#1d2939}' +
+    '.h{display:flex;align-items:center;justify-content:space-between;background:#0b5cad;color:#fff;padding:8px 12px;border-radius:10px 10px 0 0;font-weight:600}' +
+    '.h button{background:none;border:0;color:#fff;cursor:pointer;font-size:16px;padding:0 4px}' +
+    '.b{padding:10px 12px;max-height:75vh;overflow:auto}' +
+    'textarea{width:100%;height:80px;border:1px solid #c9d3e0;border-radius:6px;padding:6px;resize:vertical}' +
+    'input[type=text],input[type=number]{border:1px solid #c9d3e0;border-radius:6px;padding:4px 6px}' +
+    '.row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}' +
+    '.btn{border:0;border-radius:6px;padding:6px 10px;cursor:pointer;background:#e8eef6;color:#1d2939}' +
+    '.go{background:#f5b400;color:#1d2939;font-weight:600}.stop{background:#d92d20;color:#fff}' +
+    '.st{margin:8px 0;padding:8px;border-radius:6px;background:#f2f6fb;white-space:pre-wrap}.st.warn{background:#fff4d6;border:1px solid #f5b400}' +
+    '.q{border:1px solid #e4e9f0;border-radius:6px;max-height:150px;overflow:auto}' +
+    '.q div{padding:3px 6px;border-bottom:1px solid #f0f2f5;display:flex;gap:6px}.q .cur{background:#fff4d6;font-weight:600}.q .ok{color:#079455}' +
+    '.q span.n{width:28px;color:#667085;flex:none}.q span.t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.small{color:#667085;font-size:12px}' +
+    '</style>' +
+    '<div class="p">' +
+    '<div class="h"><span>Tool hỏi tin CIC</span><span><button id="min" title="Thu nhỏ">–</button><button id="x" title="Đóng">×</button></span></div>' +
+    '<div class="b" id="body">' +
+    '<div class="small">Dán bảng từ Excel/Word (cột Tên công ty + MST):</div>' +
+    '<textarea id="data" placeholder="1&#9;CÔNG TY TNHH THACO AUTO&#9;4001221658"></textarea>' +
+    '<div class="row"><button class="btn" id="load">Nạp danh sách</button><span id="cnt" class="small"></span></div>' +
+    '<div class="row">Địa chỉ: <input type="text" id="addr" style="flex:1"></div>' +
+    '<div class="row"><label><input type="checkbox" id="auto"> Tự bấm "Xác nhận hỏi tin"</label></div>' +
+    '<div class="row">Chờ giữa các bước (ms): <input type="number" id="delay" style="width:80px" min="200" step="100"></div>' +
+    '<div class="row"><button class="btn go" id="run">▶ Bắt đầu</button><button class="btn stop" id="stop">⏸ Dừng</button>' +
+    '<button class="btn" id="skip">Bỏ qua</button><button class="btn" id="back">↶ Lùi 1</button></div>' +
+    '<div class="row"><button class="btn" id="xn">Bấm Xác nhận giúp</button><button class="btn" id="unblock">Gỡ lớp che</button></div>' +
+    '<div class="st" id="st">Sẵn sàng.</div>' +
+    '<div class="q" id="q"></div>' +
+    '<div class="row"><button class="btn" id="copy">Copy kết quả (dán vào Excel)</button><button class="btn" id="reset">Xóa hết</button></div>' +
+    '</div></div>';
+
+  function $(id) { return root.getElementById(id); }
+  function msg(t, warn) { $('st').textContent = t; $('st').className = 'st' + (warn ? ' warn' : ''); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function render() {
+    $('addr').value = S.addr; $('auto').checked = S.auto; $('delay').value = S.delay;
+    $('cnt').textContent = S.list.length ? ('Đã xong ' + S.idx + '/' + S.list.length) : '';
+    $('run').textContent = running ? '… Đang chạy' : (S.idx > 0 && S.idx < S.list.length ? '▶ Tiếp tục' : '▶ Bắt đầu');
+    $('run').disabled = running;
+    var html = '';
+    S.list.forEach(function (c, i) {
+      var cls = i === S.idx ? 'cur' : (i < S.idx ? 'ok' : '');
+      html += '<div class="' + cls + '" data-i="' + i + '"><span class="n">' + (i < S.idx ? '✓' : (i + 1)) + '</span><span class="t">' + esc(c.name) + '</span><span>' + esc(c.mst) + '</span></div>';
+    });
+    $('q').innerHTML = html;
+    var cur = $('q').querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  }
+
+  $('load').onclick = function () {
+    var list = parse($('data').value);
+    if (!list.length) { msg('Không đọc được dòng nào có MST (10 số).', true); return; }
+    if (S.list.length && S.idx > 0 && !confirm('Nạp danh sách mới sẽ bắt đầu lại từ đầu. Tiếp tục?')) return;
+    S.list = list; S.idx = 0; S.phase = 'fill'; S.log = []; save(); render();
+    var seen = {}, dup = [];
+    list.forEach(function (c) { if (seen[c.mst]) dup.push(c.mst); seen[c.mst] = 1; });
+    msg('Đã nạp ' + list.length + ' công ty.' + (dup.length ? '\n⚠ MST bị trùng: ' + dup.join(', ') : '') +
+      '\nChọn Loại khách hàng + Loại sản phẩm trên trang rồi bấm Bắt đầu.', !!dup.length);
+  };
+  $('addr').onchange = function () { S.addr = this.value.trim() || 'Việt Nam'; save(); };
+  $('auto').onchange = function () { S.auto = this.checked; save(); };
+  $('delay').onchange = function () { S.delay = Math.max(200, +this.value || 800); save(); };
+  $('run').onclick = run;
+  $('stop').onclick = stop;
+  $('skip').onclick = skip;
+  $('xn').onclick = function () { msg(clickBtn('Xác nhận hỏi tin') ? 'Đã bấm "Xác nhận hỏi tin".' : 'Không thấy nút "Xác nhận hỏi tin" trên trang.', true); };
+  $('unblock').onclick = function () { var n = removeBlocker(); msg(n ? 'Đã gỡ ' + n + ' lớp che. Thử bấm lại trên trang.' : 'Không thấy lớp che nào chặn nút.'); };
+  $('back').onclick = function () { if (running) return; if (S.idx > 0) { S.idx--; S.phase = 'fill'; save(); render(); msg('Lùi về: ' + S.list[S.idx].name); } };
+  $('q').onclick = function (e) {
+    var d = e.target.closest('[data-i]'); if (!d || running) return;
+    var i = +d.getAttribute('data-i');
+    if (confirm('Chạy tiếp từ dòng ' + (i + 1) + ': ' + S.list[i].name + '?')) { S.idx = i; S.phase = 'fill'; save(); render(); }
+  };
+  $('copy').onclick = function () {
+    var t = 'STT\tTên công ty\tMST\tMã yêu cầu\tThời gian\n' + S.log.map(function (r) {
+      return [r.stt, r.name, r.mst, r.codes, r.time].join('\t');
+    }).join('\n');
+    var ta = document.createElement('textarea'); ta.value = t; root.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); msg('Đã copy ' + S.log.length + ' dòng kết quả. Dán vào Excel.'); } catch (e) { msg('Không copy được.', true); }
+    ta.remove();
+  };
+  $('reset').onclick = function () {
+    if (running || !confirm('Xóa danh sách và kết quả?')) return;
+    S.list = []; S.idx = 0; S.phase = 'fill'; S.log = []; save(); $('data').value = ''; render(); msg('Đã xóa.');
+  };
+  $('min').onclick = function () { var b = $('body'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
+  $('x').onclick = function () { stop(); host.remove(); delete window.__cicTool; };
+
+  window.__cicTool = { show: function () { host.style.display = ''; $('body').style.display = ''; } };
+  render();
+  var resumeWarn = '';
+  if (S.phase !== 'fill' && state() === 'form' && S.idx < S.list.length) {
+    resumeWarn = 'Lần trước đang dừng ở ' + S.list[S.idx].name + ' (chờ Xác nhận).\n• Nếu công ty này ĐÃ gửi thành công: bấm "Bỏ qua".\n• Nếu CHƯA gửi: bấm Tiếp tục để hỏi lại.';
+    S.phase = 'fill'; S.running = false; save();
+  }
+  if (resumeWarn) msg(resumeWarn, true);
+  if (S.running && S.idx < S.list.length) { msg('Tiếp tục phiên trước...'); setTimeout(run, 800); }
+})();
+</script>
+<script>
+var src=document.getElementById('src').textContent;
+var bm='javascript:'+encodeURIComponent(src);
+document.getElementById('bm').href=bm;
+document.getElementById('bm').onclick=function(e){e.preventDefault();alert('Hãy KÉO nút này lên thanh Favorites, không bấm trực tiếp ở đây.');};
+function cp(t,id){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');document.getElementById(id).textContent='Đã copy ✓';}catch(e){}ta.remove();}
+document.getElementById('copyBm').onclick=function(){cp(bm,'ok1')};
+document.getElementById('copyCode').onclick=function(){cp(src,'ok2')};
+var src2=document.getElementById('src2').textContent;var bm2='javascript:'+encodeURIComponent(src2);
+document.getElementById('bm2').href=bm2;document.getElementById('bm2').onclick=function(e){e.preventDefault();alert('Hãy KÉO nút này lên thanh Favorites.');};
+document.getElementById('copyBm2').onclick=function(){cp(bm2,'ok3')};
+</script></body></html>
