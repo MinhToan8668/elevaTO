@@ -58,6 +58,7 @@ h4{color:#0b6db8;text-align:center}footer{background:#0b4ea2;color:#fff;height:1
 <header><div class="c"><h1>HẢI QUAN VIỆT NAM</h1><nav>TRANG CHỦ · GIỚI THIỆU · DỊCH VỤ CÔNG TRỰC TUYẾN</nav></div></header>
 <div class="wrap" style="flex-direction:column"><h2 style="font-weight:400;margin:6px 0">Dịch vụ công trực tuyến</h2><div style="display:flex;gap:12px">
 <div class="menu"><div>Hệ thống DVCTT</div><div>Hệ thống VNACCS/ VCIS</div><div>Cổng thanh toán điện tử</div><div>Các dịch vụ công khác</div><p>Tra cứu thông tin tờ khai</p></div>
+<div id="popupGopY" style="display:none"><input name="captchaGopY" placeholder="Nhập mã captcha"><img id="capGopY" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='22'%3E%3Ctext x='4' y='16'%3Ezzzzz%3C/text%3E%3C/svg%3E"></div>
 <div class="main"><h3>Tra cứu thông tin tờ khai hải quan</h3>
 <form id="f" onsubmit="return false"><input type="hidden" name="mode" value="${reload ? 'reload' : ''}">
 <label>Số tờ khai:</label><input name="tk" placeholder="Số tờ khai" value="${v('tk')}"><label>Mã doanh nghiệp:</label><input name="dn" placeholder="Mã doanh nghiệp" value="${v('dn')}">

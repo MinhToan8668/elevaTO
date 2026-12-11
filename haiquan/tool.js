@@ -205,7 +205,7 @@ function HQ_TOOL(BASE, TEST) {
   if (TEST) return CORE;
 
   // ==================================================================== chạy trên trang HQ
-  var VERSION = '2026.12.11-5';
+  var VERSION = '2026.12.11-6';
   if (window.__hqTool) {
     if (window.__hqTool.v === VERSION) { window.__hqTool.show(); return; }
     // bảng của bản cũ còn mở trên trang: gỡ đi rồi mở bản này
@@ -406,11 +406,29 @@ function HQ_TOOL(BASE, TEST) {
       })();
     });
   }
-  function findInput(d, re) {
-    var ins = d.querySelectorAll('input');
-    for (var i = 0; i < ins.length; i++) if (ins[i].type !== 'hidden' && re.test((ins[i].placeholder || '') + ' ' + (ins[i].name || '') + ' ' + (ins[i].id || ''))) return ins[i];
-    return null;
+  function hienThi(el) { // đang hiện trên trang (không display:none / ẩn / kích thước 0)
+    try {
+      var r = el.getBoundingClientRect(), cs = el.ownerDocument.defaultView.getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !!el.getClientRects().length;
+    } catch (e) { return false; }
   }
+  // Ô nhập khớp tên. Trang thật có thể có nhiều ô "captcha" (form khác, popup ẩn): ưu tiên ô đang hiện,
+  // cùng form / gần ô Số tờ khai nhất — tránh điền mã vào ô ẩn còn ô người dùng thấy vẫn trống.
+  function findInput(d, re, ganVoi) {
+    var ins = Array.prototype.filter.call(d.querySelectorAll('input'), function (x) {
+      return x.type !== 'hidden' && re.test((x.placeholder || '') + ' ' + (x.name || '') + ' ' + (x.id || ''));
+    });
+    if (!ins.length) return null;
+    var hien = ins.filter(hienThi); if (hien.length) ins = hien;
+    if (ganVoi && ins.length > 1) {
+      var f = ganVoi.form || ganVoi.closest('form');
+      var cung = ins.filter(function (x) { return f && (x.form || x.closest('form')) === f; }); if (cung.length) ins = cung;
+      var r0 = ganVoi.getBoundingClientRect();
+      ins.sort(function (a, b) { var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return Math.abs(ra.top - r0.top) + Math.abs(ra.left - r0.left) / 4 - Math.abs(rb.top - r0.top) - Math.abs(rb.left - r0.left) / 4; });
+    }
+    return ins[0];
+  }
+  function moTaO(x) { return x ? x.tagName.toLowerCase() + (x.id ? '#' + x.id : '') + (x.name ? '[name=' + x.name + ']' : '') + (x.placeholder ? '[placeholder=' + x.placeholder + ']' : '') : 'không có'; }
   function setVal(el, v) {
     if (!el) return;
     el.focus(); el.value = v || '';
@@ -418,9 +436,8 @@ function HQ_TOOL(BASE, TEST) {
     ['input', 'change', 'keyup', 'blur'].forEach(function (t) { el.dispatchEvent(new w.Event(t, { bubbles: true })); });
   }
   function findButton(d) {
-    var bs = d.querySelectorAll('button, a, input[type=button], input[type=submit]');
-    for (var i = 0; i < bs.length; i++) if (/lấy thông tin/i.test(bs[i].innerText || bs[i].value || '')) return bs[i];
-    return null;
+    var bs = Array.prototype.filter.call(d.querySelectorAll('button, a, input[type=button], input[type=submit]'), function (b) { return /lấy thông tin/i.test(b.innerText || b.value || b.textContent || ''); });
+    return bs.filter(hienThi)[0] || bs[0] || null;
   }
   // ---- captcha: tìm phần tử hiển thị mã (ảnh / canvas / chữ HTML / ảnh nền) cạnh ô "Nhập mã Captcha"
   function captchaEl(d, inp) {
@@ -484,13 +501,14 @@ function HQ_TOOL(BASE, TEST) {
     } catch (e) { diag.captchaLoi = (diag.captchaLoi || '') + ' | chụp: ' + e.message; }
     return { why: 'Không lấy được ảnh captcha (' + (diag.captchaLoi || el.tagName) + ')' };
   }
-  async function gemini(png, daDoi) {
-    var model = S.cfg.model || MODELS[0][0], gc = { temperature: 0 };
+  async function gemini(png, daDoi, manh) {
+    var model = manh || S.cfg.model || MODELS[0][0], gc = { temperature: 0 };
     if (/2\.5-flash/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 }; // trả lời ngay, không "nghĩ"
     var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': S.cfg.key },
-      body: JSON.stringify({ contents: [{ parts: [{ text: 'This image is a website captcha of about 5 characters (lowercase letters and/or digits). Reply with only those characters, no spaces, no explanation.' }, { inline_data: { mime_type: 'image/png', data: png.split(',')[1] } }] }], generationConfig: gc })
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'This image is a website captcha: usually 5 characters, each a lowercase letter a-z or a digit 0-9, drawn slanted/italic with noise. Read every character carefully from left to right (do not confuse similar shapes like g/q/9, l/1/i, o/0, s/5, u/v, w/vv). Reply with only those characters, no spaces, no explanation.' }, { inline_data: { mime_type: 'image/png', data: png.split(',')[1] } }] }], generationConfig: gc })
     });
+    if (r.status === 404 && manh) return gemini(png, daDoi); // model mạnh không có: đọc bằng model thường
     if (r.status === 404 && !daDoi) {
       // model bị Google ngừng / không mở cho key này: tự đổi sang model tốt nhất key dùng được rồi thử lại
       var loi404 = (await r.text()).slice(0, 200), moi = '';
@@ -575,17 +593,23 @@ function HQ_TOOL(BASE, TEST) {
       if (stopFlag) return null;
       if (!(await loadFresh())) return { status: 'loi', msg: 'Không mở được trang tra cứu' };
       var d = D();
-      setVal(findInput(d, /số tờ khai/i), it.tk);
+      var tkIn = findInput(d, /số tờ khai/i);
+      setVal(tkIn, it.tk);
       setVal(findInput(d, /mã doanh nghiệp|ma ?dn/i), it.dn || S.cfg.mst);
       setVal(findInput(d, /chứng minh|cccd|cmnd/i), it.cmt || S.cfg.cccd);
-      var ci = findInput(d, /captcha|mã xác/i), btn = findButton(d);
+      var ci = findInput(d, /captcha|mã xác/i, tkIn), btn = findButton(d);
+      diag.oCaptcha = moTaO(ci) + (hienThi(ci) ? '' : ' (ẨN)');
       if (!ci || !btn) return { status: 'loi', msg: 'Không thấy ô captcha / nút Lấy thông tin' };
       var code = '';
       var why = '';
       try {
         var cap = await layCaptcha(d, ci);
         if (cap.code) code = cap.code;
-        else if (!manual && cap.png) code = await gemini(cap.png);
+        else if (!manual && cap.png) { // sai 2 lần với bản Lite: thử đọc bằng bản Flash thường (chính xác hơn)
+          var manh = wrong >= 2 && /-lite/.test(S.cfg.model || '') ? S.cfg.model.replace('-lite', '') : null;
+          code = await gemini(cap.png, false, manh);
+          if (manh) diag.captchaCach = (diag.captchaCach || '') + ', ' + manh;
+        }
         else if (cap.why) why = cap.why;
       } catch (e) { why = e.message; }
       if (why) log('⚠ ' + why);
@@ -593,7 +617,10 @@ function HQ_TOOL(BASE, TEST) {
       var before = bodyText(d), n0 = loads, t0 = Date.now(), out = '', m2 = '', relAt = 0;
       alerts.length = 0; skipFlag = false;
       if (direct) { S.wait = { tk: it.tk }; save(); } // trang tải lại thì lần bấm ⚡ sau đọc kết quả ngay
-      if (code) { setVal(ci, code); btn.click(); log(it.tk + ': captcha "' + code + '" (' + (diag.captchaCach || '') + ')'); msg('Tờ khai ' + it.tk + ' — captcha "' + code + '", đang chờ kết quả…'); }
+      if (code) {
+        setVal(ci, code);
+        if (ci.value !== code) log('⚠ ô captcha không nhận mã (giá trị "' + ci.value + '") — ' + diag.oCaptcha);
+        btn.click(); log(it.tk + ': captcha "' + code + '" (' + (diag.captchaCach || '') + ') → ' + diag.oCaptcha); msg('Tờ khai ' + it.tk + ' — captcha "' + code + '", đang chờ kết quả…'); }
       else {
         ci.style.outline = '3px solid #f59e0b'; ci.focus();
         ci.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } };
@@ -615,7 +642,8 @@ function HQ_TOOL(BASE, TEST) {
       if (direct) { delete S.wait; save(); }
       if (out === 'ok' || out === 'khong_thay') return ghiNhan(it, out, m2);
       last = m2 || (out === 'het' ? 'Không thấy kết quả' : out);
-      if (out === 'captcha') { wrong++; log(it.tk + ': trang báo sai captcha'); msg('Sai captcha (' + wrong + '), thử lại…', 'y'); if (wrong >= 3 && !manual) manual = true; }
+      if (out !== 'captcha') log(it.tk + ': trang báo "' + String(last).slice(0, 120) + '"');
+      if (out === 'captcha') { wrong++; log(it.tk + ': trang báo sai captcha' + (m2 ? ' ("' + m2.slice(0, 80) + '")' : '')); msg('Sai captcha (' + wrong + '), thử lại…', 'y'); if (wrong >= 4 && !manual) manual = true; }
       else msg(last + ' — thử lại', 'y');
     }
     return { status: 'loi', msg: last || 'Hết số lần thử' };
@@ -711,7 +739,9 @@ function HQ_TOOL(BASE, TEST) {
   };
 
   $('diag').onclick = async function () {
-    var d = D() || document, ci = findInput(d, /captcha|mã xác/i), out = { url: location.href, khung: fr ? 'iframe' : direct ? 'thẳng trên trang' : 'chưa chạy', model: S.cfg.model, coKey: !!S.cfg.key, gemini: S.cfg.gemini };
+    var d = D() || document, ci = findInput(d, /captcha|mã xác/i, findInput(d, /số tờ khai/i)), out = {
+      oCaptcha: Array.prototype.filter.call(d.querySelectorAll('input'), function (x) { return x.type !== 'hidden' && /captcha|mã xác/i.test((x.placeholder || '') + ' ' + (x.name || '') + ' ' + (x.id || '')); })
+        .map(function (x) { return moTaO(x) + (hienThi(x) ? '' : ' (ẨN)') + (x === ci ? ' ← tool dùng' : ''); }), url: location.href, khung: fr ? 'iframe' : direct ? 'thẳng trên trang' : 'chưa chạy', model: S.cfg.model, coKey: !!S.cfg.key, gemini: S.cfg.gemini };
     try {
       if (ci) {
         var el = ci; for (var k = 0; k < 3 && el.parentElement; k++) el = el.parentElement;
