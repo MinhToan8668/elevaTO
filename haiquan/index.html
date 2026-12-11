@@ -18,14 +18,14 @@ code{background:#eef2f7;padding:1px 6px;border-radius:4px}
 .ok{color:#079455;font-weight:600;margin-left:8px}
 .red{color:#c00000;font-weight:600}
 </style></head><body><div class="w">
-<h1>Tool tra cứu tờ khai Hải quan</h1>
+<h1>Tool tra cứu tờ khai Hải quan <span style="font-size:13px;color:#667085;font-weight:400">phiên bản <span id="ver"></span></span></h1>
 <p class="sub">Tự điền Số tờ khai, Mã doanh nghiệp, Số CCCD trên trang Tra cứu thông tin tờ khai của customs.gov.vn, đọc captcha bằng Gemini,
 chụp nguyên trang kết quả và xuất Word. Tờ khai <span class="red">chưa thông quan</span> được báo đỏ ngay.</p>
 
 <div class="card"><h2>Bước 1: Cài tool (chỉ làm 1 lần)</h2>
 <ol>
 <li>Bật thanh Favorites: nhấn <code>Ctrl + Shift + B</code>.</li>
-<li>Kéo nút vàng dưới đây thả lên thanh Favorites:<br><br><a class="bm" id="bm" href="#">⚡ Tool tờ khai HQ</a><br><br></li>
+<li>Kéo nút vàng dưới đây thả lên thanh Favorites (nút tự lấy bản mới nhất mỗi lần bấm, sau này không cần kéo lại; bảng tool ghi số phiên bản ở thanh tiêu đề):<br><br><a class="bm" id="bm" href="#">⚡ Tool tờ khai HQ</a><br><br></li>
 <li>Nếu không kéo được: bấm <button id="copyBm">Copy link tool</button><span id="ok1" class="ok"></span><br>
 Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tên <code>Tool tờ khai HQ</code>, dán vào ô <b>URL</b> rồi Save.</li>
 <li>Muốn tool tự đọc captcha: lấy API key Gemini miễn phí ở <b>Google AI Studio → Get API key</b>. Không có key thì tool dừng ở mỗi tờ khai để bạn gõ captcha.</li>
@@ -60,10 +60,15 @@ nội dung chỉ gồm cấu trúc ô captcha và lỗi, không có Gemini key.<
 <li>Danh sách, kết quả, ảnh và Gemini key chỉ lưu trong trình duyệt máy này. Thứ duy nhất gửi ra ngoài là ảnh captcha (gửi tới Google Gemini để đọc).</li>
 </ol></div>
 </div>
-<script src="tool.js"></script>
+<script src="tool.js?v=20261211-4"></script>
 <script>
 var base = /^https?:/.test(location.protocol) ? location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') : 'https://minhtoan8668.github.io/elevaTO/haiquan/';
-var bm = 'javascript:' + encodeURIComponent('(' + HQ_TOOL.toString() + ')(' + JSON.stringify(base) + ');void 0');
+// Nút ⚡ = bộ nạp: mỗi lần bấm tải tool.js MỚI NHẤT từ GitHub Pages (khỏi kéo lại nút khi tool cập nhật);
+// trang HQ chặn tải script ngoài thì chạy bản chép sẵn trong nút.
+var bm = 'javascript:' + encodeURIComponent('(function(){var B=' + JSON.stringify(base) + ';var s=document.createElement("script");' +
+  's.src=B+"tool.js?t="+Date.now();s.onload=function(){HQ_TOOL(B)};s.onerror=function(){(' + HQ_TOOL.toString() + ')(B)};' +
+  'document.documentElement.appendChild(s)})();void 0');
+document.getElementById('ver').textContent = HQ_TOOL.toString().match(/VERSION = '([^']+)'/)[1];
 document.getElementById('bm').href = bm;
 document.getElementById('bm').onclick = function (e) { e.preventDefault(); alert('Hãy KÉO nút này lên thanh Favorites, không bấm trực tiếp ở đây.'); };
 function cp(t, id) { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); document.getElementById(id).textContent = 'Đã copy ✓'; } catch (e) {} ta.remove(); }

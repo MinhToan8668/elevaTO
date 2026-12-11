@@ -138,7 +138,12 @@ async function moTool(params, n, opt = {}) {
   const site = await ctx.newPage();
   await site.goto(HQ + '/index.jsp?pageId=136&cid=93' + params);
   const bam = () => site.evaluate((c) => { (0, eval)(decodeURIComponent(c.slice('javascript:'.length))); }, bm); // = bấm dấu trang
+  // giả lập bảng của bản cũ còn mở trên trang: bản mới phải gỡ nó đi chứ không hiện lại bảng cũ
+  await site.evaluate(() => { const d = document.createElement('div'); d.id = 'bangCu'; document.body.appendChild(d); window.__hqTool = { v: 'cu', show() {}, destroy() { d.remove(); } }; });
   await bam();
+  await site.locator('#mst').waitFor();
+  assert.equal(await site.locator('#bangCu').count(), 0);
+  assert.match(await site.evaluate(() => window.__hqTool.v), /^\d{4}\./);
   await site.locator('#mst').fill('4000000000'); await site.locator('#mst').dispatchEvent('change');
   await site.locator('#cccd').fill('012345678901'); await site.locator('#cccd').dispatchEvent('change');
   // Gemini key nằm trong ⚙ Cài đặt, mặc định ẩn, ô nhập dạng mật khẩu

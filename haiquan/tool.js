@@ -178,7 +178,19 @@ function HQ_TOOL(BASE, TEST) {
   if (TEST) return CORE;
 
   // ==================================================================== chạy trên trang HQ
-  if (window.__hqTool) { window.__hqTool.show(); return; }
+  var VERSION = '2026.12.11-4';
+  if (window.__hqTool) {
+    if (window.__hqTool.v === VERSION) { window.__hqTool.show(); return; }
+    // bảng của bản cũ còn mở trên trang: gỡ đi rồi mở bản này
+    try { if (window.__hqTool.destroy) window.__hqTool.destroy(); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll('body > div, body > iframe'), function (el) {
+      var st = el.style || {};
+      if (st.zIndex === '2147483647' && el.shadowRoot && /Tool tờ khai HQ/.test(el.shadowRoot.textContent || '')) el.remove();
+      if (el.tagName === 'IFRAME' && st.zIndex === '2147483646' && st.position === 'fixed') el.remove();
+    });
+    document.documentElement.style.overflow = '';
+    window.__hqTool = null;
+  }
   BASE = BASE || 'https://minhtoan8668.github.io/elevaTO/haiquan/';
   var LOOKUP = '/index.jsp?pageId=136&cid=93';
   var KEY = 'hq_tool_v1';
@@ -218,7 +230,7 @@ function HQ_TOOL(BASE, TEST) {
     '.t{display:inline-block;padding:0 6px;border-radius:9px;font-size:11.5px;font-weight:600;white-space:nowrap}' +
     '.ok{background:#dcfce7;color:#047857}.bad{background:#fde9e7;color:#c00000}.w{background:#eef2f7;color:#667085}.y{background:#fff6dc;color:#7a4b00}' +
     'details{margin-top:6px}summary{cursor:pointer;color:#0b5cad;font-weight:600}.n{color:#667085;font-size:11.5px}' +
-    '</style><div class="p"><div class="h"><span>⚡ Tool tờ khai HQ</span><span><button id="gear" title="Cài đặt (Gemini key)">⚙</button><button id="min" title="Thu nhỏ">–</button><button id="cls" title="Đóng">×</button></span></div><div class="b" id="body">' +
+    '</style><div class="p"><div class="h"><span>⚡ Tool tờ khai HQ <span style="font-weight:400;opacity:.75;font-size:11px">v' + VERSION + '</span></span><span><button id="gear" title="Cài đặt (Gemini key)">⚙</button><button id="min" title="Thu nhỏ">–</button><button id="cls" title="Đóng">×</button></span></div><div class="b" id="body">' +
     '<div id="cfg" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #c9d3e0;border-radius:8px;background:#f8fafc">' +
     '<b>⚙ Cài đặt</b><label>Gemini API key (đọc captcha)</label><div class="g" style="align-items:center"><input type="password" id="key" autocomplete="new-password" placeholder="AIza…" style="flex:1"><button class="x s" id="eye" title="Hiện/ẩn key" style="flex:0;margin:0">👁</button></div>' +
     '<div class="g"><div><label>Model</label><input type="text" id="model"></div><div><label>&nbsp;</label><label style="color:#1d2939"><input type="checkbox" id="gem"> Tự đọc captcha bằng Gemini</label></div></div>' +
@@ -239,7 +251,8 @@ function HQ_TOOL(BASE, TEST) {
   var diag = {};
   function log(t) { var l = $('log'); if (!l) return; var d0 = new Date(); l.textContent = (l.textContent ? l.textContent + '\n' : '') + d0.toTimeString().slice(0, 8) + ' ' + t; l.scrollTop = 1e9; }
   function msg(t, c) { var m = $('msg'); m.textContent = t; m.className = 'm' + (c ? ' ' + c : ''); }
-  window.__hqTool = { show: function () { host.style.display = 'block'; } };
+  window.__hqTool = { v: VERSION, show: function () { host.style.display = 'block'; },
+    destroy: function () { stopFlag = true; host.remove(); if (fr) fr.remove(); document.documentElement.style.overflow = ''; } };
   $('cls').onclick = function () { if (running && !confirm('Đang chạy. Đóng bảng sẽ dừng tool?')) return; stopFlag = true; host.style.display = 'none'; };
   $('min').onclick = function () { ui.style.display = ui.style.display === 'none' ? 'block' : 'none'; };
 
