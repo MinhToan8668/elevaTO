@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Mock tra cứu tờ khai</title>
+<style>
+body{font-family:Arial;margin:0}
+header{background:#0b4ea2;color:#fff;height:140px;padding:20px}
+.wrap{display:flex;width:900px;margin:0 auto}
+.menu{width:200px;background:#eef}
+.main{flex:1;padding:10px}
+td,th{border:1px solid #ccc;padding:8px}
+table{border-collapse:collapse;width:100%}
+h4{text-transform:uppercase;color:#0b4ea2;text-align:center}
+footer{background:#0b4ea2;height:200px}
+</style></head><body>
+<header>HẢI QUAN (giả lập để test)</header>
+<div class="wrap"><div class="menu">Menu</div><div class="main">
+<h3>Tra cứu thông tin tờ khai hải quan</h3>
+<div>
+ <label>Số tờ khai:</label><input id="tk" placeholder="Số tờ khai">
+ <label>Mã doanh nghiệp:</label><input id="dn" placeholder="Mã doanh nghiệp">
+ <label>Số chứng minh thư:</label><input id="cmt" placeholder="Số chứng minh thư">
+</div>
+<div><input id="cap" placeholder="Nhập mã Captcha"> <img id="capimg" width="60" height="22"> <button id="rf" type="button">⟳</button></div>
+<button id="go" type="button">Lấy thông tin</button>
+<div id="kq"></div>
+</div></div>
+<footer></footer>
+<script>
+let code = 'abcde';
+function draw(){ code = ['abcde','fghij'][Math.floor(Math.random()*2)];
+  document.getElementById('capimg').src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="22"><rect width="60" height="22" fill="#fff"/><text x="4" y="16" font-size="14">'+code+'</text></svg>');
+  document.getElementById('capimg').setAttribute('data-code', code); }
+draw();
+document.getElementById('rf').onclick = draw;
+const DATA = {
+ '108000000001': {tq:'29-04-2026 19:29:33', kv:'04-05-2026 16:19:36', luong:'Luồng Vàng', con:'0', dv:'4000000000'},
+ '108000000002': {tq:'', kv:'', luong:'Luồng Đỏ', con:'1,000', dv:'4000000000'},
+};
+document.getElementById('go').onclick = () => {
+  if (document.getElementById('cap').value !== code) { alert('Mã captcha không đúng'); draw(); return; }
+  const tk = document.getElementById('tk').value, d = DATA[tk];
+  setTimeout(() => {
+    if (!d) { document.getElementById('kq').innerHTML = '<p style="color:red">Không tìm thấy thông tin tờ khai</p>'; return; }
+    const rows = [['Mã hải quan','60CB'],['Tên hải quan','Hải quan CK cảng ABC'],['Mã loại hình','A12'],['Năm đăng ký','2026'],
+      ['Số tờ khai',tk],['Ngày đăng ký','25-04-2026'],['Mã đơn vị',d.dv],['Ngày thông quan',d.tq],['Ngày qua khu vực giám sát',d.kv],['Tên luồng',d.luong]];
+    let h = '<h4>Thông tin tờ khai</h4><table>' + rows.map(r=>'<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>').join('') + '</table>';
+    h += '<h4>Thông tin chi tiết</h4><table><tr><th>Tên loại thuế:</th><td colspan="4">Thuế xuất nhập khẩu</td></tr>'
+      + '<tr><th rowspan="2">Thông tin thuế</th><th>Sắc thuế</th><th>Phải nộp</th><th>Đã nộp</th><th>Còn lại</th></tr>'
+      + '<tr><td>Thuế giá trị gia tăng</td><td>5,317,995</td><td>5,317,995</td><td>'+d.con+'</td></tr></table>';
+    h += '<h4>Thông tin người kiểm tra</h4><table><tr><td><b>Trạng thái xử lý: Hoàn thành xử lý</b><br><br><b>Công chức kiểm tra hồ sơ: Nguyễn Văn A</b><br><br><b>Công chức kiểm tra hàng hóa:</b><br><br><b>Thời gian hiển thị: 11/12/2026 15:01:54</b></td></tr></table>';
+    document.getElementById('kq').innerHTML = h;
+  }, 300);
+};
+</script></body></html>
