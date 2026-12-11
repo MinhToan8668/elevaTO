@@ -125,6 +125,12 @@ async function moTool(params, n, opt = {}) {
   let geminiCalls = 0;
   await ctx.route('https://generativelanguage.googleapis.com/**', (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST' } });
+    const u = r.request().url();
+    if (r.request().method() === 'GET' && /\/models\?/.test(u)) return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ models: [
+      { name: 'models/gemini-2.5-pro', supportedGenerationMethods: ['generateContent'] },
+      { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] },
+      { name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] }) });
+    if (/gemini-cu:/.test(u)) return r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"error":{"code":404,"message":"This model models/gemini-cu is no longer available to new users."}}' });
     geminiCalls++;
     const text = geminiCalls === 1 ? 'zzzzz' : opt.verbose ? 'The captcha is: ' + code : code; // lần đầu sai → tool phải tự thử lại
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }) });
@@ -140,6 +146,7 @@ async function moTool(params, n, opt = {}) {
   const bam = () => site.evaluate((c) => { (0, eval)(decodeURIComponent(c.slice('javascript:'.length))); }, bm); // = bấm dấu trang
   // giả lập bảng của bản cũ còn mở trên trang: bản mới phải gỡ nó đi chứ không hiện lại bảng cũ
   await site.evaluate(() => { const d = document.createElement('div'); d.id = 'bangCu'; document.body.appendChild(d); window.__hqTool = { v: 'cu', show() {}, destroy() { d.remove(); } }; });
+  if (opt.model) await site.evaluate((m) => localStorage.setItem('hq_tool_v1', JSON.stringify({ cfg: { model: m, modelChon: true, gemini: true } })), opt.model);
   await bam();
   await site.locator('#mst').waitFor();
   assert.equal(await site.locator('#bangCu').count(), 0);
@@ -254,6 +261,16 @@ test('Captcha là ảnh nền CSS + Gemini trả lời dài dòng: vẫn tự đ
   await kiemTra(t, s);
   assert.ok(t.geminiCalls() >= 4);
   assert.match(await t.site.locator('#log').textContent(), /captcha "[a-z]{5}" \(chụp vùng\)/);
+  await t.ctx.close();
+});
+
+test('Model Gemini bị Google ngừng (404): tự đổi sang model key dùng được, vẫn tự đọc', async () => {
+  const t = await moTool('', 3, { model: 'gemini-cu' });
+  const s = await choXong(t, 3);
+  await kiemTra(t, s);
+  assert.equal(s.cfg.model, 'gemini-3.5-flash-lite');
+  assert.match(await t.site.locator('#log').textContent(), /gemini-cu không dùng được → tự đổi sang gemini-3\.5-flash-lite/);
+  assert.match(await t.site.locator('#msel').inputValue(), /gemini-3\.5-flash-lite/);
   await t.ctx.close();
 });
 

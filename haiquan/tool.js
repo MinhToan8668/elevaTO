@@ -174,11 +174,38 @@ function HQ_TOOL(BASE, TEST) {
     ].concat(files));
   }
 
-  var CORE = { layMa: layMa, phanTich: phanTich, danhGia: danhGia, docDan: docDan, sachCaptcha: sachCaptcha, textGemini: textGemini, buildDocx: buildDocx, zip: zip, crc32: crc32 };
+  // Model Gemini đề xuất cho đọc captcha (nhẹ, nhanh, rẻ trước). Google hay ngừng model cũ, nên tool còn
+  // lấy danh sách thật theo key (nút ↻) và tự đổi khi model đang chọn bị báo 404.
+  var MODELS = [
+    ['gemini-3.5-flash-lite', 'khuyên dùng — nhanh, rẻ'],
+    ['gemini-flash-lite-latest', 'luôn bản Flash-Lite mới nhất'],
+    ['gemini-3.5-flash', 'chính xác hơn, chậm hơn chút'],
+    ['gemini-flash-latest', 'luôn bản Flash mới nhất'],
+    ['gemini-2.5-flash-lite', 'đời cũ — key cũ còn dùng được'],
+    ['gemini-2.5-flash', 'đời cũ — key mới bị chặn']
+  ];
+  // Xếp model từ danh sách Google trả về: chỉ model sinh văn bản, Flash-Lite > Flash > Pro, đời mới trước, bản ổn định trước preview.
+  function xepModel(list) {
+    return (list || []).filter(function (m) {
+      var n = String(m.name || m).replace(/^models\//, '');
+      var ok = !m.supportedGenerationMethods || m.supportedGenerationMethods.indexOf('generateContent') >= 0;
+      return ok && /^gemini-/.test(n) && !/embed|tts|image|live|audio|native|thinking|computer|robotics|veo|imagen|aqa/.test(n);
+    }).map(function (m) {
+      var n = String(m.name || m).replace(/^models\//, ''), v = parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+      var loai = /flash-lite/.test(n) ? 0 : /flash/.test(n) ? 1 : /pro/.test(n) ? 3 : 2;
+      var phu = (/preview|exp/.test(n) ? 2 : 0) + (/-\d{3}$|-\d{2}-\d{4}|\d{4}$/.test(n) ? 1 : 0) + (/latest/.test(n) ? 0.5 : 0);
+      return { n: n, k: [loai, -v, phu, n] };
+    }).sort(function (a, b) {
+      for (var i = 0; i < 4; i++) if (a.k[i] !== b.k[i]) return a.k[i] < b.k[i] ? -1 : 1;
+      return 0;
+    }).map(function (x) { return x.n; }).filter(function (n, i, a) { return a.indexOf(n) === i; });
+  }
+
+  var CORE = { MODELS: MODELS, xepModel: xepModel, layMa: layMa, phanTich: phanTich, danhGia: danhGia, docDan: docDan, sachCaptcha: sachCaptcha, textGemini: textGemini, buildDocx: buildDocx, zip: zip, crc32: crc32 };
   if (TEST) return CORE;
 
   // ==================================================================== chạy trên trang HQ
-  var VERSION = '2026.12.11-4';
+  var VERSION = '2026.12.11-5';
   if (window.__hqTool) {
     if (window.__hqTool.v === VERSION) { window.__hqTool.show(); return; }
     // bảng của bản cũ còn mở trên trang: gỡ đi rồi mở bản này
@@ -195,7 +222,8 @@ function HQ_TOOL(BASE, TEST) {
   var LOOKUP = '/index.jsp?pageId=136&cid=93';
   var KEY = 'hq_tool_v1';
   var S = (function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
-  S.cfg = S.cfg || { mst: '', cccd: '', key: '', model: 'gemini-2.5-flash', gemini: true };
+  S.cfg = S.cfg || { mst: '', cccd: '', key: '', model: MODELS[0][0], gemini: true };
+  if (S.cfg.model === 'gemini-2.5-flash' && !S.cfg.modelChon) S.cfg.model = MODELS[0][0]; // mặc định cũ: Google đã chặn với key mới
   S.list = S.list || []; S.res = S.res || {}; S.idx = S.idx || 0;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { msg('Không lưu được tiến độ: ' + e.message, 'r'); } }
 
@@ -233,7 +261,8 @@ function HQ_TOOL(BASE, TEST) {
     '</style><div class="p"><div class="h"><span>⚡ Tool tờ khai HQ <span style="font-weight:400;opacity:.75;font-size:11px">v' + VERSION + '</span></span><span><button id="gear" title="Cài đặt (Gemini key)">⚙</button><button id="min" title="Thu nhỏ">–</button><button id="cls" title="Đóng">×</button></span></div><div class="b" id="body">' +
     '<div id="cfg" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #c9d3e0;border-radius:8px;background:#f8fafc">' +
     '<b>⚙ Cài đặt</b><label>Gemini API key (đọc captcha)</label><div class="g" style="align-items:center"><input type="password" id="key" autocomplete="new-password" placeholder="AIza…" style="flex:1"><button class="x s" id="eye" title="Hiện/ẩn key" style="flex:0;margin:0">👁</button></div>' +
-    '<div class="g"><div><label>Model</label><input type="text" id="model"></div><div><label>&nbsp;</label><label style="color:#1d2939"><input type="checkbox" id="gem"> Tự đọc captcha bằng Gemini</label></div></div>' +
+    '<label>Model Gemini</label><div class="g" style="align-items:center"><select id="msel" style="flex:1;width:100%;padding:5px 6px;border:1px solid #c9d3e0;border-radius:6px;font:inherit"></select><button class="x s" id="mref" title="Lấy danh sách model key này dùng được (từ Google)" style="flex:0;margin:0">↻</button></div>' +
+    '<div class="n" id="mnote"></div><label style="color:#1d2939"><input type="checkbox" id="gem"> Tự đọc captcha bằng Gemini</label>' +
     '<div class="n">Key lưu trong trình duyệt máy này, chỉ gửi tới Google Gemini. Để trống thì tự gõ captcha.</div><button class="x" id="cfgOk">Xong</button><button class="x s" id="cfgDel">Xoá key</button></div>' +
     '<details id="setup"><summary>Thông tin chung (MST, CCCD)</summary>' +
     '<div class="g"><div><label>MST / Mã doanh nghiệp</label><input type="text" id="mst"></div><div><label>Số CCCD / CMT</label><input type="text" id="cccd"></div></div></details>' +
@@ -256,7 +285,7 @@ function HQ_TOOL(BASE, TEST) {
   $('cls').onclick = function () { if (running && !confirm('Đang chạy. Đóng bảng sẽ dừng tool?')) return; stopFlag = true; host.style.display = 'none'; };
   $('min').onclick = function () { ui.style.display = ui.style.display === 'none' ? 'block' : 'none'; };
 
-  [['mst', 'mst'], ['cccd', 'cccd'], ['key', 'key'], ['model', 'model']].forEach(function (a) {
+  [['mst', 'mst'], ['cccd', 'cccd'], ['key', 'key']].forEach(function (a) {
     var el = $(a[0]); el.value = S.cfg[a[1]] || '';
     el.onchange = function () {
       S.cfg[a[1]] = el.value.trim();
@@ -264,7 +293,34 @@ function HQ_TOOL(BASE, TEST) {
       save(); render(); if (a[1] === 'key') gstat();
     };
   });
-  if (!S.cfg.model) S.cfg.model = 'gemini-2.5-flash', $('model').value = S.cfg.model;
+  if (!S.cfg.model) S.cfg.model = MODELS[0][0];
+  var mGoogle = null; // danh sách model lấy từ Google theo key (nút ↻)
+  function veModel() {
+    var sel = $('msel'), cur = S.cfg.model, h = '', co = false;
+    function opt(v, t) { co = co || v === cur; return '<option value="' + esc2(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc2(t) + '</option>'; }
+    h += '<optgroup label="Đề xuất">' + MODELS.map(function (m) { return opt(m[0], m[0] + ' — ' + m[1]); }).join('') + '</optgroup>';
+    if (mGoogle && mGoogle.length) h += '<optgroup label="Key này dùng được (Google)">' + mGoogle.map(function (n) { return opt(n, n); }).join('') + '</optgroup>';
+    if (!co) h = opt(cur, cur + ' (đang dùng)') + h;
+    sel.innerHTML = h + '<option value="__khac">Khác… (tự gõ tên model)</option>';
+  }
+  veModel();
+  $('msel').onchange = function () {
+    var v = $('msel').value;
+    if (v === '__khac') { v = (prompt('Tên model Gemini (vd gemini-3.5-flash-lite):', S.cfg.model) || '').trim(); if (!v) { veModel(); return; } }
+    S.cfg.model = v; S.cfg.modelChon = true; save(); veModel(); $('mnote').textContent = 'Đã chọn ' + v + '.';
+  };
+  async function layDsModel() {
+    if (!S.cfg.key) throw new Error('chưa có Gemini key');
+    var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': S.cfg.key } });
+    if (!r.ok) throw new Error('Google ' + r.status + ': ' + (await r.text()).slice(0, 150));
+    var j = await r.json();
+    return xepModel(j.models || []);
+  }
+  $('mref').onclick = async function () {
+    $('mnote').textContent = 'Đang hỏi Google…';
+    try { mGoogle = await layDsModel(); veModel(); $('mnote').textContent = 'Key này dùng được ' + mGoogle.length + ' model (đã xếp: nhẹ, mới trước). Chọn trong ô trên.'; }
+    catch (e) { $('mnote').textContent = 'Không lấy được danh sách: ' + e.message; }
+  };
   $('gem').checked = S.cfg.gemini !== false;
   $('gem').onchange = function () { S.cfg.gemini = $('gem').checked; save(); gstat(); };
   function gstat() {
@@ -428,13 +484,22 @@ function HQ_TOOL(BASE, TEST) {
     } catch (e) { diag.captchaLoi = (diag.captchaLoi || '') + ' | chụp: ' + e.message; }
     return { why: 'Không lấy được ảnh captcha (' + (diag.captchaLoi || el.tagName) + ')' };
   }
-  async function gemini(png) {
-    var model = S.cfg.model || 'gemini-2.5-flash', gc = { temperature: 0 };
+  async function gemini(png, daDoi) {
+    var model = S.cfg.model || MODELS[0][0], gc = { temperature: 0 };
     if (/2\.5-flash/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 }; // trả lời ngay, không "nghĩ"
     var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': S.cfg.key },
       body: JSON.stringify({ contents: [{ parts: [{ text: 'This image is a website captcha of about 5 characters (lowercase letters and/or digits). Reply with only those characters, no spaces, no explanation.' }, { inline_data: { mime_type: 'image/png', data: png.split(',')[1] } }] }], generationConfig: gc })
     });
+    if (r.status === 404 && !daDoi) {
+      // model bị Google ngừng / không mở cho key này: tự đổi sang model tốt nhất key dùng được rồi thử lại
+      var loi404 = (await r.text()).slice(0, 200), moi = '';
+      try { mGoogle = await layDsModel(); moi = mGoogle.filter(function (n) { return n !== model; })[0] || ''; } catch (e) { loi404 += ' | danh sách model: ' + e.message; }
+      if (!moi) throw new Error('Gemini 404: ' + loi404);
+      S.cfg.model = moi; save(); veModel();
+      log('Model ' + model + ' không dùng được → tự đổi sang ' + moi);
+      return gemini(png, true);
+    }
     if (!r.ok) throw new Error('Gemini ' + r.status + ': ' + (await r.text()).slice(0, 200));
     var raw = textGemini(await r.json());
     diag.geminiTraLoi = raw;
