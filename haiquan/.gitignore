@@ -1,5 +1,0 @@
-config.json
-ket_qua/
-__pycache__/
-*.xlsx
-!tests/**/*.xlsx
