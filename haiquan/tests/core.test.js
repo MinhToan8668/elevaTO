@@ -101,3 +101,8 @@ test('Word: bảng tổng hợp, chữ đỏ, ảnh vừa trang, định dạng 
   assert.equal(ext[0][0], 6097270, 'ảnh tỉ lệ như trang HQ thật: rộng hết trang');
   assert.ok(ext[1][1] <= 8580000 && ext[1][0] < 6097270, 'ảnh quá dài được thu nhỏ vừa trang');
 });
+
+test('đọc mã captcha từ câu trả lời của Gemini', () => {
+  const ok = { 'qcme4': 'qcme4', 'The captcha is: qcme4': 'qcme4', 'q c m e 4': 'qcme4', '```\nqcme4\n```': 'qcme4', 'Captcha: Y2JUX': 'y2jux', 'qcme4 is the code': 'qcme4', '**pstbd**': 'pstbd', 'I cannot read it': '' };
+  for (const [vao, ra] of Object.entries(ok)) assert.equal(HQ.layMa(vao), ra, vao);
+});
