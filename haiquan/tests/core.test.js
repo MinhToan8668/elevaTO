@@ -106,3 +106,12 @@ test('đọc mã captcha từ câu trả lời của Gemini', () => {
   const ok = { 'qcme4': 'qcme4', 'The captcha is: qcme4': 'qcme4', 'q c m e 4': 'qcme4', '```\nqcme4\n```': 'qcme4', 'Captcha: Y2JUX': 'y2jux', 'qcme4 is the code': 'qcme4', '**pstbd**': 'pstbd', 'I cannot read it': '' };
   for (const [vao, ra] of Object.entries(ok)) assert.equal(HQ.layMa(vao), ra, vao);
 });
+
+test('Xếp model Gemini: chỉ model sinh văn bản, Flash-Lite đời mới trước', () => {
+  const C = HQ;
+  const g = (n, m = ['generateContent']) => ({ name: 'models/' + n, supportedGenerationMethods: m });
+  const ds = C.xepModel([g('gemini-2.5-pro'), g('gemini-2.5-flash'), g('text-embedding-004', ['embedContent']), g('gemini-3.5-flash-lite'),
+    g('gemini-3.5-flash'), g('gemini-2.5-flash-preview-tts'), g('gemini-3.5-flash-lite-preview-09-2026'), g('gemini-embedding-001', ['embedContent'])]);
+  assert.deepEqual(ds, ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite-preview-09-2026', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-pro']);
+  assert.equal(C.MODELS[0][0], 'gemini-3.5-flash-lite');
+});
