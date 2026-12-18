@@ -127,3 +127,47 @@ test('hỏi tin: cá nhân điền Số CMND/Hộ chiếu, tự đổi Loại kh
   ]);
   await page.close();
 });
+
+const REP_DATA = {
+  '0100000001': [{ ma: '501', loai: 'S10A', tt: 'Đã trả gói tin', hoi: '01/11/2026', tl: '01/11/2026' }, { ma: '502', loai: 'R20', tt: 'Đã trả gói tin', hoi: '01/11/2026', tl: '01/11/2026' }],
+  '001090000001': [{ ma: '601', loai: 'S11A', tt: 'Đã trả gói tin', hoi: '02/11/2026', tl: '02/11/2026' }]
+};
+async function fetchAll(page) {
+  await page.evaluate(d => { localStorage.clear(); DATA = d; }, REP_DATA);
+  await page.evaluate(SRC.src2);
+  await page.fill('#data', LIST.split('\n').slice(0, 2).join('\n'));
+  await page.click('#load');
+  await page.uncheck('#auto');
+  await page.click('#run');
+  for (let i = 0; i < 200 && !/Đã lấy xong/.test(await page.$eval('#st', e => e.textContent)); i++) await sleep(250);
+}
+
+test('gửi sang CIC Analyzer: trang CIC mở từ Analyzer -> gửi thẳng, đúng thứ tự, chữ có Tab như copy tay', async () => {
+  const ctx = await browser.newContext();
+  const an = await ctx.newPage();
+  await an.goto(base + 'an.html');
+  const [rep] = await Promise.all([ctx.waitForEvent('page'), an.evaluate(() => openCis())]);
+  await rep.waitForLoadState();
+  await fetchAll(rep);
+  await rep.click('#toAn');
+  for (let i = 0; i < 40 && !/Đã gửi/.test(await rep.$eval('#st', e => e.textContent)); i++) await sleep(250);
+  assert.match(await rep.$eval('#st', e => e.textContent), /Đã gửi 3 báo cáo \(có 1 báo cáo cá nhân\) sang CIC Analyzer/);
+  const got = await an.evaluate(() => GOT);
+  assert.equal(got.length, 1);
+  assert.deepEqual(got[0].reports.map(r => [r.stt, r.sp, r.kind, r.mst]), [[1, 'S10A', 'pn', '0100000001'], [1, 'R20', 'pn', '0100000001'], [2, 'S11A', 'tn', '001090000001']]);
+  assert.match(got[0].reports[0].text, /Mã số phiếu: 501/);
+  await ctx.close();
+});
+
+test('gửi sang CIC Analyzer: không mở từ Analyzer -> tải file gói', async () => {
+  const ctx = await browser.newContext({ acceptDownloads: true });
+  const page = await ctx.newPage();
+  await page.goto(base + 'rep.html');
+  await fetchAll(page);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#toAn')]);
+  assert.match(dl.suggestedFilename(), /^CIC_cho_Analyzer_3bc_.*\.cicpack\.json$/);
+  const pack = JSON.parse(await readFile(await dl.path(), 'utf8'));
+  assert.equal(pack.type, 'cic-tool-reports');
+  assert.deepEqual(pack.reports.map(r => r.sp), ['S10A', 'R20', 'S11A']);
+  await ctx.close();
+});
