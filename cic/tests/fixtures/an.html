@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Analyzer (giả lập)</title></head><body>
+<h3>CIC Analyzer giả lập: nhận gói từ Tool CIC</h3>
+<script>
+window.GOT=[];
+window.addEventListener('message',function(ev){var d=ev.data;if(!d||d.type!=='cic-tool-reports')return;
+  try{ev.source.postMessage({type:'cic-tool-ack',id:d.id},'*');}catch(e){} GOT.push(d);});
+function openCis(){return !!(window.CIS=window.open('rep.html','cic_cis'));}
+</script></body></html>
