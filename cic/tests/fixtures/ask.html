@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Hỏi tin (giả lập)</title></head><body>
+<h3>Hỏi tin khách hàng CIC (trang giả lập, dữ liệu giả)</h3>
+<div><span>Loại khách hàng</span><br><select id="lkh"><option value="PN">Pháp nhân</option><option value="TN">Thể nhân</option></select></div>
+<div id="form"></div>
+<div id="list" style="display:none"><table><tr><th>Mã yêu cầu</th><th>Số giấy tờ</th></tr><tr><td id="code"></td><td id="idv"></td></tr></table><button id="xn">Xác nhận hỏi tin</button></div>
+<div id="ok" style="display:none">Đã gửi hỏi tin thành công <button id="nw">Hỏi bản tin mới</button></div>
+<script>
+window.SENT=[];var c=1000;
+function field(lbl,id){return '<div><label>'+lbl+'</label><br><input id="'+id+'"></div>';}
+function draw(){var tn=lkh.value==='TN';
+ form.innerHTML=field('Tên khách hàng','n')+(tn?field('Mã KH','mkh')+field('Số CMND/Hộ chiếu','cm'):field('Số ĐKKD','d')+field('Mã số thuế','m'))+field('Địa chỉ','a')+'<button id="ask">Hỏi tin</button>';
+ document.getElementById('ask').onclick=function(){var id=tn?cm.value:m.value;if(!n.value||!id)return;form.style.display='none';list.style.display='';code.textContent=++c;idv.textContent=id;};}
+lkh.onchange=draw;draw();
+xn.onclick=function(){var tn=lkh.value==='TN';SENT.push({kind:lkh.value,name:n.value,id:tn?cm.value:m.value,dk:tn?'':d.value,addr:a.value});xn.style.display='none';ok.style.display='';};
+nw.onclick=function(){ok.style.display='none';list.style.display='none';xn.style.display='';form.style.display='';draw();};
+</script></body></html>

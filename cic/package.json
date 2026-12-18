@@ -1,0 +1,9 @@
+{
+  "name": "elevato-cic",
+  "private": true,
+  "type": "module",
+  "description": "Tool CIC (bookmarklet): hỏi tin + lấy báo cáo cho công ty và cá nhân",
+  "scripts": {
+    "e2e": "node --test --test-concurrency=1 \"tests/e2e/*.e2e.js\""
+  }
+}

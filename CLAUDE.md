@@ -10,6 +10,8 @@
   test trình duyệt `cd bangke && node --test --test-concurrency=1 tests/e2e/app.e2e.js`.
 - Tiện ích giải ngân ở `giaingan/` (TestKey / đáo hạn / số tiền bằng chữ + module VBA): test `cd giaingan && npm test`,
   test trình duyệt `cd giaingan && npm run e2e`. Repo công khai: KHÔNG đưa bảng key TestKey thật, file Excel hay số liệu khách hàng vào đây.
+- Tool CIC ở `cic/` (1 file `index.html` chứa 2 bookmarklet hỏi tin + lấy báo cáo, cho công ty và cá nhân): test trình duyệt
+  `cd cic && npm run e2e` (trang CIC giả lập trong `cic/tests/fixtures`, dữ liệu giả – không đưa MST/CCCD thật vào repo).
 - Tool tra cứu tờ khai hải quan ở `haiquan/` (bookmarklet giống Tool CIC: `index.html` + `tool.js`; nút ⚡ là bộ nạp tải `tool.js` mới mỗi lần bấm — đổi tool thì tăng `VERSION` trong tool.js và `?v=` trong index.html): test unit `cd haiquan && npm test`,
   test trình duyệt `cd haiquan && npm run e2e` (trang HQ giả lập, không gọi customs.gov.vn).
   Không đưa số tờ khai / MST / CCCD thật hay Gemini key vào repo.

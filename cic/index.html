@@ -17,7 +17,14 @@ code{background:#eef2f7;padding:1px 6px;border-radius:4px}
 .ok{color:#079455;font-weight:600;margin-left:8px}
 </style></head><body><div class="w">
 <h1>Tool CIC</h1>
-<p class="sub">Tự điền Tên khách hàng, Số ĐKKD, Mã số thuế (= MST) và Địa chỉ (Việt Nam) rồi bấm Hỏi tin lần lượt cho từng công ty.</p>
+<p class="sub">Tự điền Tên khách hàng, Số ĐKKD, Mã số thuế (= MST) và Địa chỉ (Việt Nam) rồi bấm Hỏi tin lần lượt cho từng công ty. Làm được cả cho <b>cá nhân</b> (CCCD 12 số / CMND 9 số).</p>
+<div class="card"><h2>Công ty và cá nhân trong cùng danh sách</h2>
+<ol>
+<li>Dán chung được: dòng có <b>MST 10 số</b> (hoặc 10-3 số) là <b>công ty</b>; dòng có <b>CCCD 12 số</b> hoặc <b>CMND 9 số</b> là <b>cá nhân 👤</b>. CCCD bị Excel làm mất số 0 đầu (còn 11 số) tool tự thêm lại.</li>
+<li><b>Hỏi tin:</b> với cá nhân, tool điền Tên khách hàng, <b>Số CMND/Hộ chiếu</b> và Địa chỉ. Khi chuyển từ công ty sang cá nhân (hoặc ngược lại), tool tự đổi “Loại khách hàng” rồi <b>dừng lại</b> để bạn chọn “Loại sản phẩm” cho phù hợp, bấm Tiếp tục là chạy tiếp. Nên xếp các cá nhân liền nhau để đỡ phải đổi nhiều lần.</li>
+<li><b>Lấy báo cáo:</b> cá nhân tra bằng CCCD/CMND. Báo cáo cá nhân mang mã khác S10A/R20, nên ô <b>“Cá nhân 👤: lấy”</b> mặc định là <code>*</code> = lấy <b>mọi loại báo cáo đã trả</b> có trong kết quả (mỗi loại bản mới nhất). Muốn chỉ lấy vài loại thì gõ mã, ví dụ <code>S11A, R21</code>.</li>
+<li>Nút tải Word tự hiện theo từng loại báo cáo đã lấy, ví dụ <b>⬇ Tải Word S10A</b>, <b>⬇ Tải Word S11A</b>…</li>
+</ol></div>
 
 <div class="card"><h2>Tool 1: Hỏi tin (trang "Hỏi tin khách hàng CIC"). Bước 1: Cài tool (chỉ làm 1 lần)</h2>
 <ol>
@@ -44,7 +51,7 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
 <li><b>In PDF:</b> tool lấy hết báo cáo trước. Sau đó bạn bấm <b>🖨 In PDF tiếp theo</b> (hoặc nhấn Enter), hộp thoại in hiện ra với tên file đặt sẵn, bạn bấm <b>Save</b>. Lặp lại: <b>Enter → Save → Enter → Save…</b> cho tới hết. Lần đầu chọn máy in <b>Save as PDF</b> (hoặc Foxit PDF) và thư mục lưu, Edge sẽ nhớ cho các lần sau.</li>
 <li><b>Chạy:</b> mở trang <b>Tra cứu theo khách hàng</b>, bấm <b>📄 Lấy báo cáo CIC</b>. Dán bảng gồm <b>Tên công ty, MST, Tên viết tắt</b> (cột viết tắt không bắt buộc; nếu không có, tool tự rút gọn tên dễ hiểu, ví dụ "CÔNG TY TNHH MTV PHỤ TÙNG TRƯỜNG HẢI" thành "PHỤ TÙNG TRƯỜNG HẢI". Bấm vào tên viết tắt ✎ trong bảng tool để sửa). Bấm <b>Nạp danh sách</b> rồi <b>Bắt đầu</b>.</li>
 <li>Với từng công ty, tool sẽ: nhập MST, bấm Tra cứu, chọn bản S10A/R20 <b>mới nhất có trạng thái "Đã trả gói tin"</b>, bấm Xác nhận ở hộp cam kết, mở báo cáo, lưu nội dung rồi đóng cửa sổ báo cáo.</li>
-<li>Chạy xong, bấm <b>⬇ Tải Word S10A</b> và <b>⬇ Tải Word R20</b>. Mỗi loại ra 1 file Word chứa báo cáo của các công ty nối liền nhau theo đúng thứ tự danh sách, mỗi công ty bắt đầu ở trang mới. Mở bằng Word rồi Save As .docx nếu cần.</li>
+<li>Chạy xong, bấm <b>⬇ Tải Word S10A</b>, <b>⬇ Tải Word R20</b> (và các loại báo cáo cá nhân nếu có). Mỗi loại ra 1 file Word chứa báo cáo của các công ty nối liền nhau theo đúng thứ tự danh sách, mỗi công ty bắt đầu ở trang mới. Mở bằng Word rồi Save As .docx nếu cần.</li>
 <li>Muốn lấy đúng đợt vừa hỏi tin, điền ô <b>"Chỉ lấy bản tin hỏi từ ngày"</b>. Công ty nào không có bản tin phù hợp sẽ ghi <b>KHÔNG CÓ BẢN TIN</b> trong nhật ký.</li>
 </ol></div>
 <div class="card warn"><h2>Lưu ý</h2>
@@ -70,6 +77,7 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
   S.list = S.list || []; S.idx = S.idx || 0; S.done = S.done || {}; S.log = S.log || [];
   if (S.s10 === undefined) S.s10 = true;
   if (S.r20 === undefined) S.r20 = true;
+  if (S.tnc === undefined) S.tnc = '*';
   if (S.pdf === undefined) S.pdf = true;
   if (S.auto === undefined) S.auto = true;
   if (!S.closeMode || S.closeMode === 'print') S.closeMode = 'now';
@@ -289,7 +297,7 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
       function field(re) { var m = txt.match(re); return m ? m[1].trim() : ''; }
       var code = (field(/Số:\s*([A-Z0-9]+)/) || 'CIC').toUpperCase();
       var name = field(/Tên khách hàng\s*\n?\s*([^\n]+)/i);
-      var mst = field(/Mã số thuế\s*\n?\s*([\d-]+)/i);
+      var mst = field(/Mã số thuế\s*\n?\s*([\d-]+)/i) || field(/(?:CMND|CCCD|căn cước|hộ chiếu|giấy tờ tùy thân)[^\n\d]*\n?\s*(\d{9,12})/i);
       var ma = field(/Mã số phiếu:?\s*\n?\s*(\d+)/i);
       var c = S.list.filter(function (x) { return mst && x.mst === mst; })[0];
       var i = c ? S.list.indexOf(c) : 100000 + Object.keys(S.manual = S.manual || {}).length;
@@ -461,6 +469,9 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
     all.sort(function (a, b) { return a.i - b.i || (a.sp < b.sp ? 1 : -1); });
     pqueue = all.filter(function (r) { return r.fname && !S.printed[r.fname]; });
     var total = all.filter(function (r) { return r.fname; }).length;
+    var sps = {}; all.forEach(function (r) { if (r.sp) sps[r.sp] = (sps[r.sp] || 0) + 1; });
+    $('dls').innerHTML = Object.keys(sps).sort().map(function (k) { return '<button class="btn dl" data-sp="' + esc(k) + '">⬇ Tải Word ' + esc(k) + ' (' + sps[k] + ')</button>'; }).join('') ||
+      '<span class="small">Lấy xong sẽ có nút tải Word cho từng loại báo cáo.</span>';
     $('pinfo').textContent = total ? ('Đã in ' + (total - pqueue.length) + '/' + total + (pqueue.length ? ' – tiếp: ' + pqueue[0].fname : ' ✓')) : '';
     $('pbtn').disabled = !pqueue.length;
     if (focus && pqueue.length) $('pbtn').focus();
@@ -506,13 +517,32 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
         skipFlag = false;
         var c = S.list[S.idx];
         var dn = S.done[S.idx] = S.done[S.idx] || {};
-        var todo = PRODUCTS.filter(function (p) { return S[p.k] && !dn[p.code]; });
+        var codes;
+        if (c.kind === 'tn') {
+          // CÁ NHÂN: báo cáo mang mã khác (S11A, S11T, R21…) -> lấy các mã bạn nhập, hoặc "*" = mọi loại đã trả có trong kết quả
+          var want = String(S.tnc || '*').toUpperCase().split(/[\s,;]+/).filter(Boolean);
+          if (!want.length || want.indexOf('*') >= 0) {
+            if (!dn.__types) {
+              msg('(' + (S.idx + 1) + '/' + S.list.length + ') 👤 ' + c.name + '\nĐang tra cứu…');
+              var r0 = await search(c.mst);
+              if (stopFlag) break; if (skipFlag) continue;
+              if (!r0) throw new Error('Tra cứu ' + c.mst + ' không ra kết quả (quá 30 giây).');
+              var tset = {};
+              if (r0 !== 'none') r0.forEach(function (r) { if (r.loai && (!r.tt || r.tt.indexOf('đã trả') >= 0)) tset[r.loai.toUpperCase()] = 1; });
+              dn.__types = Object.keys(tset).sort(); save();
+              if (!dn.__types.length) S.log.push({ stt: S.idx + 1, name: c.name, mst: c.mst, sp: '', ma: 'KHÔNG CÓ BẢN TIN', file: '' });
+            }
+            want = dn.__types;
+          }
+          codes = want;
+        } else codes = PRODUCTS.filter(function (p) { return S[p.k]; }).map(function (p) { return p.code; });
+        var todo = codes.filter(function (code) { return !dn[code]; }).map(function (code) { return { code: code }; });
         for (var j = 0; j < todo.length && !stopFlag && !skipFlag; j++) {
           var p = todo[j];
           msg('(' + (S.idx + 1) + '/' + S.list.length + ') ' + c.name + '\nĐang tra cứu ' + p.code + '...');
           var rows = await search(c.mst);
           if (stopFlag || skipFlag) break;
-          if (!rows) throw new Error('Tra cứu MST ' + c.mst + ' không ra kết quả (quá 30 giây).');
+          if (!rows) throw new Error('Tra cứu ' + (c.kind === 'tn' ? 'CCCD/CMND ' : 'MST ') + c.mst + ' không ra kết quả (quá 30 giây).');
           var row = rows === 'none' ? null : pickRow(rows, p.code);
           if (!row) {
             dn[p.code] = 'none'; save();
@@ -539,7 +569,7 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
         if (skipFlag) continue;
         S.idx++; save(); render();
       }
-      if (S.idx >= S.list.length) { S.running = false; save(); msg('✅ Đã lấy xong ' + S.list.length + ' công ty.\n• Bấm "🖨 In PDF tiếp theo" (hoặc Enter) để in lần lượt từng báo cáo.\n• Bấm "Tải Word S10A / R20" để lấy file Word.'); refreshPrint(true); }
+      if (S.idx >= S.list.length) { S.running = false; save(); msg('✅ Đã lấy xong ' + kindNote(S.list) + '.\n• Bấm "🖨 In PDF tiếp theo" (hoặc Enter) để in lần lượt từng báo cáo.\n• Bấm các nút "⬇ Tải Word …" để lấy file Word theo từng loại báo cáo.'); refreshPrint(true); }
     } catch (e) {
       closeAll();
       stopFlag = true; S.running = false; save();
@@ -561,29 +591,39 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
     var blob = new Blob(['﻿', html], { type: 'application/msword' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'CIC_' + code + '_' + all.length + 'cty_' + fmtDate(parseDate(new Date().toLocaleDateString('en-GB'))) + '.doc';
+    a.download = 'CIC_' + code + '_' + all.length + 'kh_' + fmtDate(parseDate(new Date().toLocaleDateString('en-GB'))) + '.doc';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-    msg('Đã tải file Word ' + code + ' (' + all.length + ' công ty, đúng thứ tự danh sách).');
+    msg('Đã tải file Word ' + code + ' (' + all.length + ' khách hàng, đúng thứ tự danh sách).');
   }
 
-  /* ---------- parse danh sách ---------- */
+  /* ---------- đọc danh sách: CÔNG TY (MST 10 số / 10-3 số) và CÁ NHÂN (CCCD 12 số, CMND 9 số) ---------- */
+  var COMPANY_RE = /^(công ty|cty|ctcp|tổng công ty|chi nhánh|doanh nghiệp|dntn|hợp tác xã|htx|ngân hàng|tập đoàn|văn phòng)|(^|\s)(tnhh|cổ phần|mtv|jsc|ltd)(\s|$|\.|,)/i;
   function parse(txt) {
     var out = [];
     txt.split(/\r?\n/).forEach(function (line) {
       var cells = line.split('\t').map(function (s) { return s.trim(); }).filter(Boolean);
-      var mst = '';
-      cells.forEach(function (c) { var d = c.replace(/[\s.]/g, ''); if (/^\d{9,10}(-\d{3})?$/.test(d)) mst = d; });
-      if (!mst) { var mm = line.match(/(?:^|\s)(\d{10}(?:-\d{3})?)(?:\s|$)/); if (mm) mst = mm[1]; }
-      if (!mst) return;
-      if (/^\d{9}(-|$)/.test(mst)) mst = '0' + mst;
-      var names = cells.filter(function (c) { return /[A-Za-zÀ-ỹ]/.test(c) && c.replace(/[\s.]/g, '') !== mst; })
+      var raw = '';
+      cells.forEach(function (c) { var d = c.replace(/[\s.]/g, ''); if (/^\d{9,12}$/.test(d) || /^\d{9,10}-\d{3}$/.test(d)) raw = d; });
+      if (!raw) { var mm = line.match(/(?:^|\s)(\d{9,10}-\d{3}|\d{9,12})(?:\s|$)/); if (mm) raw = mm[1]; }
+      if (!raw) return;
+      var names = cells.filter(function (c) { return /[A-Za-zÀ-ỹ]/.test(c) && c.replace(/[\s.]/g, '') !== raw; })
         .sort(function (a, b) { return b.length - a.length; });
-      var name = names[0] || line.replace(mst, '').replace(/^\s*\d+\s*/, '').trim();
-      var abbr = names.length > 1 ? names[names.length - 1] : '';
-      if (name) out.push({ name: name.replace(/\s+/g, ' '), mst: mst, abbr: abbr });
+      var name = (names[0] || line.replace(raw, '').replace(/^\s*\d+\s*/, '').trim()).replace(/\s+/g, ' ');
+      if (!name) return;
+      var isCo = COMPANY_RE.test(name), base = raw.replace(/-.*/, ''), id = raw, kind;
+      if (/-/.test(raw) || base.length === 10) { kind = 'pn'; if (base.length === 9) id = '0' + raw; }   // MST
+      else if (base.length === 12) kind = 'tn';                                                           // CCCD
+      else if (base.length === 11) { kind = 'tn'; id = '0' + raw; }                                       // CCCD mất số 0 đầu (Excel)
+      else if (isCo) { kind = 'pn'; id = '0' + raw; }                                                     // 9 số: MST mất số 0 đầu
+      else kind = 'tn';                                                                                   // 9 số: CMND cũ
+      out.push({ name: name, mst: id, abbr: names.length > 1 ? names[names.length - 1] : '', kind: kind });
     });
     return out;
+  }
+  function kindNote(list) {
+    var tn = list.filter(function (c) { return c.kind === 'tn'; }).length;
+    return (list.length - tn) + ' công ty' + (tn ? ' + ' + tn + ' cá nhân 👤' : '');
   }
 
   /* ---------- UI ---------- */
@@ -604,10 +644,11 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
     '.q{border:1px solid #e4e9f0;border-radius:6px;max-height:140px;overflow:auto}.q div{padding:3px 6px;border-bottom:1px solid #f0f2f5;display:flex;gap:6px}' +
     '.q .cur{background:#fff4d6;font-weight:600}.q .ok{color:#079455}.q span.n{width:26px;color:#667085;flex:none}.q span.ab{cursor:pointer;color:#0b5cad;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.q span.t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.small{color:#667085;font-size:12px}</style>' +
     '<div class="p"><div class="h"><span>Lấy báo cáo CIC (S10A / R20) · bản 29/10 (2)</span><span><button id="min">–</button><button id="x">×</button></span></div><div class="b" id="body">' +
-    '<div class="small">Dán bảng: Tên công ty + MST (+ cột Tên viết tắt nếu có):</div>' +
-    '<textarea id="data" placeholder="1&#9;CÔNG TY TNHH TẬP ĐOÀN CÔNG NGHIỆP TRƯỜNG HẢI&#9;4001241679&#9;THACO IND"></textarea>' +
+    '<div class="small">Dán bảng: Tên + MST (công ty) hoặc CCCD/CMND (cá nhân) (+ cột Tên viết tắt nếu có):</div>' +
+    '<textarea id="data" placeholder="1&#9;CÔNG TY TNHH ABC&#9;0123456789&#9;ABC&#10;2&#9;NGUYỄN VĂN A&#9;001090012345"></textarea>' +
     '<div class="row"><button class="btn" id="load">Nạp danh sách</button><span id="cnt" class="small"></span></div>' +
-    '<div class="row"><label><input type="checkbox" id="s10"> S10A</label><label><input type="checkbox" id="r20"> R20</label></div>' +
+    '<div class="row">Công ty: <label><input type="checkbox" id="s10"> S10A</label><label><input type="checkbox" id="r20"> R20</label></div>' +
+    '<div class="row">Cá nhân 👤: lấy <input type="text" id="tnc" style="width:110px" placeholder="*"><span class="small">* = mọi loại đã trả (vd S11A, R21)</span></div>' +
     '<div class="row"><label><input type="checkbox" id="auto"> Tự bấm mở báo cáo → tool tự lưu dữ liệu, rồi:</label>' +
     '<select id="cmode"><option value="now">tự đóng popup ngay</option><option value="keep">để popup, tôi tự in rồi tự tắt</option></select></div>' +
     '<div class="row">Chỉ lấy bản tin hỏi từ ngày: <input type="date" id="from"></div>' +
@@ -615,29 +656,30 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
     '<div class="row"><button class="btn go" id="run">▶ Bắt đầu</button><button class="btn stop" id="stop">⏸ Dừng</button><button class="btn" id="skip">Bỏ qua cty</button></div>' +
     '<div class="st" id="st">Sẵn sàng.</div><div class="q" id="q"></div>' +
     '<div class="row"><button class="btn go" id="pbtn">🖨 In PDF tiếp theo</button><span id="pinfo" class="small"></span></div>' +
-    '<div class="row"><button class="btn dl" id="dS">⬇ Tải Word S10A</button><button class="btn dl" id="dR">⬇ Tải Word R20</button></div>' +
+    '<div class="row" id="dls"></div>' +
     '<div class="row"><button class="btn" id="copy">Copy nhật ký</button><button class="btn" id="diag">🔍 Kiểm tra nút Print</button><button class="btn" id="reset">Xóa hết</button></div>' +
     '</div></div>';
   function $(id) { return root.getElementById(id); }
   function msg(t, warn) { $('st').textContent = t; $('st').className = 'st' + (warn ? ' warn' : ''); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function render() {
-    $('auto').checked = S.auto; $('cmode').value = S.closeMode; $('s10').checked = S.s10; $('r20').checked = S.r20; $('from').value = S.from; $('dfmt').value = S.dfmt;
+    $('auto').checked = S.auto; $('cmode').value = S.closeMode; $('s10').checked = S.s10; $('r20').checked = S.r20; $('tnc').value = S.tnc; $('from').value = S.from; $('dfmt').value = S.dfmt;
     $('cnt').textContent = S.list.length ? 'Đã xong ' + S.idx + '/' + S.list.length : '';
     $('run').textContent = running ? '… Đang chạy' : (S.idx > 0 && S.idx < S.list.length ? '▶ Tiếp tục' : '▶ Bắt đầu'); $('run').disabled = running;
     $('q').innerHTML = S.list.map(function (c, i) {
-      return '<div class="' + (i === S.idx ? 'cur' : i < S.idx ? 'ok' : '') + '" data-i="' + i + '"><span class="n">' + (i < S.idx ? '✓' : i + 1) + '</span><span class="t">' + esc(c.name) + '</span><span class="ab" title="Bấm để sửa tên viết tắt">' + esc(c.abbr || autoAbbr(c.name)) + ' ✎</span></div>';
+      return '<div class="' + (i === S.idx ? 'cur' : i < S.idx ? 'ok' : '') + '" data-i="' + i + '"><span class="n">' + (i < S.idx ? '✓' : i + 1) + '</span><span class="t">' + (c.kind === 'tn' ? '👤 ' : '') + esc(c.name) + '</span><span class="ab" title="Bấm để sửa tên viết tắt">' + esc(c.abbr || autoAbbr(c.name)) + ' ✎</span></div>';
     }).join('');
     var cur = $('q').querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
   }
   $('load').onclick = function () {
     var list = parse($('data').value);
-    if (!list.length) { msg('Không đọc được dòng nào có MST.', true); return; }
+    if (!list.length) { msg('Không đọc được dòng nào có MST / CCCD / CMND.', true); return; }
     if (S.idx > 0 && !confirm('Nạp danh sách mới sẽ xóa tiến độ và nội dung báo cáo đã lấy. Tiếp tục?')) return;
     S.list = fillAbbr(list); S.idx = 0; S.done = {}; S.log = []; S.printed = {}; save(); dbClear(); render(); refreshPrint();
-    msg('Đã nạp ' + list.length + ' công ty. Cột bên phải (✎) là tên viết tắt để đặt tên file PDF, bấm vào để sửa.');
+    msg('Đã nạp ' + kindNote(list) + '. Cột bên phải (✎) là tên viết tắt để đặt tên file PDF, bấm vào để sửa.');
   };
   ['s10', 'r20'].forEach(function (k) { $(k).onchange = function () { S[k] = this.checked; save(); }; });
+  $('tnc').onchange = function () { S.tnc = this.value.trim() || '*'; save(); };
   $('auto').onchange = function () { S.auto = this.checked; save(); };
   $('cmode').onchange = function () { S.closeMode = this.value; save(); };
   $('from').onchange = function () { S.from = this.value; save(); };
@@ -657,8 +699,7 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
     if (confirm('Chạy lại từ dòng ' + (i + 1) + ': ' + S.list[i].name + '?')) { S.idx = i; for (var k = i; k < S.list.length; k++) delete S.done[k]; save(); render(); }
   };
   $('pbtn').onclick = printNext;
-  $('dS').onclick = function () { download('S10A'); };
-  $('dR').onclick = function () { download('R20'); };
+  $('dls').onclick = function (e) { var b = e.target.closest('button[data-sp]'); if (b) download(b.getAttribute('data-sp')); };
   $('diag').onclick = diagnose;
   $('copy').onclick = function () {
     var t = 'STT\tTên công ty\tMST\tSản phẩm\tMã yêu cầu\tTên file PDF\n' + S.log.map(function (r) { return [r.stt, r.name, r.mst, r.sp, r.ma, r.file].join('\t'); }).join('\n');
@@ -794,30 +835,73 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
     });
   }
 
-  /* ---------- parse pasted data ---------- */
+  /* ---------- đọc danh sách: CÔNG TY (MST 10 số / 10-3 số) và CÁ NHÂN (CCCD 12 số, CMND 9 số) ---------- */
+  var COMPANY_RE = /^(công ty|cty|ctcp|tổng công ty|chi nhánh|doanh nghiệp|dntn|hợp tác xã|htx|ngân hàng|tập đoàn|văn phòng)|(^|\s)(tnhh|cổ phần|mtv|jsc|ltd)(\s|$|\.|,)/i;
   function parse(txt) {
     var out = [];
     txt.split(/\r?\n/).forEach(function (line) {
       var cells = line.split('\t').map(function (s) { return s.trim(); }).filter(Boolean);
-      var mst = '';
-      cells.forEach(function (c) {
-        var d = c.replace(/[\s.]/g, '');
-        if (/^\d{9,10}(-\d{3})?$/.test(d)) mst = d;
-      });
-      if (!mst) { var mm = line.match(/(?:^|\s)(\d{10}(?:-\d{3})?)(?:\s|$)/); if (mm) mst = mm[1]; }
-      if (!mst) return;
-      if (/^\d{9}(-|$)/.test(mst)) mst = '0' + mst; // Excel làm mất số 0 đầu
-      var names = cells.filter(function (c) { return /[A-Za-zÀ-ỹ]/.test(c); })
+      var raw = '';
+      cells.forEach(function (c) { var d = c.replace(/[\s.]/g, ''); if (/^\d{9,12}$/.test(d) || /^\d{9,10}-\d{3}$/.test(d)) raw = d; });
+      if (!raw) { var mm = line.match(/(?:^|\s)(\d{9,10}-\d{3}|\d{9,12})(?:\s|$)/); if (mm) raw = mm[1]; }
+      if (!raw) return;
+      var names = cells.filter(function (c) { return /[A-Za-zÀ-ỹ]/.test(c) && c.replace(/[\s.]/g, '') !== raw; })
         .sort(function (a, b) { return b.length - a.length; });
-      var name = names[0] || line.replace(mst, '').replace(/^\s*\d+\s*/, '').trim();
-      if (name) out.push({ name: name.replace(/\s+/g, ' '), mst: mst });
+      var name = (names[0] || line.replace(raw, '').replace(/^\s*\d+\s*/, '').trim()).replace(/\s+/g, ' ');
+      if (!name) return;
+      var isCo = COMPANY_RE.test(name), base = raw.replace(/-.*/, ''), id = raw, kind;
+      if (/-/.test(raw) || base.length === 10) { kind = 'pn'; if (base.length === 9) id = '0' + raw; }   // MST
+      else if (base.length === 12) kind = 'tn';                                                           // CCCD
+      else if (base.length === 11) { kind = 'tn'; id = '0' + raw; }                                       // CCCD mất số 0 đầu (Excel)
+      else if (isCo) { kind = 'pn'; id = '0' + raw; }                                                     // 9 số: MST mất số 0 đầu
+      else kind = 'tn';                                                                                   // 9 số: CMND cũ
+      out.push({ name: name, mst: id, abbr: names.length > 1 ? names[names.length - 1] : '', kind: kind });
     });
     return out;
   }
+  function kindNote(list) {
+    var tn = list.filter(function (c) { return c.kind === 'tn'; }).length;
+    return (list.length - tn) + ' công ty' + (tn ? ' + ' + tn + ' cá nhân 👤' : '');
+  }
 
   /* ---------- main loop ---------- */
+  // ô chọn (select) đứng dưới / cạnh nhãn
+  function findSelect(label) {
+    var want = norm(label);
+    var labels = Array.prototype.filter.call(document.querySelectorAll('label,span,div,p,th,td,b,strong,h5,h6'),
+      function (e) { return e.childElementCount <= 3 && e.textContent.length < 40 && norm(e.textContent) === want && visible(e); });
+    var sels = Array.prototype.filter.call(document.querySelectorAll('select'), visible);
+    for (var i = 0; i < labels.length; i++) {
+      var lr = labels[i].getBoundingClientRect(), best = null, bs = Infinity;
+      sels.forEach(function (el) { var r = el.getBoundingClientRect(), dy = r.top - lr.top, dx = Math.abs(r.left - lr.left); if (dy < -5 || dy > 90 || dx > 60) return; if (dy + dx * 2 < bs) { bs = dy + dx * 2; best = el; } });
+      if (best) return best;
+    }
+    return null;
+  }
+  // màn hình đang là form Thể nhân (có ô Số CMND/Hộ chiếu) hay Pháp nhân (có ô Mã số thuế / Số ĐKKD)
+  function formKind() {
+    if (findInput('Số CMND/Hộ chiếu')) return 'tn';
+    if (findInput('Mã số thuế') || findInput('Số ĐKKD')) return 'pn';
+    return '';
+  }
+  // khách hàng kế tiếp khác loại với form trên trang -> đổi "Loại khách hàng" giúp, rồi dừng để bạn chọn lại "Loại sản phẩm"
+  async function ensureKind(c) {
+    var want = c.kind === 'tn' ? 'tn' : 'pn', have = formKind();
+    if (!have || have === want) return true;
+    var txt = want === 'tn' ? 'thể nhân' : 'pháp nhân', sel = findSelect('Loại khách hàng'), switched = false;
+    if (sel) {
+      var op = Array.prototype.filter.call(sel.options, function (o) { return norm(o.text).indexOf(txt) >= 0; })[0];
+      if (op) { sel.value = op.value; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); switched = true; await sleep(800); }
+    }
+    pause((want === 'tn' ? '👤 ' : '🏢 ') + c.name + ' là ' + (want === 'tn' ? 'CÁ NHÂN' : 'CÔNG TY') + '.\n' +
+      (switched ? 'Tool đã đổi "Loại khách hàng" sang ' + (want === 'tn' ? 'Thể nhân' : 'Pháp nhân') + '. ' : 'Chọn "Loại khách hàng" = ' + (want === 'tn' ? 'Thể nhân' : 'Pháp nhân') + ', ') +
+      'Chọn lại "Loại sản phẩm" cho ' + (want === 'tn' ? 'cá nhân' : 'công ty') + ' rồi bấm Tiếp tục.\n(Mẹo: xếp các cá nhân liền nhau để đỡ phải đổi nhiều lần.)');
+    return false;
+  }
   async function fill(c) {
-    var f = [['Tên khách hàng', c.name], ['Số ĐKKD', c.mst], ['Mã số thuế', c.mst], ['Địa chỉ', S.addr]];
+    var f = c.kind === 'tn'
+      ? [['Tên khách hàng', c.name], ['Số CMND/Hộ chiếu', c.mst], ['Địa chỉ', S.addr]]
+      : [['Tên khách hàng', c.name], ['Số ĐKKD', c.mst], ['Mã số thuế', c.mst], ['Địa chỉ', S.addr]];
     for (var i = 0; i < f.length; i++) {
       var el = findInput(f[i][0]);
       if (!el) throw new Error('Không tìm thấy ô "' + f[i][0] + '" trên trang');
@@ -845,6 +929,7 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
             if (stopFlag) break; if (skipFlag) continue;
           }
           if (!st) { pause('Không nhận ra màn hình hỏi tin. Mở đúng trang "Hỏi tin khách hàng CIC" rồi bấm Tiếp tục.'); break; }
+          if (!(await ensureKind(c))) break;
           await fill(c);
           await sleep(S.delay);
           if (!clickBtn('Hỏi tin')) { pause('Không thấy nút "Hỏi tin".'); break; }
@@ -952,8 +1037,8 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
     '<div class="p">' +
     '<div class="h"><span>Tool hỏi tin CIC</span><span><button id="min" title="Thu nhỏ">–</button><button id="x" title="Đóng">×</button></span></div>' +
     '<div class="b" id="body">' +
-    '<div class="small">Dán bảng từ Excel/Word (cột Tên công ty + MST):</div>' +
-    '<textarea id="data" placeholder="1&#9;CÔNG TY TNHH THACO AUTO&#9;4001221658"></textarea>' +
+    '<div class="small">Dán bảng từ Excel/Word: Tên + MST (công ty) hoặc CCCD/CMND (cá nhân):</div>' +
+    '<textarea id="data" placeholder="1&#9;CÔNG TY TNHH ABC&#9;0123456789&#10;2&#9;NGUYỄN VĂN A&#9;001090012345"></textarea>' +
     '<div class="row"><button class="btn" id="load">Nạp danh sách</button><span id="cnt" class="small"></span></div>' +
     '<div class="row">Địa chỉ: <input type="text" id="addr" style="flex:1"></div>' +
     '<div class="row"><label><input type="checkbox" id="auto"> Tự bấm "Xác nhận hỏi tin"</label></div>' +
@@ -978,7 +1063,7 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
     var html = '';
     S.list.forEach(function (c, i) {
       var cls = i === S.idx ? 'cur' : (i < S.idx ? 'ok' : '');
-      html += '<div class="' + cls + '" data-i="' + i + '"><span class="n">' + (i < S.idx ? '✓' : (i + 1)) + '</span><span class="t">' + esc(c.name) + '</span><span>' + esc(c.mst) + '</span></div>';
+      html += '<div class="' + cls + '" data-i="' + i + '"><span class="n">' + (i < S.idx ? '✓' : (i + 1)) + '</span><span class="t">' + (c.kind === 'tn' ? '👤 ' : '') + esc(c.name) + '</span><span>' + esc(c.mst) + '</span></div>';
     });
     $('q').innerHTML = html;
     var cur = $('q').querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
@@ -986,12 +1071,12 @@ Sau đó chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), �
 
   $('load').onclick = function () {
     var list = parse($('data').value);
-    if (!list.length) { msg('Không đọc được dòng nào có MST (10 số).', true); return; }
+    if (!list.length) { msg('Không đọc được dòng nào có MST (10 số) hoặc CCCD (12 số) / CMND (9 số).', true); return; }
     if (S.list.length && S.idx > 0 && !confirm('Nạp danh sách mới sẽ bắt đầu lại từ đầu. Tiếp tục?')) return;
     S.list = list; S.idx = 0; S.phase = 'fill'; S.log = []; save(); render();
     var seen = {}, dup = [];
     list.forEach(function (c) { if (seen[c.mst]) dup.push(c.mst); seen[c.mst] = 1; });
-    msg('Đã nạp ' + list.length + ' công ty.' + (dup.length ? '\n⚠ MST bị trùng: ' + dup.join(', ') : '') +
+    msg('Đã nạp ' + kindNote(list) + '.' + (dup.length ? '\n⚠ MST/CCCD bị trùng: ' + dup.join(', ') : '') +
       '\nChọn Loại khách hàng + Loại sản phẩm trên trang rồi bấm Bắt đầu.', !!dup.length);
   };
   $('addr').onchange = function () { S.addr = this.value.trim() || 'Việt Nam'; save(); };
