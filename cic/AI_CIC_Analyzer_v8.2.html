@@ -506,6 +506,7 @@ body.printing .pn .sh{page-break-after:avoid}
 .grp-hero .sub{font-size:.78rem;opacity:.7}
 .grp-hero .meta{display:flex;flex-wrap:nowrap;gap:1.1rem;margin-top:.35rem}
 .grp-hero .mi .lb{font-size:.56rem;text-transform:uppercase;letter-spacing:.08em;opacity:.5}
+.grp-qd-sub{font-size:.62rem;margin-top:.15rem;color:#FFD9A8;white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis}.grp-qd-sub a{color:#FFE7C7;text-decoration:underline;cursor:pointer}
 .grp-hero .mi .vl{font-family:'Myriad Pro',sans-serif;font-size:16px;font-weight:500;white-space:nowrap}
 .grp-name-wrap{display:flex;align-items:center;gap:.5rem;margin-bottom:.15rem}
 .grp-name-input{font-family:'Myriad Pro',sans-serif;font-size:1.28rem;font-weight:700;background:transparent;border:none;border-bottom:1.5px solid rgba(255,255,255,.25);color:#fff;outline:none;min-width:220px;max-width:460px;padding:.06rem .15rem;transition:border-color .15s;caret-color:#fff;width:100%}
@@ -3548,6 +3549,11 @@ function groupQueryDate(){
   return best;
 }
 
+// Khoảng ngày tra của nhóm: cũ nhất → mới nhất, kèm các công ty tra trước tháng của bản mới nhất (chưa cập nhật)
+function groupQueryRange(){const _v=d=>{const m=String(d||'').match(/(\d{2})\/(\d{2})\/(\d{4})/);return m?{v:(+m[3])*10000+(+m[2])*100+(+m[1]),ym:(+m[3])*100+(+m[2]),d:m[0]}:null;};
+  const L=companies.map(c=>({c,q:_v(_qDate(c.s10a))})).filter(x=>x.q);if(!L.length)return null;
+  L.sort((a,b)=>a.q.v-b.q.v);const lo=L[0].q,hi=L[L.length-1].q;
+  return {lo:lo.d,hi:hi.d,same:lo.v===hi.v,hiMon:hi.d.slice(3),behind:L.filter(x=>x.q.ym<hi.ym).map(x=>({id:x.c.id,name:shortName(x.c.s10a&&x.c.s10a.customer&&x.c.s10a.customer.name||''),d:x.q.d}))};}
 function updateGrpHero(){
   const n=companies.length;
   if(!n){document.getElementById('grpHeroMeta').innerHTML='<div style="font-size:.78rem;opacity:.7">Chưa có công ty nào trong nhóm</div>';
@@ -3561,7 +3567,11 @@ function updateGrpHero(){
         <div class="mi"><div class="lb">Công ty</div><div class="vl">${n}</div></div>
         <div class="mi"><div class="lb">Tổng dư nợ</div><div class="vl">${fm(tTotal)}</div></div>
         <div class="mi"><div class="lb">TCTD (unique)</div><div class="vl">${allFIs.size}</div></div>
-        <div class="mi"><div class="lb">Ngày tra cứu</div><div class="vl">${qd||'—'}</div></div>
+        ${(()=>{const R=groupQueryRange();if(!R)return '<div class="mi"><div class="lb">Ngày tra cứu</div><div class="vl">—</div></div>';
+          const v=R.same?R.lo:(R.lo.slice(0,5)+' → '+R.hi);
+          const b=R.behind;const tip=b.length?b.map(x=>x.name+' · tra '+x.d).join('\n'):'';
+          const sub=b.length?'<div class="grp-qd-sub" title="'+_dmEsc(tip)+'">⚠ '+b.length+' cty chưa có bản tra '+R.hiMon+': '+b.slice(0,2).map(x=>'<a onclick="grpDrillCoId('+JSON.stringify(x.id).replace(/"/g,'&quot;')+')">'+_dmEsc(x.name.substring(0,28))+' ('+x.d.slice(0,5)+')</a>').join(', ')+(b.length>2?' …':'')+'</div>':'';
+          return '<div class="mi"><div class="lb">Ngày tra cứu'+(R.same?'':' (cũ nhất → mới nhất)')+'</div><div class="vl">'+v+'</div>'+sub+'</div>';})()}
         ${badCos?`<div class="mi"><div class="lb">⚠ Có rủi ro</div><div class="vl" style="color:var(--rdtx)">${badCos} CTY ≥N2</div></div>`:''}
       </div>`;
   }
