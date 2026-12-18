@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tra cứu (giả lập)</title></head><body>
+<h3>Tra cứu theo khách hàng (trang giả lập, dữ liệu giả)</h3>
+<div><span>Từ khóa</span><br><input id="kw"></div><button id="fnd">Tra cứu</button>
+<div id="res"></div>
+<div id="modal" style="display:none;position:fixed;top:30%;left:30%;background:#eee;padding:20px">Cam kết bảo mật <button id="ok">Xác nhận</button></div>
+<script>
+window.DATA=window.DATA||{};window.OPENED=[];var pending=null;
+fnd.onclick=function(){var m=kw.value.trim();res.innerHTML='';setTimeout(function(){var rows=DATA[m]||[];
+ if(!rows.length){res.innerHTML='Không có dữ liệu';return;}
+ var h='<table border=1><tr><th>Mã yêu cầu</th><th>Loại sản phẩm</th><th>Trạng thái</th><th>Ngày hỏi</th><th>Ngày trả lời</th><th>MST / CMT</th><th>Xem</th></tr>';
+ rows.forEach(function(r,i){h+='<tr><td>'+r.ma+'</td><td>'+r.loai+'</td><td>'+r.tt+'</td><td>'+r.hoi+'</td><td>'+(r.tl||'')+'</td><td>'+m+'</td><td><a class="view" data-i="'+i+'">👁</a></td></tr>';});
+ res.innerHTML=h+'</table>';
+ res.querySelectorAll('.view').forEach(function(a){a.onclick=function(){pending={m:m,r:rows[+a.dataset.i]};modal.style.display='';};});
+},300);};
+ok.onclick=function(){modal.style.display='none';var p=pending;var w=window.open('','_blank');OPENED.push(p.r.ma);
+ setTimeout(function(){w.document.write('<html><head><title>Báo cáo '+p.r.loai+'</title></head><body><div>Số: '+p.r.loai+'<br>Mã số phiếu: '+p.r.ma+'<br>Thời gian gửi báo cáo: '+p.r.tl+' 10:00<br>Tên khách hàng: KH '+p.m+'<br>'+'Nội dung báo cáo giả lập. '.repeat(40)+'</div></body></html>');},200);};
+</script></body></html>
