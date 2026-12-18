@@ -61,7 +61,9 @@ test('lấy báo cáo: công ty S10A/R20, cá nhân lấy mọi loại đã tr�
   await page.evaluate(() => {
     localStorage.clear();
     DATA = {
-      '0100000001': [{ ma: '501', loai: 'S10A', tt: 'Đã trả gói tin', hoi: '01/11/2026', tl: '01/11/2026' }, { ma: '502', loai: 'R20', tt: 'Đã trả gói tin', hoi: '01/11/2026', tl: '01/11/2026' }],
+      // hỏi lại trong ngày -> 2 dòng mới nhất bị "Lỗi hỏi tin trong 24H" (không có báo cáo): phải lấy bản đã trả cùng ngày
+      '0100000001': [{ ma: '511', loai: 'R20', tt: 'Lỗi hỏi tin trong 24H', hoi: '01/11/2026', tl: '' }, { ma: '510', loai: 'S10A', tt: 'Lỗi hỏi tin trong 24H', hoi: '01/11/2026', tl: '' },
+        { ma: '502', loai: 'R20', tt: 'Đã trả gói tin', hoi: '01/11/2026', tl: '01/11/2026' }, { ma: '501', loai: 'S10A', tt: 'Đã trả gói tin', hoi: '01/11/2026', tl: '01/11/2026' }],
       '001090000001': [{ ma: '601', loai: 'S11A', tt: 'Đã trả gói tin', hoi: '02/11/2026', tl: '02/11/2026' }, { ma: '602', loai: 'R21', tt: 'Đã trả gói tin', hoi: '02/11/2026', tl: '02/11/2026' },
         { ma: '599', loai: 'S11A', tt: 'Đã trả gói tin', hoi: '01/10/2026', tl: '01/10/2026' }, { ma: '603', loai: 'S11T', tt: 'Đang xử lý', hoi: '03/11/2026', tl: '' }]
     };
@@ -73,7 +75,7 @@ test('lấy báo cáo: công ty S10A/R20, cá nhân lấy mọi loại đã tr�
   await page.click('#run');
   for (let i = 0; i < 200 && !/Đã lấy xong/.test(await page.$eval('#st', e => e.textContent)); i++) await sleep(250);
   const opened = await page.evaluate(() => OPENED);
-  assert.deepEqual(opened, ['501', '502', '602', '601'], 'công ty: S10A, R20; cá nhân: R21 + S11A mới nhất, bỏ S11T chưa trả');
+  assert.deepEqual(opened, ['501', '502', '602', '601'], 'công ty: S10A, R20 đã trả (bỏ dòng Lỗi hỏi tin trong 24H); cá nhân: R21 + S11A mới nhất, bỏ S11T chưa trả');
   assert.match(await page.$eval('#st', e => e.textContent), /1 công ty \+ 1 cá nhân/);
   const btns = await page.$$eval('#dls button', bs => bs.map(b => b.textContent));
   assert.deepEqual(btns, ['⬇ Tải Word R20 (1)', '⬇ Tải Word R21 (1)', '⬇ Tải Word S10A (1)', '⬇ Tải Word S11A (1)']);
