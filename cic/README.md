@@ -354,3 +354,5 @@ File mẫu để thử được gửi riêng ngoài repo.
 - "Số TCTD có …" đếm theo đúng chỉ tiêu đang xem (trước đây đếm cả TCTD chỉ có ngoại bảng/trái phiếu nên lệch với số dòng trong bảng).
 - In PDF (Diễn biến): bảng ma trận trải hết bề ngang A4 ngang (cột kỳ chia đều phần còn lại), biểu đồ 1040px; nếu màn hình làm mới trong lúc chuẩn bị in (VD đồng bộ xong) vẫn vẽ lại biểu đồ và giữ mọi tab — trước đây có thể ra biểu đồ trống; ẩn thông báo nổi và ô tìm khi in.
 - Nhóm KH: ô "Ngày tra cứu" trên băng đầu hiện khoảng ngày tra cũ nhất → mới nhất (trước đây chỉ hiện ngày cũ nhất nên tưởng là chưa nhận bản mới) và nêu tên công ty chưa có bản tra của tháng mới nhất; bấm tên để mở công ty đó.
+- Diễn biến: băng đầu và dải ngữ cảnh mỗi tab nêu công ty chưa có bản tra ở kỳ cuối (kèm ngày tra gần nhất), bấm tên để mở công ty.
+- Nhóm KH › "Phân tích tại ngày / theo lần nhập": **Tại ngày** — mỗi công ty lấy bản tra mới nhất không sau ngày đó (để xem lại nhóm đúng như tại một ngày); **Theo lần nhập** — chỉ dùng các bản tra đã thêm vào kho cùng một lần (dán / đồng bộ / nạp, liền nhau ≤ 3 phút), công ty của nhóm không có trong lần đó được liệt kê riêng, không tính vào số nhóm.

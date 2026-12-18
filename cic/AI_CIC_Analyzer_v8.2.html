@@ -1263,6 +1263,12 @@ body.tl-printing .tl-grid2>*{margin-bottom:.8rem}
 .cic-hl{outline:2px solid var(--ac)!important;outline-offset:2px;transition:outline-color .3s}
 @media print{.cic-srch{display:none!important}}
 </style>
+<style>
+.tl-behind{display:block;margin-top:.25rem;color:var(--st-warn,#b26b00);font-size:.7rem}
+.tl-behind a,.grp-qd-sub a{cursor:pointer;text-decoration:underline}
+.lnk-at{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;width:100%;margin-top:.3rem;padding-top:.3rem;border-top:1px dashed var(--bd)}
+.lnk-at .lnk-sel{max-width:560px}
+</style>
 </head>
 <body>
 <script>/* ?datamgr=1 (hoặc __CIC_PARAMS__.datamgr do srcdoc tiêm): bật chế độ chỉ hiện modal Quản lý dữ liệu. */
@@ -11420,7 +11426,7 @@ cicBuildGroupFromKho=function(gid,mon){
   toast('Nhóm KH · '+g.name+(mon?' · kỳ '+_tlMonLbl(mon):'')+': '+companies.length+'/'+g.msts.length+' công ty có bản tra'+(miss.length?' · '+miss.length+' chưa có bản tra kỳ này':''));
 };
 // thanh liên kết Nhóm KH: liệt kê công ty chưa có bản tra của kỳ đã dựng
-(function(){const _g=_lnkGroup;_lnkGroup=function(){let h=_g();try{const fk=window._grpFromKho;if(fk&&fk.miss&&fk.miss.length&&fk.sig===_grpSig())h+='<div class="lnk-miss"><b>Chưa có bản tra kỳ '+_tlMonLbl(fk.mon)+'</b> ('+fk.miss.length+' công ty — không tính vào số nhóm): '+fk.miss.map(x=>_dmEsc(shortName(x.name).substring(0,34))+(x.last?' <span class="tl-mini">(bản gần nhất: tra '+_tlDayLbl(x.last.day)+', số liệu kỳ '+_tlMonLbl(_tlB(x.last))+')</span>':' <span class="tl-mini">(chưa tra lần nào)</span>')).join(' · ')+'</div>';}catch(e){}return h;};})();
+(function(){const _g=_lnkGroup;_lnkGroup=function(){let h=_g();try{const fk=window._grpFromKho;if(fk&&fk.miss&&fk.miss.length&&fk.sig===_grpSig())h+='<div class="lnk-miss"><b>Chưa có bản tra '+(fk.lbl||'kỳ '+_tlMonLbl(fk.mon))+'</b> ('+fk.miss.length+' công ty — không tính vào số nhóm): '+fk.miss.map(x=>_dmEsc(shortName(x.name).substring(0,34))+(x.last?' <span class="tl-mini">(bản gần nhất: tra '+_tlDayLbl(x.last.day)+', số liệu kỳ '+_tlMonLbl(_tlB(x.last))+')</span>':' <span class="tl-mini">(chưa tra lần nào)</span>')).join(' · ')+'</div>';}catch(e){}return h;};})();
 // Diễn biến: danh sách công ty × kỳ còn thiếu bản tra (để bổ sung)
 function cicMissingList(M){const out=[];M.cols.forEach((c,ci)=>{const L=M.rows.filter(r=>{const x=r.cells[ci];return !x||x.kind==='none';});if(L.length)out.push({col:c,ci,rows:L});});return out;}
 (function(){const _a=tlAssess;tlAssess=function(M){const R=_a(M);try{if(!R||!R.grp||M.scope.kind==='co')return R;const l=M.lastIdx>=0?M.lastIdx:M.cols.length-1;
@@ -11827,6 +11833,52 @@ function _srchPick(tab,i,act){const b=document.getElementById('cicSrch_'+tab);co
   _tlReady.then(()=>setTimeout(_srchPlace,300));
   document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&(ev.key==='k'||ev.key==='K')){const tab=MODE==='single'?'single':MODE==='group'?'group':MODE==='period'?'period':null;if(!tab)return;_srchPlace();const b=document.getElementById('cicSrch_'+tab);if(b&&b.style.display!=='none'){ev.preventDefault();b.scrollIntoView({block:'center'});b.querySelector('input').focus();}}});
   document.addEventListener('click',ev=>{document.querySelectorAll('.cic-srch').forEach(b=>{if(!b.contains(ev.target)){const r=b.querySelector('.cic-srch-res');if(r)r.style.display='none';b.classList.remove('open');}});});})();
+
+</script>
+<script>
+
+/* ═══════════ v8.2 — CÔNG TY CHƯA CẬP NHẬT (Diễn biến) · PHÂN TÍCH NHÓM TẠI NGÀY / THEO LẦN NHẬP ═══════════ */
+// Diễn biến: công ty không có bản tra thật ở kỳ cuối có số liệu
+function _tlBehindOf(M){if(!M||M.empty||M.scope.kind==='co')return null;const i=M.lastIdx;if(i==null||i<0)return null;
+  const L=M.rows.filter(r=>!(r.cells[i]&&r.cells[i].kind==='real')).map(r=>{const l=_tlSnapsOf(r.mst);return {mst:r.mst,name:r.name,last:l.length?l[l.length-1]:null};});
+  return L.length?{col:M.cols[i],list:L,n:M.rows.length}:null;}
+function _tlBehindLinks(B,k,cls){return B.list.slice(0,k).map(x=>'<a class="'+(cls||'')+'" title="MST '+x.mst+' — bấm để mở bản tra mới nhất ở 1 KH" onclick="cicOpenSingleLatest(\''+x.mst+'\')">'+_dmEsc(shortName(x.name).substring(0,30))+' ('+(x.last?'tra '+_tlDayLbl(x.last.day):'chưa tra')+')</a>').join(', ')+(B.list.length>k?' … +'+(B.list.length-k):'');}
+(function(){const _h=tlRenderHero;tlRenderHero=function(M){_h(M);try{const el=document.getElementById('tlHero');const B=_tlBehindOf(M);if(!el||!B)return;
+  el.insertAdjacentHTML('beforeend','<div class="mi"><div class="lb">Chưa có bản tra kỳ '+B.col.label+'</div><div class="vl" style="color:#FFD9A8">'+B.list.length+' / '+B.n+' cty</div><div class="grp-qd-sub" title="'+_dmEsc(B.list.map(x=>shortName(x.name)+' · '+(x.last?'tra '+_tlDayLbl(x.last.day):'chưa tra')).join('\n'))+'">⚠ '+_tlBehindLinks(B,2)+'</div></div>');}catch(e){}};})();
+(function(){const _s=_tlCtxStrip;_tlCtxStrip=function(M,id){const h=_s(M,id);try{if(!h)return h;const B=_tlBehindOf(M);if(!B)return h;
+  return h.replace(/<\/div>$/,'<span class="tl-behind">⚠ Kỳ '+B.col.label+': '+B.list.length+'/'+B.n+' công ty chưa có bản tra (để trống, không cộng vào tổng kỳ) — '+_tlBehindLinks(B,6)+'</span></div>');}catch(e){return h;}};})();
+
+// ── Nhóm KH: dựng nhóm từ bản tra tại một ngày, hoặc theo một lần nhập (dán / đồng bộ cùng lúc) ──
+function _tlSrcFam(s){const x=String(s||'');return x.startsWith('sync')?x:/^(session|history|index)$/.test(x)?'load':x==='import'?'import':'paste';}
+function _tlSrcLbl(f){return f.startsWith('sync')?'đồng bộ từ '+(f.split(':')[1]||'máy khác'):f==='load'?'nạp từ lịch sử':f==='import'?'nhập tệp':'dán trên máy này';}
+// lần nhập = các bản tra vào kho liên tiếp (cách nhau ≤ 3 phút) cùng một nguồn
+function _tlBatches(){const L=_TL_CACHE.filter(s=>s.S10A&&s.t).slice().sort((a,b)=>a.t-b.t);const B=[];let cur=null;
+  L.forEach(s=>{const f=_tlSrcFam(s.src);if(!cur||s.t-cur.t1>180000||f!==cur.f){cur={t0:s.t,t1:s.t,f,snaps:[]};B.push(cur);}cur.t1=s.t;cur.snaps.push(s);});
+  B.forEach(b=>{const by=new Map();b.snaps.forEach(s=>{const o=by.get(s.mst);if(!o||s.ts>o.ts)by.set(s.mst,s);});b.by=by;const d=b.snaps.map(s=>s.day).sort();b.d0=d[0];b.d1=d[d.length-1];b.id=b.t0+'-'+b.t1;});return B;}
+function _tlTimeLbl(t){const d=new Date(t);return _tlPad(d.getDate())+'/'+_tlPad(d.getMonth()+1)+'/'+d.getFullYear()+' '+_tlPad(d.getHours())+':'+_tlPad(d.getMinutes());}
+function _lnkAtOpts(g){if(!g)return '';const days=new Set();g.msts.forEach(m=>_tlSnapsOf(m).forEach(s=>days.add(s.day)));
+  const D=[...days].sort().reverse().slice(0,40).map(d=>{let n=0,ex=0;g.msts.forEach(m=>{const l=_tlSnapsOf(m).filter(s=>s.day<=d);if(l.length){n++;if(l[l.length-1].day===d)ex++;}});
+    return '<option value="asof:'+d+'">tại '+_tlDayLbl(d)+' · '+ex+' cty tra đúng ngày · '+n+'/'+g.msts.length+' có bản tra ≤ ngày này</option>';});
+  const gm=new Set(g.msts);const B=_tlBatches().filter(b=>[...b.by.keys()].some(m=>gm.has(m))).reverse().slice(0,20).map(b=>{const inG=[...b.by.keys()].filter(m=>gm.has(m)).length;
+    return '<option value="batch:'+b.id+'">'+_tlTimeLbl(b.t0)+' · '+_tlSrcLbl(b.f)+' · '+b.by.size+' cty'+(inG<b.by.size?' ('+inG+' trong nhóm)':'')+' · tra '+_tlDayLbl(b.d0)+(b.d1!==b.d0?'–'+_tlDayLbl(b.d1):'')+'</option>';});
+  return (D.length?'<optgroup label="Tại ngày — mỗi công ty lấy bản tra mới nhất đến ngày đó">'+D.join('')+'</optgroup>':'')+(B.length?'<optgroup label="Theo lần nhập — chỉ các bản tra thêm vào cùng một lần">'+B.join('')+'</optgroup>':'');}
+function cicBuildGroupAt(gid,v){const g=_tlGroupOf(gid);if(!g||!v){toast('Chọn nhóm và ngày / lần nhập');return;}
+  let pick=[],miss=[],lbl='',name='';
+  if(v.startsWith('asof:')){const d=v.slice(5);lbl='đến ngày '+_tlDayLbl(d);name=g.name+' · tại '+_tlDayLbl(d);
+    g.msts.forEach(m=>{const l=_tlSnapsOf(m).filter(s=>s.day<=d);const all=_tlSnapsOf(m);if(l.length)pick.push(l[l.length-1]);else miss.push({mst:m,name:(g.names&&g.names[m])||_tlNameOfMst(m)||m,last:all.length?all[all.length-1]:null});});}
+  else if(v.startsWith('batch:')){const id=v.slice(6);const b=_tlBatches().find(x=>x.id===id);if(!b){toast('Lần nhập này không còn trong kho');return;}
+    lbl='trong lần nhập '+_tlTimeLbl(b.t0);name='Lần nhập '+_tlTimeLbl(b.t0)+' ('+_tlSrcLbl(b.f)+')';pick=[...b.by.values()];
+    g.msts.forEach(m=>{if(!b.by.has(m)){const all=_tlSnapsOf(m);miss.push({mst:m,name:(g.names&&g.names[m])||_tlNameOfMst(m)||m,last:all.length?all[all.length-1]:null});}});}
+  else return;
+  companies=[];coCtr=0;pick.sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi')).forEach(s=>{const x=_tlWithOwnR20(s);_pushCompany(x.S10A,x.R20);companies[companies.length-1]._kho=s.key;});
+  switchMode('group');const gn=document.getElementById('grpNameInput');if(gn)gn.value=name;
+  renderChips();updateGrpHero();if(companies.length)analyzeGroup();saveState();
+  window._grpFromKho={gid,mon:'',lbl,at:v,sig:_grpSig(),miss};_cicLinkAll();
+  toast('Nhóm KH · '+name+': '+companies.length+' công ty'+(miss.length?' · '+miss.length+' công ty của nhóm không có bản tra '+lbl:''));}
+(function(){const _g=_lnkGroup;_lnkGroup=function(){let h=_g();try{const gs=_tlGroups();if(!gs.length)return h;const mt=_grpMatch();const fk=window._grpFromKho;
+  const gid=(fk&&fk.pick&&_tlGroupOf(fk.gid))?fk.gid:mt?mt.id:((fk&&_tlGroupOf(fk.gid))?fk.gid:(gs[0]&&gs[0].id));const o=_lnkAtOpts(_tlGroupOf(gid));if(!o)return h;
+  h+='<div class="lnk-at"><span class="lnk-t">Phân tích tại ngày / theo lần nhập:</span><select id="lnkGrpAt" class="lnk-sel" title="Tại ngày: mỗi công ty lấy bản tra mới nhất không sau ngày đó. Theo lần nhập: chỉ dùng các bản tra đã thêm vào kho cùng một lần.">'+o.replace('value="'+((fk&&fk.at)||'')+'"','value="'+((fk&&fk.at)||'')+'" selected')+'</select>'
+    +_lnkBtn('Phân tích',"cicBuildGroupAt(document.getElementById('lnkGrpSel')?document.getElementById('lnkGrpSel').value:'"+gid+"',document.getElementById('lnkGrpAt').value)",'Dựng danh sách Nhóm KH từ các bản tra đã chọn rồi phân tích','btn-p')+'</div>';}catch(e){console.warn('Tại ngày:',e&&e.message);}return h;};})();
 
 </script>
 </body>
