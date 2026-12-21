@@ -45,6 +45,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <li>MST có <b>nhiều CIF</b>: tool ghi hết, cách nhau dấu phẩy.</li>
 <li>Danh sách trộn công ty và cá nhân: tới chỗ đổi loại, tool <b>dừng</b> để bạn đổi <b>Client Group</b> rồi bấm Tiếp tục. Nên xếp cá nhân liền nhau.</li>
 <li><b>⏸ Dừng</b> bất cứ lúc nào, bấm <b>▶ Tra CIF</b> lại là tra tiếp. <b>↻ Tra lại ✗ / ?</b> tra lại các dòng chưa ra CIF. Bấm vào 1 dòng để tra lại riêng dòng đó.</li>
+<li>Công ty <b>đã đổi MST</b> (hoặc MST trong danh sách bị sai): bấm vào dòng đó → <b>✎ Sửa MST</b>, gõ MST đúng rồi bấm <b>Lưu &amp; tra lại</b> (hoặc Enter). Tool tra lại ngay dòng đó; MST cũ được ghi vào cột <b>Ghi chú</b> khi copy bảng / tải CSV.</li>
 <li>Tool không tìm thấy ô <b>ID Number</b> (trang đổi giao diện)? Bấm chuột vào ô ID Number một lần rồi bấm ▶, tool dùng ô đó.</li>
 </ol></div>
 
@@ -67,7 +68,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <script type="text/plain" id="src">(function () {
   'use strict';
   if (window.__cifTool) { window.__cifTool.show(); return; }
-  var VER = 'bản 21/12b';
+  var VER = 'bản 21/12c';
   var LS = 'cifTool_v1';
 
   /* ================= tiện ích ================= */
@@ -102,6 +103,15 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 
   /* ================= đọc danh sách ================= */
   var CO = /(công ty|cong ty|tổng công ty|ctcp|tnhh|cổ phần|co phan|dntn|hợp tác xã|htx|chi nhánh|tập đoàn|xí nghiệp|doanh nghiệp)/i;
+  // chuẩn hóa 1 MST / CCCD / CMND: trả { mst, kind } hoặc null nếu không hợp lệ
+  function normId(raw, name) {
+    var id = String(raw || '').replace(/[\s.]/g, ''), kind = 'pn';
+    if (!(/^\d{9,12}$/.test(id) || /^\d{10}-\d{3}$/.test(id))) return null;
+    if (/^\d{11}$/.test(id)) { id = '0' + id; kind = 'tn'; }
+    else if (/^\d{12}$/.test(id)) kind = 'tn';
+    else if (/^\d{9}$/.test(id)) { if (CO.test(name || '')) id = '0' + id; else kind = 'tn'; }
+    return { mst: id, kind: kind };
+  }
   function parse(txt) {
     var out = [], seen = {};
     (txt || '').split(/\r?\n/).forEach(function (line) {
@@ -114,12 +124,9 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       });
       if (!raw) return;
       var names = cells.filter(function (c) { return /[A-Za-zÀ-ỹ]/.test(c) && c !== rawCell; }).sort(function (a, b) { return b.length - a.length; });
-      var name = names[0] || '', id = raw, kind = 'pn';
-      if (/^\d{11}$/.test(id)) { id = '0' + id; kind = 'tn'; }
-      else if (/^\d{12}$/.test(id)) kind = 'tn';
-      else if (/^\d{9}$/.test(id)) { if (CO.test(name)) id = '0' + id; else kind = 'tn'; }
-      if (seen[id]) return; seen[id] = 1;
-      out.push({ mst: id, name: name, kind: kind });
+      var name = names[0] || '', n = normId(raw, name);
+      if (!n || seen[n.mst]) return; seen[n.mst] = 1;
+      out.push({ mst: n.mst, name: name, kind: n.kind });
     });
     return out;
   }
@@ -337,8 +344,9 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   function grid() {
     var g = G();
     return [['STT', 'MST/CCCD', 'Tên trong DS', 'CIF', 'Tên trên core', 'ID Type', 'Ghi chú']].concat(g.list.map(function (c, i) {
-      var r = g.res[c.mst], ok = r && r.st === 'ok';
-      return [String(i + 1), c.mst, c.name, cifs(r), ok ? r.rows.map(function (x) { return x.name; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(' | ') : '', ok ? r.rows.map(function (x) { return x.type; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', ') : '', note(r)];
+      var r = g.res[c.mst], ok = r && r.st === 'ok', nt = note(r);
+      if (c.old) nt = 'MST cũ: ' + c.old + (nt ? '; ' + nt : '');
+      return [String(i + 1), c.mst, c.name, cifs(r), ok ? r.rows.map(function (x) { return x.name; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(' | ') : '', ok ? r.rows.map(function (x) { return x.type; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', ') : '', nt];
     }));
   }
   function csv() {
@@ -371,7 +379,8 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     '.q{border:1px solid #e4e9f0;border-radius:6px;max-height:260px;overflow:auto}.q div{padding:3px 6px;border-bottom:1px solid #f0f2f5;display:flex;gap:6px;align-items:center;cursor:pointer}.q div:hover{background:#f7f9fc}' +
     '.q .cur{background:#fff4d6;font-weight:600}.q span.n{width:26px;color:#667085;flex:none}.q span.m{width:96px;flex:none;font-variant-numeric:tabular-nums}.q span.t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.bd{flex:none;font-size:11px;padding:1px 5px;border-radius:4px;background:#eef1f5;color:#667085;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bd.y{background:#dcfae6;color:#067647;font-weight:600}.bd.w{background:#fff4d6;color:#b54708}.bd.x{background:#fee4e2;color:#b42318}' +
-    '.menu{background:#eef6ff!important;cursor:default!important;gap:4px!important;padding-left:32px!important}</style>' +
+    '.menu{background:#eef6ff!important;cursor:default!important;gap:4px!important;padding-left:32px!important;flex-wrap:wrap}' +
+    '.menu input{width:130px;border:1px solid #0b5cad;border-radius:5px;padding:3px 6px;font-variant-numeric:tabular-nums}.q .ed{color:#b54708}</style>' +
     '<div class="p"><div class="h"><span>⚡ Tool tra CIF · ' + VER + '</span><span><button id="side" title="Đổi sang góc bên kia">⇆</button><button id="min" title="Thu nhỏ">–</button><button id="x" title="Đóng">×</button></span></div><div class="b" id="body">' +
     '<div class="grp"><div class="row" style="margin:0">Nhóm: <select id="gsel"></select><button class="btn sm" id="gren" title="Đổi tên nhóm">✎</button><button class="btn sm" id="gdel" title="Xóa nhóm">🗑</button></div>' +
     '<details id="paste"><summary>📋 Dán danh sách (tạo nhóm mới / thêm vào nhóm)</summary>' +
@@ -388,7 +397,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   function msg(t, warn) { $('st').textContent = t; $('st').className = 'st' + (warn ? ' warn' : ''); }
   function place() { host.style.cssText = 'position:fixed;bottom:12px;z-index:2147483647;' + (C.left ? 'left:12px;' : 'right:12px;'); }
   place();
-  var menuAt = -1;
+  var menuAt = -1, editAt = -1;
   function render() {
     var ids = Object.keys(S.groups).sort(function (a, b) { return (S.groups[b].used || S.groups[b].t) - (S.groups[a].used || S.groups[a].t); });
     $('gsel').innerHTML = (ids.length ? '' : '<option value="">(chưa có nhóm – dán danh sách bên dưới)</option>') + ids.map(function (id) {
@@ -407,11 +416,32 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       else if (r.st === 'ok') b = '<span class="bd y" title="' + esc(r.rows.map(function (x) { return x.cif + ' – ' + x.name + ' (' + x.type + ')'; }).join('\n')) + '">' + esc(cifs(r)) + '</span>';
       else if (r.st === 'none') b = '<span class="bd x" title="' + esc(r.note || '') + '">✗ chưa có CIF</span>';
       else b = '<span class="bd w" title="' + esc(r.note || '') + '">? ' + esc((r.note || '').slice(0, 24)) + '</span>';
-      html += '<div data-i="' + i + '"' + (g.cur === i && busy ? ' class="cur"' : '') + '><span class="n">' + (i + 1) + '</span><span class="m">' + esc(c.mst) + '</span><span class="t" title="' + esc(c.name) + '">' + (c.kind === 'tn' ? '👤 ' : '') + esc(c.name) + '</span>' + b + '</div>';
-      if (menuAt === i && !busy) html += '<div class="menu"><button class="btn sm" data-a="one" data-i="' + i + '">Tra lại dòng này</button><button class="btn sm" data-a="from" data-i="' + i + '">Tra từ dòng này đến hết</button><button class="btn sm" data-a="no">✕</button></div>';
+      html += '<div data-i="' + i + '"' + (g.cur === i && busy ? ' class="cur"' : '') + '><span class="n">' + (i + 1) + '</span><span class="m' + (c.old ? ' ed' : '') + '"' + (c.old ? ' title="Đã sửa MST, MST cũ: ' + esc(c.old) + '"' : '') + '>' + esc(c.mst) + '</span><span class="t" title="' + esc(c.name) + '">' + (c.old ? '✎ ' : '') + (c.kind === 'tn' ? '👤 ' : '') + esc(c.name) + '</span>' + b + '</div>';
+      if (menuAt === i && !busy) {
+        if (editAt === i) html += '<div class="menu">MST mới: <input id="emst" value="' + esc(c.mst) + '" inputmode="numeric"><button class="btn sm go" data-a="save" data-i="' + i + '">Lưu &amp; tra lại</button><button class="btn sm" data-a="no">Hủy</button>' + (c.old ? '<span class="small">MST cũ: ' + esc(c.old) + '</span>' : '') + '</div>';
+        else html += '<div class="menu"><button class="btn sm" data-a="one" data-i="' + i + '">Tra lại dòng này</button><button class="btn sm" data-a="from" data-i="' + i + '">Tra từ dòng này đến hết</button><button class="btn sm" data-a="edit" data-i="' + i + '">✎ Sửa MST</button><button class="btn sm" data-a="no">✕</button></div>';
+      }
     });
     $('q').innerHTML = html;
     var cur = $('q').querySelector('.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+    var ei = $('q').querySelector('#emst'); if (ei) { ei.focus(); ei.select(); }
+  }
+  // sửa MST 1 dòng (công ty đổi MST, MST trong DS bị sai…): lưu MST mới, nhớ MST cũ, tra lại ngay dòng đó
+  function editMst(i, val) {
+    var g = G(), c = g && g.list[i]; if (!c) return;
+    var n = normId(val, c.name);
+    if (!n) { msg('MST "' + String(val || '').trim() + '" không hợp lệ: cần MST 10 số (hoặc 10-3 số), CCCD 12 số hay CMND 9 số.', true); return; }
+    var dup = g.list.filter(function (x, k) { return k !== i && x.mst === n.mst; })[0];
+    if (dup) { msg('MST ' + n.mst + ' đã có ở dòng ' + (g.list.indexOf(dup) + 1) + (dup.name ? ' (' + dup.name + ')' : '') + ' – không sửa.', true); return; }
+    menuAt = editAt = -1;
+    if (n.mst !== c.mst) {
+      var first = c.old || c.mst;
+      delete g.res[c.mst];
+      c.old = n.mst === first ? '' : first;
+      c.mst = n.mst; c.kind = n.kind;
+      save();
+    }
+    run([i], 'Tra lại (MST ' + c.mst + ')');
   }
   $('gap').value = C.gap; $('tmo').value = C.tmo; $('quiet').value = C.quiet;
   ['gap', 'tmo', 'quiet'].forEach(function (k) { $(k).onchange = function () { var v = parseFloat($(k).value); if (!isNaN(v) && v >= 0) { C[k] = v; save(); } }; });
@@ -455,9 +485,18 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   $('q').onclick = function (e) {
     if (busy) return;
     var b = e.target.closest('button');
-    if (b) { var a = b.getAttribute('data-a'), i = +b.getAttribute('data-i'), g = G(); menuAt = -1;
+    if (b) { var a = b.getAttribute('data-a'), i = +b.getAttribute('data-i'), g = G();
+      if (a === 'edit') { editAt = i; render(); return; }
+      if (a === 'save') { editMst(i, ($('q').querySelector('#emst') || {}).value); return; }
+      menuAt = editAt = -1;
       if (a === 'one') run([i], 'Tra lại'); else if (a === 'from') run(g.list.map(function (c, k) { return k; }).filter(function (k) { return k >= i; }), 'Tra'); else render(); return; }
-    var d = e.target.closest('div[data-i]'); if (!d) return; var k = +d.getAttribute('data-i'); menuAt = menuAt === k ? -1 : k; render();
+    if (e.target.closest('.menu')) return;
+    var d = e.target.closest('div[data-i]'); if (!d) return; var k = +d.getAttribute('data-i'); menuAt = menuAt === k ? -1 : k; editAt = -1; render();
+  };
+  $('q').onkeydown = function (e) {
+    if (e.target.id !== 'emst') return;
+    if (e.key === 'Enter') { e.preventDefault(); editMst(editAt, e.target.value); }
+    else if (e.key === 'Escape') { menuAt = editAt = -1; render(); }
   };
   function needG() { var g = G(); if (!g) { msg('Chưa có nhóm.', true); return null; } return g; }
   $('cpCif').onclick = function () {
