@@ -46,6 +46,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <li>Danh sách trộn công ty và cá nhân: tới chỗ đổi loại, tool <b>dừng</b> để bạn đổi <b>Client Group</b> rồi bấm Tiếp tục. Nên xếp cá nhân liền nhau.</li>
 <li><b>⏸ Dừng</b> bất cứ lúc nào, bấm <b>▶ Tra CIF</b> lại là tra tiếp. <b>↻ Tra lại ✗ / ?</b> tra lại các dòng chưa ra CIF. Bấm vào 1 dòng để tra lại riêng dòng đó.</li>
 <li>Công ty <b>đã đổi MST</b> (hoặc MST trong danh sách bị sai): bấm vào dòng đó → <b>✎ Sửa MST</b>, gõ MST đúng rồi bấm <b>Lưu &amp; tra lại</b> (hoặc Enter). Tool tra lại ngay dòng đó; MST cũ được ghi vào cột <b>Ghi chú</b> khi copy bảng / tải CSV.</li>
+<li><b>Làm việc ở tab khác trong lúc tool tra:</b> được. Tool vẫn tra tiếp khi bạn sang tab hoặc cửa sổ khác, tiêu đề tab KYC hiện tiến độ, ví dụ <code>[23/690]</code>. Đừng thu nhỏ cửa sổ Edge xuống taskbar quá lâu và đừng tắt máy / khóa màn hình. Nếu Edge vẫn cho tab ngủ: vào <code>edge://settings/system</code> → <b>Save resources with sleeping tabs</b> → <b>Never put these sites to sleep</b> → <b>Add</b> → gõ <code>e2e.vib</code>.</li>
 <li>Tool không tìm thấy ô <b>ID Number</b> (trang đổi giao diện)? Bấm chuột vào ô ID Number một lần rồi bấm ▶, tool dùng ô đó.</li>
 </ol></div>
 
@@ -68,7 +69,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <script type="text/plain" id="src">(function () {
   'use strict';
   if (window.__cifTool) { window.__cifTool.show(); return; }
-  var VER = 'bản 21/12c';
+  var VER = 'bản 22/12';
   var LS = 'cifTool_v1';
 
   /* ================= tiện ích ================= */
@@ -76,7 +77,29 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   function norm(t) { return (t || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
   function hnorm(t) { return norm(t).replace(/[^a-z0-9à-ỹđ .\/]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function digits(t) { return String(t || '').replace(/\D/g, ''); }
-  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // Chạy tiếp khi bạn sang tab khác: tab ẩn thì trình duyệt làm chậm setTimeout (1 giây/lần, sau 5 phút còn 1 phút/lần).
+  // Hẹn giờ trong Web Worker không bị làm chậm như vậy -> chờ bằng cả 2 cách, cách nào xong trước thì dùng.
+  var wk = null, wkCb = {}, wkN = 0;
+  try {
+    wk = new Worker(URL.createObjectURL(new Blob(['onmessage=function(e){setTimeout(function(){postMessage(e.data.id)},e.data.ms)}'], { type: 'text/javascript' })));
+    wk.onmessage = function (e) { var f = wkCb[e.data]; delete wkCb[e.data]; if (f) f(); };
+    wk.onerror = function () { wk = null; };
+  } catch (e) { wk = null; }
+  function sleep(ms) {
+    return new Promise(function (r) {
+      var done = false; function fin() { if (!done) { done = true; r(); } }
+      if (wk) { var id = ++wkN; wkCb[id] = fin; try { wk.postMessage({ id: id, ms: ms }); } catch (e) { delete wkCb[id]; } }
+      setTimeout(fin, ms);
+    });
+  }
+  // Giữ Web Lock khi đang chạy: Chrome/Edge không đóng băng (freeze) tab đang giữ lock
+  var lockRel = null;
+  function holdLock() {
+    try { if (navigator.locks && !lockRel) navigator.locks.request('cif-tool-run', function () { return new Promise(function (res) { lockRel = res; }); }).catch(function () {}); } catch (e) {}
+  }
+  function dropLock() { if (lockRel) { lockRel(); lockRel = null; } }
+  var title0 = null;
+  function tabTitle(t) { if (title0 === null) title0 = document.title.replace(/^\[[^\]]*\] /, ''); document.title = t ? '[' + t + '] ' + title0 : title0; }
   function arr(x) { return Array.prototype.slice.call(x || []); }
   function visible(el) { if (!el || !el.getBoundingClientRect) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
   function mine(el) { return host && el && (el === host || host.contains(el)); }
@@ -302,7 +325,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   async function run(order, label) {
     var g = G(); if (!g || busy) return;
     if (!order.length) { msg('Không còn dòng nào cần tra. Muốn tra lại: bấm "↻ Tra lại ✗ / ?" hoặc bấm vào từng dòng.'); return; }
-    busy = true; stopFlag = false; render();
+    busy = true; stopFlag = false; render(); holdLock();
     var done = 0, ok = 0, lastKind = g.lastKind || '';
     try {
       for (var n = 0; n < order.length; n++) {
@@ -316,6 +339,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
         }
         g.kindAck = ''; g.cur = order[n]; render();
         msg((label || 'Đang tra') + ' ' + (n + 1) + '/' + order.length + ': ' + c.mst + (c.name ? ' – ' + c.name : '') + ' …');
+        tabTitle((n + 1) + '/' + order.length);
         var r;
         try { r = await query(c); } catch (e) { msg('⏸ ' + e.message, true); stopFlag = true; break; }
         if (!r) break;
@@ -324,7 +348,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
         if (C.gap > 0) await sleep(C.gap * 1000);
       }
     } finally {
-      busy = false; g.cur = -1; g.used = Date.now(); save(); render();
+      busy = false; dropLock(); tabTitle(''); g.cur = -1; g.used = Date.now(); save(); render();
     }
     if (!stopFlag || done === order.length) msg('Xong: đã tra ' + done + ' dòng, ' + ok + ' dòng có CIF.\n' + summary());
     else if (!/⚠|⏸/.test($('st').textContent)) msg('⏸ Đã dừng sau ' + done + ' dòng (' + ok + ' có CIF). Bấm ▶ Tra CIF để tra tiếp.\n' + summary(), true);
