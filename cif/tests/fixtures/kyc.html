@@ -12,14 +12,23 @@ td.nm{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 <div class="fg"><input id="cifn" type="text" placeholder="CIF Number"></div>
 <button id="back">Back</button> <button id="get"><i></i> Get Customer Information</button> <button id="reset">Reset</button>
 <h3>Existing Customer Information</h3>
-<table id="tb"><thead><tr><th></th><th>CIF Number <span>⇅</span></th><th>Name <span>⇅</span></th><th>ID Type <span>⇅</span></th><th>ID Number <span>⇅</span></th></tr></thead><tbody></tbody></table>
+<div id="wrap"><table id="tb"><thead><tr><th></th><th>CIF Number <span>⇅</span></th><th>Name <span>⇅</span></th><th>ID Type <span>⇅</span></th><th>ID Number <span>⇅</span></th></tr></thead><tbody></tbody></table></div>
 <script>
+// ?prime: giống trang thật hơn – tiêu đề và thân là 2 bảng tách rời, có cột Date of Birth, lúc tải hiện tạm
+// dòng "No records found" (không có biểu tượng tải, nút không bị khóa), kết quả ra sau 1,2 giây.
+var PRIME = /prime/.test(location.search);
+if (PRIME) {
+  document.getElementById('wrap').innerHTML = '<div class="p-datatable-scrollable-header"><table style="table-layout:fixed;width:900px"><thead><tr><th style="width:60px"></th><th style="width:150px">CIF Number <i class="pi pi-sort"></i></th><th style="width:240px">Name <i class="pi pi-sort"></i></th><th style="width:120px">ID Type <i class="pi pi-sort"></i></th><th style="width:150px">ID Number <i class="pi pi-sort"></i></th><th style="width:180px">Date of Birth <i class="pi pi-sort"></i></th></tr></thead></table></div>' +
+    '<div class="p-datatable-scrollable-body"><table style="table-layout:fixed;width:900px"><colgroup><col style="width:60px"><col style="width:150px"><col style="width:240px"><col style="width:120px"><col style="width:150px"><col style="width:180px"></colgroup><tbody id="tb2"></tbody></table></div>';
+}
+
 window.DB = window.DB || {}; window.DELAY = 300; window.CALLS = [];
-var tb = document.querySelector('#tb tbody');
+var tb = PRIME ? document.getElementById('tb2') : document.querySelector('#tb tbody');
 document.getElementById('get').onclick = function () {
   var id = document.getElementById('idn').value.trim(); window.CALLS.push(id);
-  var d = window.DB[id], sp = document.createElement('div'); sp.className = 'spinner'; document.body.appendChild(sp);
-  var b = this; b.disabled = true;
+  var d = window.DB[id], sp = document.createElement('div'); sp.className = PRIME ? 'x' : 'spinner'; document.body.appendChild(sp);
+  var b = this; if (!PRIME) b.disabled = true;
+  if (PRIME) tb.innerHTML = '<tr class="p-datatable-emptymessage"><td colspan="6">No records found</td></tr>';
   setTimeout(function () {
     sp.remove(); b.disabled = false;
     if (d === 'silent') return;                      // không đổi gì, không báo
@@ -31,9 +40,9 @@ document.getElementById('get').onclick = function () {
     if (d === 'empty') return;
     (d.rows || d).forEach(function (r) {
       var tr = document.createElement('tr');
-      tr.innerHTML = '<td>›</td><td><a href="#">' + r[0] + '</a></td><td class="nm">' + r[1] + '</td><td>' + r[2] + '</td><td>' + (r[3] || id) + '</td>';
+      tr.innerHTML = '<td>›</td><td><a href="#">' + r[0] + '</a></td><td class="nm">' + r[1] + '</td><td>' + r[2] + '</td><td>' + (r[3] || id) + '</td>' + (PRIME ? '<td></td>' : '');
       tb.appendChild(tr);
     });
-  }, (d && d.delay) || window.DELAY);
+  }, (d && d.delay) || (PRIME ? 1200 : window.DELAY));
 };
 </script></body></html>

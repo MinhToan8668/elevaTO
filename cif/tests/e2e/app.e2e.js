@@ -49,8 +49,8 @@ const LIST = [
   '6\t0100000006\tCông ty Cổ phần Im Lặng Giả'
 ].join('\n');
 
-async function open(page, cfg) {
-  await page.goto(base + 'kyc.html');
+async function open(page, cfg, q) {
+  await page.goto(base + 'kyc.html' + (q || ''));
   await page.evaluate(([db, cfg]) => {
     localStorage.clear(); window.DB = db;
     localStorage.setItem('cifTool_v1', JSON.stringify({ cfg: Object.assign({ gap: 0, tmo: 10, quiet: 1.5 }, cfg || {}) }));
@@ -176,5 +176,19 @@ test('không tìm được ô ID Number qua nhãn thì dùng ô người dùng v
   await waitIdle(page);
   const S = await st(page);
   assert.equal(S.groups[S.cur].res['0100000001'].rows[0].cif, '00000101');
+  await page.close();
+});
+
+test('bảng kiểu trang thật: tiêu đề/thân tách rời, cột Date of Birth, lúc tải hiện tạm "No records found"', async () => {
+  const page = await browser.newPage();
+  await open(page, { quiet: 2 }, '?prime');
+  await newGroup(page, ['1\t0100000001\tTổng Công ty A', '2\t0100000002\tCông ty B', '3\t0100000003\tCông ty C', '4\t0100000006\tCông ty Im lặng'].join('\n'));
+  await page.click(T + '#run');
+  await waitIdle(page);
+  const S = await st(page), g = S.groups[S.cur];
+  assert.deepEqual(g.list.map(c => [g.res[c.mst].st, (g.res[c.mst].rows || []).map(r => r.cif).join(',')]),
+    [['ok', '00000101'], ['ok', '00000201,00000202'], ['none', ''], ['none', '']]);
+  assert.equal(g.res['0100000001'].rows[0].type, 'BUL');
+  assert.equal(g.res['0100000001'].rows[0].id, '0100000001');
   await page.close();
 });
