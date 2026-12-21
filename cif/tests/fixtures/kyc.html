@@ -39,6 +39,14 @@ document.getElementById('get').onclick = function () {
       document.body.appendChild(t); _st(function () { t.remove(); }, 2500); return;
     }
     if (d === 'empty') return;
+    if (d.modal) {  // hộp thoại lỗi kiểu bootstrap, bảng vẫn hiện kết quả phía sau
+      var m = document.createElement('modal-container'); m.className = 'modal fade show'; m.setAttribute('role', 'dialog');
+      m.style.cssText = 'display:block;position:fixed;inset:0;background:rgba(0,0,0,.4)';
+      m.innerHTML = '<div class="modal-dialog"><div class="modal-content" style="background:#fff;margin:80px auto;width:600px;padding:20px"><div class="modal-header"><h4>Error</h4><button type="button" class="close" aria-label="Close">×</button></div><div class="modal-body">' + d.modal + '</div><div class="modal-footer"><button class="btn btn-primary ok"><i class="fa fa-check"></i> OK</button></div></div></div>';
+      m.querySelector('.ok').onclick = function () { window.OK_CLICKS = (window.OK_CLICKS || 0) + 1; m.remove(); };
+      m.querySelector('.close').onclick = function () { m.remove(); };
+      document.body.appendChild(m);
+    }
     (d.rows || d).forEach(function (r) {
       var tr = document.createElement('tr');
       tr.innerHTML = '<td>›</td><td><a href="#">' + r[0] + '</a></td><td class="nm">' + r[1] + '</td><td>' + r[2] + '</td><td>' + (r[3] || id) + '</td>' + (PRIME ? '<td></td>' : '');

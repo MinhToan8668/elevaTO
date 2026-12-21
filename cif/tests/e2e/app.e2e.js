@@ -270,3 +270,25 @@ test('sang tab khác vẫn tra tiếp: hẹn giờ của tab bị làm chậm th
   assert.equal(await page.title(), 'KYC giả lập');
   await page.close();
 });
+
+test('hộp thoại Error "existing in multiple CIF": tool tự bấm OK, vẫn lấy đủ CIF trong bảng, ghi chú lại, tra tiếp dòng sau', async () => {
+  const page = await browser.newPage();
+  await open(page);
+  await page.evaluate(() => {
+    window.DB['0100000008'] = { rows: [['00000801', 'CÔNG TY NHIỀU CIF GIẢ', 'BUS'], ['00000802', 'CÔNG TY NHIỀU CIF GIẢ', 'BUS']],
+      modal: 'This ID Number is existing in multiple CIF. Can not continue process. Please re-check customer information.' };
+  });
+  await newGroup(page, ['1\t0100000008\tCông ty Nhiều CIF', '2\t0100000001\tCông ty A'].join('\n'));
+  await page.click(T + '#run');
+  await waitIdle(page);
+  const S = await st(page), g = S.groups[S.cur];
+  assert.deepEqual(g.res['0100000008'].rows.map(r => r.cif), ['00000801', '00000802']);
+  assert.match(g.res['0100000008'].note, /^Trang báo: This ID Number is existing in multiple CIF/);
+  assert.equal(g.res['0100000001'].rows[0].cif, '00000101');
+  assert.equal(await page.evaluate(() => window.OK_CLICKS), 1);
+  assert.equal(await page.$('modal-container'), null, 'hộp thoại đã được đóng');
+  await page.click(T + '#cpAll');
+  const tab = (await page.evaluate(() => window.__copied)).pop().split(/\r?\n/);
+  assert.match(tab[1], /\t00000801, 00000802\t.*\t2 CIF; Trang báo: This ID Number is existing in multiple CIF/);
+  await page.close();
+});
