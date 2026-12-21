@@ -22,6 +22,7 @@ if (PRIME) {
     '<div class="p-datatable-scrollable-body"><table style="table-layout:fixed;width:900px"><colgroup><col style="width:60px"><col style="width:150px"><col style="width:240px"><col style="width:120px"><col style="width:150px"><col style="width:180px"></colgroup><tbody id="tb2"></tbody></table></div>';
 }
 
+var _st = window.setTimeout.bind(window);
 window.DB = window.DB || {}; window.DELAY = 300; window.CALLS = [];
 var tb = PRIME ? document.getElementById('tb2') : document.querySelector('#tb tbody');
 document.getElementById('get').onclick = function () {
@@ -29,13 +30,13 @@ document.getElementById('get').onclick = function () {
   var d = window.DB[id], sp = document.createElement('div'); sp.className = PRIME ? 'x' : 'spinner'; document.body.appendChild(sp);
   var b = this; if (!PRIME) b.disabled = true;
   if (PRIME) tb.innerHTML = '<tr class="p-datatable-emptymessage"><td colspan="6">No records found</td></tr>';
-  setTimeout(function () {
+  _st(function () {
     sp.remove(); b.disabled = false;
     if (d === 'silent') return;                      // không đổi gì, không báo
     tb.innerHTML = '';                               // dựng lại toàn bộ dòng (giống *ngFor)
     if (d === 'toast' || d === undefined) {
       var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'alert'); t.textContent = 'Customer not found';
-      document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2500); return;
+      document.body.appendChild(t); _st(function () { t.remove(); }, 2500); return;
     }
     if (d === 'empty') return;
     (d.rows || d).forEach(function (r) {

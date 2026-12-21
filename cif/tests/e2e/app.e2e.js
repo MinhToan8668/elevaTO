@@ -245,3 +245,28 @@ test('sửa MST 1 dòng (công ty đổi MST): lưu MST mới, tra lại ngay, g
   assert.equal(g.res['0100000003'].st, 'none');
   await page.close();
 });
+
+test('sang tab khác vẫn tra tiếp: hẹn giờ của tab bị làm chậm thì tool chờ bằng Web Worker; tiêu đề tab hiện tiến độ', async () => {
+  const page = await browser.newPage();
+  await open(page);
+  await page.evaluate(() => { window.DELAY = 200; });
+  await newGroup(page, ['1\t0100000001\tA', '2\t0100000002\tB', '3\t0100000004\tC'].join('\n'));
+  // giả lập tab nền: mọi setTimeout của trang chậm thêm 2 giây, document.hidden = true
+  await page.evaluate(() => {
+    const st = window.setTimeout.bind(window);
+    window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) + 2000, ...a);
+    Object.defineProperty(document, 'hidden', { get: () => true });
+    window.__titles = []; new MutationObserver(() => window.__titles.push(document.title)).observe(document.querySelector('title'), { childList: true, subtree: true, characterData: true });
+  });
+  const t0 = Date.now();
+  await page.click(T + '#run');
+  await waitIdle(page);
+  const sec = (Date.now() - t0) / 1000;
+  const S = await st(page), g = S.groups[S.cur];
+  assert.deepEqual(['0100000001', '0100000002', '0100000004'].map(m => g.res[m].st), ['ok', 'ok', 'none']);
+  assert.ok(sec < 12, 'tra 3 dòng mất ' + sec + ' giây (bản cũ không có Worker mất khoảng 20 giây)');
+  const titles = await page.evaluate(() => window.__titles);
+  assert.ok(titles.includes('[1/3] KYC giả lập') && titles.includes('[3/3] KYC giả lập'), JSON.stringify(titles));
+  assert.equal(await page.title(), 'KYC giả lập');
+  await page.close();
+});
