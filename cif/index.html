@@ -42,7 +42,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   <span class="tag y">CIF 00589983</span> đã có CIF,
   <span class="tag x">✗ chưa có CIF</span> core không trả khách hàng nào,
   <span class="tag wt">? </span> không chắc (hết giờ / trang báo lỗi), nên tra lại.</li>
-<li>MST có <b>nhiều CIF</b>: tool ghi hết, cách nhau dấu phẩy.</li>
+<li>MST có <b>nhiều CIF</b>: tool ghi hết, cách nhau dấu phẩy. Trang bật hộp <b>Error</b> (vd <i>This ID Number is existing in multiple CIF…</i>): tool tự bấm <b>OK</b>, vẫn lấy CIF trong bảng, ghi nội dung báo lỗi vào cột Ghi chú (nhãn CIF có dấu ⚠, rê chuột để xem).</li>
 <li>Danh sách trộn công ty và cá nhân: tới chỗ đổi loại, tool <b>dừng</b> để bạn đổi <b>Client Group</b> rồi bấm Tiếp tục. Nên xếp cá nhân liền nhau.</li>
 <li><b>⏸ Dừng</b> bất cứ lúc nào, bấm <b>▶ Tra CIF</b> lại là tra tiếp. <b>↻ Tra lại ✗ / ?</b> tra lại các dòng chưa ra CIF. Bấm vào 1 dòng để tra lại riêng dòng đó.</li>
 <li>Công ty <b>đã đổi MST</b> (hoặc MST trong danh sách bị sai): bấm vào dòng đó → <b>✎ Sửa MST</b>, gõ MST đúng rồi bấm <b>Lưu &amp; tra lại</b> (hoặc Enter). Tool tra lại ngay dòng đó; MST cũ được ghi vào cột <b>Ghi chú</b> khi copy bảng / tải CSV.</li>
@@ -69,7 +69,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <script type="text/plain" id="src">(function () {
   'use strict';
   if (window.__cifTool) { window.__cifTool.show(); return; }
-  var VER = 'bản 22/12';
+  var VER = 'bản 22/12b';
   var LS = 'cifTool_v1';
 
   /* ================= tiện ích ================= */
@@ -277,12 +277,35 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     if (b) try { b.click(); } catch (e) {}
   }
 
+  // Hộp thoại lỗi của trang (vd "Error – This ID Number is existing in multiple CIF…", nút OK):
+  // tool đọc nội dung, ghi vào Ghi chú rồi tự bấm OK / Close / × để đóng. Chỉ bấm nút đóng, không bấm Yes / Continue.
+  var DLG_SEL = '.modal.show,.modal.in,modal-container,.modal-dialog,[role=dialog],[role=alertdialog],.swal2-popup,.mat-dialog-container,.mat-mdc-dialog-container,.p-dialog,.ui-dialog,.ant-modal,.bootbox';
+  function closeBtn(d) {
+    var bs = arr(d.querySelectorAll('button,a,[role=button],.close,.btn-close')).filter(function (x) { return !mine(x) && visible(x); });
+    function lbl(x) { return hnorm(x.innerText || x.getAttribute('aria-label') || x.getAttribute('title') || ''); }
+    return bs.filter(function (x) { return /^(ok|okay|đồng ý|tôi biết rồi|đã hiểu)$/.test(lbl(x)); })[0] ||
+      bs.filter(function (x) { return /^(close|đóng|cancel|hủy)$/.test(lbl(x)) || /(^|\s)(close|btn-close|p-dialog-header-close|swal2-close)(\s|$)/.test(x.className || '') || /^[×✕x]$/i.test((x.innerText || x.textContent || '').trim()); })[0] || null;
+  }
+  function closeDialogs() {
+    var ds = arr(document.querySelectorAll(DLG_SEL)).filter(function (d) { return !mine(d) && visible(d); });
+    ds = ds.filter(function (d) { return !ds.some(function (o) { return o !== d && o.contains(d); }); });
+    var out = [];
+    ds.forEach(function (d) {
+      var t = (d.innerText || '').replace(/\s+/g, ' ').replace(/\s*(✓|✔)?\s*(OK|Close|Đóng)\s*$/i, '').replace(/^(Error|Lỗi|Thông báo|Warning|Cảnh báo)\s*[×✕]?\s*/i, '').trim();
+      var b = closeBtn(d); if (!b) return;
+      try { b.click(); } catch (e) {}
+      out.push(t.slice(0, 200));
+    });
+    return out;
+  }
+
   /* ================= tra 1 dòng ================= */
   async function query(c) {
     var inp = idInput();
     if (!inp) throw new Error('Không thấy ô "ID Number" trên trang. Mở trang Know your customer, hoặc bấm chuột vào ô ID Number một lần rồi bấm ▶ lại.');
     var btn = getBtn();
     if (!btn) throw new Error('Không thấy nút "Get Customer Information" trên trang.');
+    closeDialogs(); await sleep(100);
     var t0 = table();
     (t0 ? t0.rows : []).forEach(function (r) { r.tr.__cifOld = 1; });
     var oldMsg = msgs().map(function (m) { return m.t; });
@@ -293,10 +316,12 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     btn.click();
     // Chỉ kết luận "chưa có CIF" khi trang đã đứng yên đủ lâu (không tải, bảng và thông báo không đổi):
     // trong lúc tải, nhiều trang hiện tạm "No records found" / bảng rỗng – không được kết luận vội.
-    var start = Date.now(), lastChange = Date.now(), want = digits(c.mst), sig = '', noneTxt = '', QUIET = C.quiet * 1000;
+    var start = Date.now(), lastChange = Date.now(), want = digits(c.mst), sig = '', noneTxt = '', dlgTxt = '', QUIET = C.quiet * 1000;
     while (true) {
       if (stopFlag) return null;
       await sleep(300);
+      var dl = closeDialogs();
+      if (dl.length) { dlgTxt = dl.join(' | '); lastChange = Date.now(); }
       var now = Date.now(), b = isBusy(btn);
       var t = table(), rows = t ? t.rows : [];
       var fresh = rows.some(function (r) { return !r.tr.__cifOld; });
@@ -307,9 +332,13 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       var still = now - lastChange;
       var hit = rows.filter(function (r) { return digits(r.id) === want || (!r.id && fresh); });
       if (hit.length && ((fresh && still >= 300) || (!b && still > QUIET / 2 && now - start > 1500))) {
-        return { st: 'ok', rows: hit.map(function (r) { return { cif: r.cif.replace(/\s/g, ''), name: r.name, type: r.type, id: r.id }; }) };
+        closeDialogs();
+        var okr = { st: 'ok', rows: hit.map(function (r) { return { cif: r.cif.replace(/\s/g, ''), name: r.name, type: r.type, id: r.id }; }) };
+        if (dlgTxt) okr.note = 'Trang báo: ' + dlgTxt;
+        return okr;
       }
       if (nm.length) { var txt = nm.map(function (m) { return m.t; }).join(' | ').slice(0, 200); if (txt) noneTxt = txt; }
+      if (dlgTxt && !noneTxt) noneTxt = dlgTxt;
       if (!b && now - start > 1500 && still > QUIET) {
         if (fresh && rows.length && !hit.length) return { st: 'unk', rows: rows.map(function (r) { return { cif: r.cif, name: r.name, type: r.type, id: r.id }; }), note: 'Core trả khách hàng có ID khác (' + rows.map(function (r) { return r.id; }).join(', ') + ')' };
         nm.forEach(closeMsg);
@@ -364,7 +393,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 
   /* ================= xuất ================= */
   function cifs(r) { return r && r.st === 'ok' ? r.rows.map(function (x) { return x.cif; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ') : ''; }
-  function note(r) { return !r ? 'Chưa tra' : r.st === 'ok' ? (r.rows.length > 1 ? r.rows.length + ' CIF' : '') : r.st === 'none' ? 'Chưa có CIF' + (r.note ? ' (' + r.note + ')' : '') : 'Cần kiểm tra: ' + (r.note || ''); }
+  function note(r) { return !r ? 'Chưa tra' : r.st === 'ok' ? [r.rows.length > 1 ? r.rows.length + ' CIF' : '', r.note || ''].filter(Boolean).join('; ') : r.st === 'none' ? 'Chưa có CIF' + (r.note ? ' (' + r.note + ')' : '') : 'Cần kiểm tra: ' + (r.note || ''); }
   function grid() {
     var g = G();
     return [['STT', 'MST/CCCD', 'Tên trong DS', 'CIF', 'Tên trên core', 'ID Type', 'Ghi chú']].concat(g.list.map(function (c, i) {
@@ -437,7 +466,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     g.list.forEach(function (c, i) {
       var r = g.res[c.mst], b;
       if (!r) b = '<span class="bd">·</span>';
-      else if (r.st === 'ok') b = '<span class="bd y" title="' + esc(r.rows.map(function (x) { return x.cif + ' – ' + x.name + ' (' + x.type + ')'; }).join('\n')) + '">' + esc(cifs(r)) + '</span>';
+      else if (r.st === 'ok') b = '<span class="bd y" title="' + esc(r.rows.map(function (x) { return x.cif + ' – ' + x.name + ' (' + x.type + ')'; }).join('\n') + (r.note ? '\n' + r.note : '')) + '">' + (r.note ? '⚠ ' : '') + esc(cifs(r)) + '</span>';
       else if (r.st === 'none') b = '<span class="bd x" title="' + esc(r.note || '') + '">✗ chưa có CIF</span>';
       else b = '<span class="bd w" title="' + esc(r.note || '') + '">? ' + esc((r.note || '').slice(0, 24)) + '</span>';
       html += '<div data-i="' + i + '"' + (g.cur === i && busy ? ' class="cur"' : '') + '><span class="n">' + (i + 1) + '</span><span class="m' + (c.old ? ' ed' : '') + '"' + (c.old ? ' title="Đã sửa MST, MST cũ: ' + esc(c.old) + '"' : '') + '>' + esc(c.mst) + '</span><span class="t" title="' + esc(c.name) + '">' + (c.old ? '✎ ' : '') + (c.kind === 'tn' ? '👤 ' : '') + esc(c.name) + '</span>' + b + '</div>';
