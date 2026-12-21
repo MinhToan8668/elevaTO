@@ -67,7 +67,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <script type="text/plain" id="src">(function () {
   'use strict';
   if (window.__cifTool) { window.__cifTool.show(); return; }
-  var VER = 'bản 21/12';
+  var VER = 'bản 21/12b';
   var LS = 'cifTool_v1';
 
   /* ================= tiện ích ================= */
@@ -175,30 +175,44 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     return null;
   }
   // bảng "Existing Customer Information": tìm ô tiêu đề "CIF Number" trong bảng (không phải nhãn của ô nhập)
+  // bảng "Existing Customer Information": tìm ô tiêu đề "CIF Number" (không phải nhãn ô nhập),
+  // rồi lấy ô của từng dòng THEO VỊ TRÍ NGANG của tiêu đề cột – chạy được cả khi tiêu đề và thân bảng là 2 bảng tách rời,
+  // có cột mở rộng, cột Date of Birth…, hoặc bảng dạng mat-table / grid div.
+  var ROW_SEL = 'tr,[role=row],mat-row,.mat-row,.mat-mdc-row,.p-datatable-row,.datatable-body-row';
+  var CELL_SEL = 'td,[role=cell],[role=gridcell],mat-cell,.mat-cell,.mat-mdc-cell,.datatable-body-cell';
   function table() {
-    var heads = arr(document.querySelectorAll('th,[role=columnheader],thead td')).filter(function (c) { return !mine(c) && visible(c) && /^(cif number|cif|số cif|cif no)$/.test(hnorm(c.innerText)); });
+    var heads = arr(document.querySelectorAll('th,[role=columnheader],mat-header-cell,.mat-header-cell,.mat-mdc-header-cell,thead td,.datatable-header-cell')).filter(function (c) { return !mine(c) && visible(c) && /^(cif number|cif|số cif|cif no)$/.test(hnorm(c.innerText)); });
     if (!heads.length) return null;
-    var th = heads[0], hr = th.parentElement;
-    var hs = arr(hr.children).map(function (c) { return hnorm(c.innerText); });
-    function col(re) { for (var i = 0; i < hs.length; i++) if (re.test(hs[i])) return i; return -1; }
-    var ix = { cif: hs.indexOf(hnorm(th.innerText)), name: col(/^(name|tên|họ tên|tên khách hàng|customer name)/), type: col(/^(id type|loại)/), id: col(/^(id number|số giấy tờ|số id|id no)/) };
-    // tìm vùng chứa các dòng dữ liệu (cùng bảng, hoặc bảng thân tách riêng khi tiêu đề cố định)
+    var th = heads[0], hr = th.closest('tr,[role=row],mat-header-row,.mat-header-row,.mat-mdc-header-row,.datatable-header-inner') || th.parentElement;
+    var hcells = arr(hr.children), hs = hcells.map(function (c) { return hnorm(c.innerText); });
+    function hc(re) { for (var i = 0; i < hcells.length; i++) if (re.test(hs[i])) return hcells[i]; return null; }
+    var H = { cif: th, name: hc(/^(name|tên|họ tên|tên khách hàng|customer name|full name)/), type: hc(/^(id type|loại giấy tờ|loại id|loại)/), id: hc(/^(id number|số giấy tờ|số id|id no|số định danh)/) };
+    var hb = hr.getBoundingClientRect().bottom;
     var box = hr, trs = [];
-    for (var k = 0; k < 6 && box; k++, box = box.parentElement) {
-      trs = arr(box.querySelectorAll('tr,[role=row]')).filter(function (tr) {
-        if (tr === hr || tr.contains(th) || mine(tr) || !visible(tr)) return false;
-        var cs = tr.querySelectorAll('td,[role=cell],[role=gridcell]');
-        return cs.length >= Math.max(2, hs.length - 1);
+    for (var k = 0; k < 8 && box && box !== document.body; k++, box = box.parentElement) {
+      trs = arr(box.querySelectorAll(ROW_SEL)).filter(function (tr) {
+        if (tr === hr || tr.contains(th) || hr.contains(tr) || mine(tr) || !visible(tr)) return false;
+        if (tr.getBoundingClientRect().top < hb - 2) return false;
+        return tr.querySelectorAll(CELL_SEL).length >= 2;
       });
-      if (trs.length || (box.tagName === 'TABLE' && box.querySelector('tbody') && k > 0)) break;
+      if (trs.length) break;
+    }
+    function pick(cells, h) {
+      if (!h) return '';
+      var r = h.getBoundingClientRect(), cx = (r.left + r.right) / 2, best = null, bd = 1e9;
+      cells.forEach(function (c) {
+        var q = c.getBoundingClientRect(); if (!q.width) return;
+        var d = cx >= q.left && cx <= q.right ? 0 : Math.min(Math.abs(cx - q.left), Math.abs(cx - q.right));
+        if (d < bd) { bd = d; best = c; }
+      });
+      if (best && bd < 40) return cellText(best);
+      var i = hcells.indexOf(h); return i >= 0 && cells.length === hcells.length ? cellText(cells[i]) : '';
     }
     var rows = trs.map(function (tr) {
-      var cs = arr(tr.querySelectorAll('td,[role=cell],[role=gridcell]')).filter(function (c) { return c.parentElement === tr || c.closest('tr,[role=row]') === tr; });
-      var off = cs.length < hs.length ? hs.length - cs.length : 0;
-      function g(i) { return i < 0 ? '' : cellText(cs[i - off]); }
-      return { tr: tr, cif: g(ix.cif), name: g(ix.name), type: g(ix.type), id: g(ix.id) };
-    }).filter(function (r) { return /\d{3,}/.test(r.cif); });
-    return { th: th, rows: rows, ix: ix, heads: hs };
+      var cs = arr(tr.querySelectorAll(CELL_SEL)).filter(function (c) { return c.closest(ROW_SEL) === tr; });
+      return { tr: tr, cif: pick(cs, H.cif), name: pick(cs, H.name), type: pick(cs, H.type), id: pick(cs, H.id) };
+    }).filter(function (r) { return /\d{4,}/.test(r.cif); });
+    return { th: th, rows: rows, heads: hs, nTr: trs.length };
   }
   // Client Group đang chọn trên trang: 'tn' (cá nhân) / 'pn' (tổ chức) / '' (không đọc được)
   function grpKind() {
@@ -247,35 +261,33 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     await sleep(150);
     btn = getBtn() || btn;
     btn.click();
-    var start = Date.now(), lastBusy = Date.now(), want = digits(c.mst);
+    // Chỉ kết luận "chưa có CIF" khi trang đã đứng yên đủ lâu (không tải, bảng và thông báo không đổi):
+    // trong lúc tải, nhiều trang hiện tạm "No records found" / bảng rỗng – không được kết luận vội.
+    var start = Date.now(), lastChange = Date.now(), want = digits(c.mst), sig = '', noneTxt = '', QUIET = C.quiet * 1000;
     while (true) {
       if (stopFlag) return null;
       await sleep(300);
-      var now = Date.now(), b = isBusy(btn); if (b) lastBusy = now;
+      var now = Date.now(), b = isBusy(btn);
       var t = table(), rows = t ? t.rows : [];
       var fresh = rows.some(function (r) { return !r.tr.__cifOld; });
-      var hit = rows.filter(function (r) { return digits(r.id) === want || (!r.id && fresh); });
-      if (hit.length && (fresh || (!b && now - lastBusy > C.quiet * 1000 / 2 && now - start > 1500))) {
-        await sleep(350); t = table(); rows = t ? t.rows : rows;
-        hit = rows.filter(function (r) { return digits(r.id) === want || !r.id; });
-        if (!hit.length) continue;
-        return { st: 'ok', rows: hit.map(function (r) { return { cif: digits(r.cif) === r.cif.replace(/\s/g, '') ? r.cif.replace(/\s/g, '') : r.cif, name: r.name, type: r.type, id: r.id }; }) };
-      }
-      if (fresh && rows.length && !hit.length && !b) {
-        return { st: 'unk', rows: rows.map(function (r) { return { cif: r.cif, name: r.name, type: r.type, id: r.id }; }), note: 'Core trả khách hàng có ID khác (' + rows.map(function (r) { return r.id; }).join(', ') + ')' };
-      }
       var nm = msgs().filter(function (m) { return oldMsg.indexOf(m.t) < 0; });
-      if (nm.length && !b) {
-        var txt = nm.map(function (m) { return m.t; }).join(' | ').slice(0, 200);
+      var s2 = (b ? 'B' : '') + rows.map(function (r) { return r.cif + '/' + r.id + (r.tr.__cifOld ? 'o' : 'n'); }).join(',') + '#' + nm.map(function (m) { return m.t; }).join('|');
+      if (s2 !== sig) { sig = s2; lastChange = now; }
+      if (b) lastChange = now;
+      var still = now - lastChange;
+      var hit = rows.filter(function (r) { return digits(r.id) === want || (!r.id && fresh); });
+      if (hit.length && ((fresh && still >= 300) || (!b && still > QUIET / 2 && now - start > 1500))) {
+        return { st: 'ok', rows: hit.map(function (r) { return { cif: r.cif.replace(/\s/g, ''), name: r.name, type: r.type, id: r.id }; }) };
+      }
+      if (nm.length) { var txt = nm.map(function (m) { return m.t; }).join(' | ').slice(0, 200); if (txt) noneTxt = txt; }
+      if (!b && now - start > 1500 && still > QUIET) {
+        if (fresh && rows.length && !hit.length) return { st: 'unk', rows: rows.map(function (r) { return { cif: r.cif, name: r.name, type: r.type, id: r.id }; }), note: 'Core trả khách hàng có ID khác (' + rows.map(function (r) { return r.id; }).join(', ') + ')' };
         nm.forEach(closeMsg);
-        if (NONE_RE.test(txt)) return { st: 'none', rows: [], note: txt };
-        if (!rows.length || !fresh) return { st: 'unk', rows: [], note: 'Trang báo: ' + txt };
+        if (noneTxt && !NONE_RE.test(noneTxt)) return { st: 'unk', rows: [], note: 'Trang báo: ' + noneTxt };
+        if (!rows.length) return { st: 'none', rows: [], note: noneTxt || 'Core không trả khách hàng nào' };
+        return { st: 'none', rows: [], note: noneTxt || 'Không có kết quả mới (bảng vẫn là kết quả cũ)' };
       }
-      if (!b && now - start > 1500 && now - lastBusy > C.quiet * 1000) {
-        if (!rows.length) return { st: 'none', rows: [], note: 'Core không trả khách hàng nào' };
-        if (!fresh) return { st: 'none', rows: [], note: 'Không có kết quả mới (bảng vẫn là kết quả cũ)' };
-      }
-      if (now - start > C.tmo * 1000) return { st: 'unk', rows: [], note: 'Hết giờ chờ ' + C.tmo + ' giây' };
+      if (now - start > C.tmo * 1000) return { st: 'unk', rows: [], note: 'Hết giờ chờ ' + C.tmo + ' giây' + (rows.length ? ' (bảng có ' + rows.length + ' dòng nhưng không dòng nào ID = ' + c.mst + ')' : '') };
     }
   }
 
@@ -468,7 +480,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     var t = table(), inp = idInput(), b = getBtn();
     var info = { ver: VER, url: location.origin + location.pathname, idInput: inp ? { tag: inp.tagName, name: inp.name, id: inp.id, cls: inp.className, ph: inp.placeholder } : null,
       btn: b ? { tag: b.tagName, text: norm(b.innerText || b.value), cls: b.className } : null,
-      table: t ? { heads: t.heads, ix: t.ix, rows: t.rows.length, thCls: t.th.className, tableCls: (t.th.closest('table') || {}).className } : null,
+      table: t ? { heads: t.heads, rowsSeen: t.nTr, rowsWithCif: t.rows.length, hasId: t.rows.map(function (r) { return !!r.id; }), hasName: t.rows.map(function (r) { return !!r.name; }), thTag: t.th.tagName, thCls: t.th.className, tableCls: (t.th.closest('table') || {}).className } : null, grp: grpKind(),
       msgs: msgs().map(function (m) { return m.el.tagName + '.' + m.el.className; }).slice(0, 6), busy: isBusy(b) };
     copyText(JSON.stringify(info, null, 1)); msg('Đã copy thông tin kiểm tra (không có số liệu khách hàng):\n' + JSON.stringify(info).slice(0, 600), true);
   };
