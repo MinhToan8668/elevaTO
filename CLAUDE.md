@@ -15,3 +15,6 @@
 - Tool tra cứu tờ khai hải quan ở `haiquan/` (bookmarklet giống Tool CIC: `index.html` + `tool.js`; nút ⚡ là bộ nạp tải `tool.js` mới mỗi lần bấm — đổi tool thì tăng `VERSION` trong tool.js và `?v=` trong index.html): test unit `cd haiquan && npm test`,
   test trình duyệt `cd haiquan && npm run e2e` (trang HQ giả lập, không gọi customs.gov.vn).
   Không đưa số tờ khai / MST / CCCD thật hay Gemini key vào repo.
+- Tool tra CIF ở `cif/` (1 file `index.html`, bookmarklet giống Tool CIC: chạy trên trang Know Your Customer, dán DS MST,
+  tự điền ID Number + bấm Get Customer Information, đọc bảng Existing Customer Information, copy cột CIF / CSV): test trình duyệt
+  `cd cif && npm run e2e` (trang KYC giả lập trong `cif/tests/fixtures`, dữ liệu giả – không đưa MST/CIF thật vào repo).
