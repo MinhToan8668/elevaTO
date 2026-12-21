@@ -1,0 +1,9 @@
+{
+  "name": "elevato-cif",
+  "private": true,
+  "type": "module",
+  "description": "Tool tra CIF hàng loạt trên trang Know Your Customer (bookmarklet, giống Tool CIC)",
+  "scripts": {
+    "e2e": "node --test --test-concurrency=1 \"tests/e2e/*.e2e.js\""
+  }
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>KYC giả lập</title>
+<style>
+body{font-family:Arial;margin:20px}.fg{margin:10px 0}.lbl{color:#666;font-size:13px}input,select{display:block;width:400px;padding:6px}
+td.nm{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spinner{position:fixed;inset:0;background:rgba(0,0,0,.1)}.toast{position:fixed;top:10px;right:10px;background:#d92d20;color:#fff;padding:10px}
+</style></head><body>
+<!-- Trang KYC GIẢ LẬP để test Tool tra CIF. Dữ liệu giả, không phải số liệu thật. -->
+<h2>Know Your Customer</h2>
+<div class="fg"><div class="lbl">Client Group</div><select id="grp"><option>Khách hàng tổ chức</option><option>Khách hàng cá nhân</option></select></div>
+<div class="fg"><div class="lbl">ID Number</div><input id="idn" type="text"></div>
+<div class="fg"><input id="cifn" type="text" placeholder="CIF Number"></div>
+<button id="back">Back</button> <button id="get"><i></i> Get Customer Information</button> <button id="reset">Reset</button>
+<h3>Existing Customer Information</h3>
+<table id="tb"><thead><tr><th></th><th>CIF Number <span>⇅</span></th><th>Name <span>⇅</span></th><th>ID Type <span>⇅</span></th><th>ID Number <span>⇅</span></th></tr></thead><tbody></tbody></table>
+<script>
+window.DB = window.DB || {}; window.DELAY = 300; window.CALLS = [];
+var tb = document.querySelector('#tb tbody');
+document.getElementById('get').onclick = function () {
+  var id = document.getElementById('idn').value.trim(); window.CALLS.push(id);
+  var d = window.DB[id], sp = document.createElement('div'); sp.className = 'spinner'; document.body.appendChild(sp);
+  var b = this; b.disabled = true;
+  setTimeout(function () {
+    sp.remove(); b.disabled = false;
+    if (d === 'silent') return;                      // không đổi gì, không báo
+    tb.innerHTML = '';                               // dựng lại toàn bộ dòng (giống *ngFor)
+    if (d === 'toast' || d === undefined) {
+      var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'alert'); t.textContent = 'Customer not found';
+      document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2500); return;
+    }
+    if (d === 'empty') return;
+    (d.rows || d).forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>›</td><td><a href="#">' + r[0] + '</a></td><td class="nm">' + r[1] + '</td><td>' + r[2] + '</td><td>' + (r[3] || id) + '</td>';
+      tb.appendChild(tr);
+    });
+  }, (d && d.delay) || window.DELAY);
+};
+</script></body></html>
