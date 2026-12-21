@@ -192,3 +192,56 @@ test('bảng kiểu trang thật: tiêu đề/thân tách rời, cột Date of B
   assert.equal(g.res['0100000001'].rows[0].id, '0100000001');
   await page.close();
 });
+
+test('sửa MST 1 dòng (công ty đổi MST): lưu MST mới, tra lại ngay, ghi MST cũ vào Ghi chú', async () => {
+  const page = await browser.newPage();
+  await open(page);
+  await page.evaluate(() => { window.DB['0100000008'] = [['00000801', 'CÔNG TY GAMMA GIẢ (MST MỚI)', 'BUL']]; });
+  await newGroup(page, ['1\t0100000003\tCông ty Cổ phần Gamma Giả', '2\t0100000002\tCông ty TNHH Beta Giả'].join('\n'));
+  await page.click(T + '#run');
+  await waitIdle(page);
+  let S = await st(page), g = S.groups[S.cur];
+  assert.equal(g.res['0100000003'].st, 'none');
+
+  // MST không hợp lệ → báo, không đổi
+  await page.click(T + '#q div[data-i="0"]');
+  await page.click(T + '#q button[data-a=edit]');
+  await page.fill(T + '#emst', '12ab');
+  await page.press(T + '#emst', 'Enter');
+  assert.match(await msgT(page), /không hợp lệ/);
+  // trùng MST dòng khác → báo, không đổi
+  await page.fill(T + '#emst', '0100000002');
+  await page.click(T + '#q button[data-a=save]');
+  assert.match(await msgT(page), /đã có ở dòng 2/);
+  S = await st(page);
+  assert.equal(S.groups[S.cur].list[0].mst, '0100000003');
+
+  // MST đúng (gõ có dấu cách) → lưu & tra lại riêng dòng đó
+  await page.evaluate(() => { window.CALLS = []; });
+  await page.fill(T + '#emst', '0100 000 008');
+  await page.click(T + '#q button[data-a=save]');
+  await waitIdle(page);
+  assert.deepEqual(await page.evaluate(() => window.CALLS), ['0100000008']);
+  S = await st(page); g = S.groups[S.cur];
+  assert.deepEqual([g.list[0].mst, g.list[0].old, g.list[0].kind], ['0100000008', '0100000003', 'pn']);
+  assert.equal(g.res['0100000008'].rows[0].cif, '00000801');
+  assert.equal(g.res['0100000003'], undefined, 'bỏ kết quả của MST cũ');
+  assert.match(await page.$eval(T + '#q div[data-i="0"]', e => e.textContent), /0100000008.*✎/);
+
+  await page.click(T + '#cpCif');
+  assert.deepEqual((await page.evaluate(() => window.__copied)).pop().split(/\r?\n/), ['00000801', '00000201, 00000202']);
+  await page.click(T + '#cpAll');
+  const tab = (await page.evaluate(() => window.__copied)).pop().split(/\r?\n/);
+  assert.equal(tab[1], '1\t0100000008\tCông ty Cổ phần Gamma Giả\t00000801\tCÔNG TY GAMMA GIẢ (MST MỚI)\tBUL\tMST cũ: 0100000003');
+
+  // sửa lại về MST ban đầu → không còn ghi MST cũ
+  await page.click(T + '#q div[data-i="0"]');
+  await page.click(T + '#q button[data-a=edit]');
+  await page.fill(T + '#emst', '0100000003');
+  await page.press(T + '#emst', 'Enter');
+  await waitIdle(page);
+  S = await st(page); g = S.groups[S.cur];
+  assert.deepEqual([g.list[0].mst, g.list[0].old], ['0100000003', '']);
+  assert.equal(g.res['0100000003'].st, 'none');
+  await page.close();
+});
