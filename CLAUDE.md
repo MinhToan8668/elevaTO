@@ -18,3 +18,6 @@
 - Tool tra CIF ở `cif/` (1 file `index.html`, bookmarklet giống Tool CIC: chạy trên trang Know Your Customer, dán DS MST,
   tự điền ID Number + bấm Get Customer Information, đọc bảng Existing Customer Information, copy cột CIF / CSV): test trình duyệt
   `cd cif && npm run e2e` (trang KYC giả lập trong `cif/tests/fixtures`, dữ liệu giả – không đưa MST/CIF thật vào repo).
+- AI FinLens ở `finlens/` (1 file `index.html`: chuyển form cũ → 2026, trích xuất BCTC, rà soát & duyệt trước khi ghi form): test trình duyệt
+  `cd finlens && npm run e2e` (AI giả lập, số liệu giả). AI chỉ chép dòng thuyết minh, máy xếp nhóm và cộng; dòng lạ phải chờ người dùng duyệt.
+  Repo công khai: KHÔNG ghi Gemini key hay số liệu khách hàng thật vào đây.
