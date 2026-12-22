@@ -1,0 +1,9 @@
+{
+  "name": "elevato-finlens",
+  "private": true,
+  "type": "module",
+  "description": "AI FinLens: chuyển form cũ → 2026, trích xuất BCTC, rà soát & duyệt số liệu",
+  "scripts": {
+    "e2e": "node --test --test-concurrency=1 \"tests/e2e/*.e2e.js\""
+  }
+}

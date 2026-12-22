@@ -553,7 +553,7 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="text-[19px] font-bold tracking-tight">AI FinLens</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold" style="background:rgba(255,255,255,.18);color:#fff">v4.3.1</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold" style="background:rgba(255,255,255,.18);color:#fff">v4.4</span>
         </div>
         <p class="text-[11px] -mt-0.5" style="color:#aec6e0">Trích xuất &amp; phân tích Báo cáo Tài chính với AI</p>
       </div>
@@ -1187,7 +1187,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.9.155/b
 // ============================================================
 // VERSION MANAGEMENT
 // ============================================================
-const APP_VERSION = '4.3.1';
+const APP_VERSION = '4.4';
 const ANNOUNCEMENT_URL = 'https://gist.githubusercontent.com/iamnga/0b19d4cba3765c79b0b3cd3e4728a367/raw/finlens-announcement.json';
 const DOWNLOAD_URL = 'https://vibonline.sharepoint.com/:f:/r/sites/WB-DS/Shared%20Documents/1.%20Product%20Development/6.%20WB%20Tools/AI%20FinLens?csf=1&web=1&e=FimKrB';
 
@@ -1517,13 +1517,14 @@ B. QUY TẮC BẮT BUỘC:
    - "period_type": "NAM" (BCTC năm, kết thúc 31/12) hoặc "QUY" (quý / 6 tháng / 9 tháng).
    - "report_date_iso": ngày kết thúc kỳ YYYY-MM-DD (Q1 → 03-31, Q2/6T → 06-30, Q3/9T → 09-30, năm/Q4 → 12-31).
    - LUÔN trả 2 field này; chỉ chắc năm → "NAM" + YYYY-12-31.
-11. THUYẾT MINH — chỉ làm khi PDF có trang thuyết minh tương ứng (không có thì BỎ QUA, đừng bịa). Thêm vào CDKT các dòng chi tiết với mã hậu tố chữ, dùng mã theo đúng hệ thông tư của báo cáo:
-   a) Hàng tồn kho: "141a" Hàng mua đang đi đường, "141b" Nguyên vật liệu, "141c" Công cụ dụng cụ, "141d" Chi phí SXKD dở dang, "141e" Thành phẩm, "141f" Hàng hóa, "141g" Hàng gửi đi bán (gộp mọi dòng con vào 7 nhóm; dự phòng giảm giá HTK giữ ở 149 (TT200) / 142 (TT99), số âm).
-   b) Vay và nợ thuê tài chính NGẮN HẠN: phần vay TỔ CHỨC TÍN DỤNG (ngân hàng, công ty tài chính, cho thuê tài chính) → "320a" (TT200) / "321a" (TT99); phần vay KHÁC (trái phiếu, cá nhân, bên liên quan) → "320b" / "321b".
-   c) Vay và nợ thuê tài chính DÀI HẠN: "338a"/"338b" (TT200) hoặc "339a"/"339b" (TT99) theo cùng quy tắc.
-   d) Tiền và tương đương tiền: "111a" Tiền mặt, "111b" Tiền gửi ngân hàng không kỳ hạn.
-   e) (Chỉ TT99) Phải thu khác có dòng "Phải thu về cho vay": "135x" = phần cho vay trong 135; "215x" = phần cho vay trong 215.
-   Mỗi mã CHỈ MỘT DÒNG trong mỗi báo cáo (nhiều dòng cùng nhóm thì CỘNG lại). Dòng chi tiết ghi cùng định dạng và PHẢI dùng đúng đơn vị của bảng thuyết minh đó.
+11. THUYẾT MINH — CHÉP NGUYÊN TỪNG DÒNG, KHÔNG GỘP, KHÔNG CỘNG (chỉ khi PDF có trang thuyết minh tương ứng; không có thì "thuyet_minh": []).
+   Mỗi bảng là một phần tử của mảng "thuyet_minh" (ngoài "reports"). TUYỆT ĐỐI KHÔNG tạo mã 141a, 111a, 320a, 321a... trong CDKT — tool tự xếp nhóm và cộng.
+   a) "loai": "TIEN" (tiền và tương đương tiền) · "HTK" (hàng tồn kho) · "VAY_NH" (vay, nợ thuê tài chính NGẮN hạn) · "VAY_DH" (DÀI hạn) · "PHAI_THU_KHAC_NH" / "PHAI_THU_KHAC_DH" (phải thu khác) · "TS_SINH_HOC" (tài sản sinh học). Các thuyết minh khác bỏ qua. Một bảng Vay in cả ngắn hạn lẫn dài hạn → tách thành 2 phần tử VAY_NH và VAY_DH.
+   b) "dong": MỖI DÒNG IN TRÊN BẢNG là MỘT phần tử, đúng thứ tự, "ten" chép nguyên văn (ghép các dòng bị ngắt: "Bất động sản / tồn kho" → "Bất động sản tồn kho"). Dòng lạ, không giống mẫu VẪN PHẢI CHÉP, không bỏ, không gộp sang dòng khác, không đổi tên. "nhom" = tên tiêu đề nhóm chứa dòng đó (nếu có), không có → null.
+   c) "gia_tri" / "gia_tri_truoc": số cuối kỳ này / số đầu kỳ (cuối kỳ trước). Bảng HTK có 2 cột "Giá gốc" và "Dự phòng" cho mỗi kỳ → gia_tri = GIÁ GỐC, "du_phong" / "du_phong_truoc" = cột DỰ PHÒNG. Bảng có cột "Giá trị có thể thu hồi" / "Giá trị hợp lý" / "Số có khả năng trả nợ" → BỎ QUA cột đó, chỉ lấy "Giá gốc" / "Giá trị ghi sổ". Bảng vay có cột tăng/giảm trong kỳ → chỉ lấy SỐ DƯ cuối kỳ và đầu kỳ.
+   d) "la_tong": true cho dòng là tổng / cộng nhóm của các dòng khác trong bảng (vd dòng in đậm "Ngắn hạn 91.716", "Vay ngân hàng" khi bên dưới liệt kê từng ngân hàng). "trong_do": true cho dòng chỉ là một phần đã nằm trong dòng trên ("Trong đó: ...") mà không liệt kê đủ.
+   e) "goi_y": mã nhóm form gần nghĩa nhất NẾU CHẮC, không chắc → null; "ly_do": giải thích ngắn (≤ 15 từ) khi dòng lạ. Mã nhóm: HTK 141a Hàng mua đang đi đường, 141b Nguyên vật liệu, 141c Công cụ dụng cụ, 141d Chi phí SXKD dở dang, 141e Thành phẩm, 141f Hàng hóa, 141g Hàng gửi đi bán · Tiền 111a Tiền mặt, 111b Tiền gửi ngân hàng, 112 Tương đương tiền · Vay ngắn hạn 321a tổ chức tín dụng, 321b khác · Vay dài hạn 339a tổ chức tín dụng, 339b khác · Phải thu về cho vay 135x (NH) / 215x (DH). KHÔNG ép: bất động sản tồn kho, tiền đang chuyển, vay UPAS L/C... không có nhóm đúng nghĩa → null + ly_do.
+   f) "tong": số ở dòng TỔNG CỘNG của bảng (cùng các cột như trên); "don_vi": đơn vị của RIÊNG bảng đó (1 / 1000 / 1000000 / 1000000000), không ghi → null.
 12. TÌNH TRẠNG KIỂM TOÁN "audit_status": "DA_KIEM_TOAN" (có Báo cáo kiểm toán độc lập / ghi "đã được kiểm toán"), "DA_SOAT_XET" (báo cáo soát xét), "CHUA_KIEM_TOAN" (nội bộ / tự lập / quý chưa kiểm toán), hoặc null.
 
 C. DANH SÁCH MÃ CHUẨN (dùng cho "ma_chuan"; "ma_so" luôn là số in trên giấy):
@@ -1569,9 +1570,12 @@ D. OUTPUT (JSON duy nhất, không text/markdown nào khác):
       "items": [ {"ma_so": "11", "ma_chuan": "11", "ten": "Giá vốn dịch vụ cung cấp", "gia_tri": -1862374210744, "gia_tri_truoc": -1064290294166} ] },
     "LCTT": { "found": true, "col_current": "Năm nay", "col_previous": "Năm trước",
       "items": [ {"ma_so": "01", "ma_chuan": "01", "ten": "Tổng lợi nhuận kế toán trước thuế", "gia_tri": 88811297305, "gia_tri_truoc": 126929541746} ] }
-  }
+  },
+  "thuyet_minh": [ { "loai": "HTK", "tieu_de": "10. Hàng tồn kho", "don_vi": 1,
+      "dong": [ {"ten": "Nguyên vật liệu", "nhom": null, "gia_tri": 9317912201, "gia_tri_truoc": 8878145359, "du_phong": -19506995, "du_phong_truoc": -23206938, "la_tong": false, "trong_do": false, "goi_y": "141b", "ly_do": null} ],
+      "tong": {"gia_tri": 46639236642, "gia_tri_truoc": 40190779419, "du_phong": -129361564, "du_phong_truoc": -125669721} } ]
 }
-LƯU Ý OUTPUT: "gia_tri"/"gia_tri_truoc" là số nguyên (không dấu chấm, không ngoặc; âm dùng dấu trừ) hoặc null · "ten" giữ nguyên tiếng Việt có dấu như in (đã ghép các dòng bị ngắt) · "found": false nếu không có báo cáo đó · "col_current"/"col_previous" ghi lại tên cột gốc · mã có hậu tố (411a, 421b, 420a, 141a, 320a, 135x...) giữ nguyên hậu tố trong ma_so/ma_chuan.`;
+LƯU Ý OUTPUT: "gia_tri"/"gia_tri_truoc" là số nguyên (không dấu chấm, không ngoặc; âm dùng dấu trừ) hoặc null · "ten" giữ nguyên tiếng Việt có dấu như in (đã ghép các dòng bị ngắt) · "found": false nếu không có báo cáo đó · "col_current"/"col_previous" ghi lại tên cột gốc · mã có hậu tố in trên báo cáo (411a, 421b, 420a...) giữ nguyên hậu tố trong ma_so/ma_chuan.`;
 
 // ============================================================
 // ANALYSIS PROMPT (Gemini call #2 — JSON input, not PDF)
@@ -1979,6 +1983,7 @@ function histRestore(rec) {
   renderMainviewTabs();
   switchMainview(avail.length >= 1 ? 'overview' : target);
   try { restoreAnalysisPanel(); } catch (e) {}
+  window.TTReview.reset(); window.TTReview.loadBase().then(() => window.TTReview.paint());
   closeHistoryPanel();
   showToast('Đã mở lại: ' + (rec.company || 'phiên đã lưu'), 'success');
 }
@@ -2141,7 +2146,8 @@ function toPeriodsModel(ed) {
                     type: 'NAM', months: 12, is_interim: false, source_file: null, source_col: colCur, restated: false };
 
   const anyPrev = ['CDKT', 'KQKD', 'LCTT'].some(k =>
-    (reports[k]?.items || []).some(it => it.gia_tri_truoc !== null && it.gia_tri_truoc !== undefined));
+    (reports[k]?.items || []).some(it => it.gia_tri_truoc !== null && it.gia_tri_truoc !== undefined))
+    || (Array.isArray(ed.thuyet_minh) ? ed.thuyet_minh : []).some(t => ((t && t.dong) || []).some(d => d && typeof d.gia_tri_truoc === 'number'));
 
   let prev = null;
   if (anyPrev) {
@@ -2245,6 +2251,50 @@ function syncLegacyFields(ed) {
   return ed;
 }
 
+// [v4.4] Gom các bảng thuyết minh (chép nguyên dòng) của từng file, quy về VND, gắn kỳ. File mới nhất đứng trước.
+function rvCollectNotes(byNewest) {
+  const TOTAL = { TT99: { TIEN: '110', HTK: '141', VAY_NH: '321', VAY_DH: '339', PHAI_THU_KHAC_NH: '135', PHAI_THU_KHAC_DH: '215' },
+                  TT200: { TIEN: '110', HTK: '141', VAY_NH: '320', VAY_DH: '338', PHAI_THU_KHAC_NH: '136', PHAI_THU_KHAC_DH: '216' } };
+  const all = [], num = v => (typeof v === 'number' && isFinite(v)) ? v : null;
+  byNewest.forEach((n, fi) => {
+    const ps = n.ed.periods || [], cur = ps[ps.length - 1], prev = ps.length > 1 ? ps[0] : null;
+    const list = Array.isArray(n.ed.thuyet_minh) ? n.ed.thuyet_minh : [];
+    if (!cur) return;
+    list.forEach((t, ti) => {
+      if (!t || !Array.isArray(t.dong) || !t.dong.length) return;
+      const loai = String(t.loai || '').toUpperCase(), T = t.tong || {};
+      let sc = UNIT_LABELS[t.don_vi] ? t.don_vi : (n.ed._unit_scale_raw || 1), doiDv = false;
+      const code = (TOTAL[n.ed._tt] || TOTAL.TT99)[loai];
+      const faceOf = pid => { for (const x of byNewest) { const v = code ? getValByPeriod((x.ed.reports && x.ed.reports.CDKT && x.ed.reports.CDKT.items) || [], code, pid) : null; if (v !== null && (x.ed.periods || []).some(p => p.id === pid)) return v; } return null; };
+      const face = faceOf(cur.id);
+      const tot = num(T.gia_tri);
+      if (face && tot) for (const k of [1000, 1e6, 1e9, 1e-3, 1e-6, 1e-9]) if (Math.abs(face / (tot * sc) / k - 1) < 1e-4) { sc *= k; doiDv = true; break; }
+      const pv = (a, b) => { const o = {}; o[cur.id] = num(a) === null ? null : a * sc; if (prev) o[prev.id] = num(b) === null ? null : b * sc; return o; };
+      const neg = v => num(v) === null ? null : -Math.abs(v);
+      all.push({ id: fi + ':' + ti, face, loai, tieu_de: String(t.tieu_de || '').trim(), file: n.fileName, scale: sc, doiDv, pids: prev ? [cur.id, prev.id] : [cur.id],
+        tong: pv(T.gia_tri, T.gia_tri_truoc), tongDp: pv(neg(T.du_phong), neg(T.du_phong_truoc)),
+        rows: t.dong.map((d, di) => [d, di]).filter(([d]) => d && String(d.ten || '').trim()).map(([d, di]) => ({ src: ti + ':' + di, ten: String(d.ten).replace(/\s+/g, ' ').trim(), nhom: d.nhom ? String(d.nhom).trim() : '',
+          tongCon: !!d.la_tong, trongDo: !!d.trong_do, ai: d.goi_y ? String(d.goi_y) : null, lyDo: d.ly_do ? String(d.ly_do) : '',
+          v: pv(d.gia_tri, d.gia_tri_truoc), dp: pv(neg(d.du_phong), neg(d.du_phong_truoc)) })) });
+    });
+  });
+  // Một loại có thể in thành nhiều bảng (bên thứ ba / bên liên quan...): nối lại thành một. Bảng in lặp, hoặc bảng chi tiết hoá
+  // khi các bảng trước đã cộng đủ số trên bảng chính, thì KHÔNG cộng thêm (hiện ở phần bỏ qua).
+  const out = [], sum = (rs, p) => rs.filter(r => !r.tongCon && !r.trongDo && !r.lap).reduce((s, r) => s + (r.v[p] || 0), 0);
+  all.forEach(t => {
+    const a = out.find(x => x.loai === t.loai && x.id.split(':')[0] === t.id.split(':')[0]); if (!a) { out.push(t); return; }
+    const p = t.pids[0], tol = t.scale * (a.rows.length + t.rows.length + 1), sA = sum(a.rows, p), sT = sum(t.rows, p);
+    const same = t.rows.every(r => a.rows.some(x => x.ten === r.ten && x.v[p] === r.v[p]));
+    const du = t.face && Math.abs(sA - t.face) <= tol && Math.abs(sT) > tol, thay = !du && t.face && Math.abs(sT - t.face) <= tol && Math.abs(sA) > tol && Math.abs(sA + sT - t.face) > tol;
+    if (thay) a.rows.forEach(r => { r.lap = true; });
+    a.rows.push(...t.rows.map(r => (same || du) ? { ...r, lap: true } : r));
+    if (thay) { a.tong = t.tong; a.tongDp = t.tongDp; }
+    else if (!same && !du) ['tong', 'tongDp'].forEach(k => a.pids.forEach(q => { a[k][q] = (a[k][q] === null || t[k][q] === null || t[k][q] === undefined) ? null : a[k][q] + t[k][q]; }));
+    if (t.tieu_de && !a.tieu_de.includes(t.tieu_de)) a.tieu_de += ' · ' + t.tieu_de;
+  });
+  return out;
+}
+
 function mergeExtractions(fileResults) {
   const REPORTS = ['CDKT', 'KQKD', 'LCTT'];
   const normalized = fileResults.map(fr => {
@@ -2254,7 +2304,7 @@ function mergeExtractions(fileResults) {
   });
   // duyệt từ MỚI -> CŨ để giữ thứ tự mã & tên chỉ tiêu theo file mới nhất
   const byNewest = normalized.slice().sort((a, b) => b.reportDateISO.localeCompare(a.reportDateISO));
-  const newest = byNewest[0];
+  const newest = byNewest.find(n => hasStatements(n.ed)) || byNewest[0];
 
   const src = { CDKT: {}, KQKD: {}, LCTT: {} };
   const tenByCode = { CDKT: {}, KQKD: {}, LCTT: {} };
@@ -2290,7 +2340,7 @@ function mergeExtractions(fileResults) {
         }
         seenThisFile.add(cz.canon_ma);
 
-        const info = (canonInfo[k][code] = canonInfo[k][code] || { status: 'HIGH', flag: undefined, unsure: false, raw: String(it.ma_so) });
+        const info = (canonInfo[k][code] = canonInfo[k][code] || { status: 'HIGH', flag: undefined, unsure: false, raw: String(it.ma_so), ten: String(it.ten || '').trim() });
         if (cz.flag) info.flag = cz.flag;
         if (cz.status === 'REMAP') {
           info.status = 'REMAP';
@@ -2303,11 +2353,15 @@ function mergeExtractions(fileResults) {
           tenByCode[k][code] = canonLabel(k, String(code).startsWith('DUP:') ? String(it.ma_so) : code) || it.ten || '';
 
         const vals = it.values || {};
+        it._out = String(code).startsWith('DUP:') ? String(it.ma_so) : code;
+        const nps = n.ed.periods || [], nCur = nps[nps.length - 1];
         Object.keys(vals).forEach(pid => {
           allPeriodIds.add(pid);
           (src[k][code] = src[k][code] || {});
           (src[k][code][pid] = src[k][code][pid] || []);
-          src[k][code][pid].push({ value: vals[pid], fileReportDate: n.reportDateISO, fileName: n.fileName });
+          // [v4.4] BCTC quý: cột so sánh của KQKD/LCTT là LŨY KẾ CÙNG KỲ năm trước (vd 9T/2025), không phải số cả năm
+          const cmp = k !== 'CDKT' && !!nCur && nCur.type === 'QUY' && pid !== nCur.id;
+          src[k][code][pid].push({ value: vals[pid], fileReportDate: n.reportDateISO, fileName: n.fileName, cmp });
         });
       });
     });
@@ -2321,17 +2375,21 @@ function mergeExtractions(fileResults) {
   const selected = selectPeriods([...allPeriodIds]);
   const selectedIds = selected.map(p => p.id);
 
-  const reportsOut = {};
+  const reportsOut = {}, cmpOut = {};
+  // kỳ năm đã có số cả năm từ BCTC năm -> bỏ hẳn số lũy kế cùng kỳ (kể cả ở dòng BCTC năm không có)
+  const hasFull = {};
+  REPORTS.forEach(k => Object.values(src[k]).forEach(o => Object.keys(o).forEach(pid => { if (o[pid].some(s => !s.cmp && s.value !== null && s.value !== undefined)) hasFull[k + pid] = 1; })));
   REPORTS.forEach(k => {
     const items = [];
     orderByReport[k].forEach(code => {
       const values = {}, conflicts = {}; let hasAny = false;
       selectedIds.forEach(pid => {
         const sources = (src[k][code] && src[k][code][pid])
-          ? src[k][code][pid].filter(s => s.value !== null && s.value !== undefined) : [];
+          ? src[k][code][pid].filter(s => s.value !== null && s.value !== undefined && !(s.cmp && hasFull[k + pid])) : [];
         if (sources.length === 0) { values[pid] = null; return; }
         sources.sort((a, b) => b.fileReportDate.localeCompare(a.fileReportDate));  // file mới nhất trước
         const chosen = sources[0];
+        if (chosen.cmp) (cmpOut[pid] = cmpOut[pid] || {})[k] = true;
         values[pid] = chosen.value; hasAny = true;
         const conflict = sources.some(s => {
           const a = Number(s.value), b = Number(chosen.value);
@@ -2353,6 +2411,7 @@ function mergeExtractions(fileResults) {
         if (info.unsure || info.status === 'UNSURE') item.canon_status = 'UNSURE';
         if (info.flag) item.canon_flag = info.flag;
         if (!isTemplateCode(k, displayMa)) item.outside_template = true;
+        if (String(code).startsWith('DUP:')) { item._dup = true; if (src[k][code]) item.ten = info.ten || item.ten; }
         items.push(item);
       }
     });
@@ -2433,10 +2492,13 @@ function mergeExtractions(fileResults) {
     // [v1.6] Đơn vị tính: giá trị đã quy về VND ở applyUnitScale; mang theo hệ số gốc để bảng thô
     // chia lại + cờ cảnh báo. unit_scale_raw lấy theo file MỚI NHẤT (thường cùng DN -> cùng đơn vị).
     _unit_scale_raw: (newest.ed._unit_scale_raw != null ? newest.ed._unit_scale_raw : 1),
+    _unit_scale_moc: (newest.ed._unit_scale_raw != null ? newest.ed._unit_scale_raw : 1),
     _unit_uncertain: normalized.some(n => n.ed._unit_uncertain),
     _unit_mixed: new Set(normalized.map(n => n.ed._unit_scale_raw != null ? n.ed._unit_scale_raw : 1)).size > 1,
   };
   // [v1.4.1] Mang theo marker "cột CDKT so sánh = đầu năm" của file giữa niên độ (nếu cả 2 kỳ còn trong output)
+  merged._cmp = cmpOut;                          // {kỳ: {KQKD, LCTT}} — cột đó là lũy kế cùng kỳ, không phải số cả năm
+  merged._notes = rvCollectNotes(byNewest);      // [v4.4] bảng thuyết minh nguyên dòng
   const interimSrc = normalized.find(n => n.ed._interim_bs);
   if (interimSrc) {
     const bs = interimSrc.ed._interim_bs;
@@ -2564,6 +2626,12 @@ function setUnitScale(newScale) {
       });
     });
   });
+  { // [v4.4] thuyết minh, số sửa tay, đề xuất của AI cũng theo đơn vị mới
+    const nhan = o => Object.keys(o || {}).forEach(k => { if (typeof o[k] === 'number') o[k] *= factor; }), st = extractedData._rv;
+    (extractedData._notes || []).forEach(n => { n.scale *= factor; nhan(n.tong); nhan(n.tongDp); n.rows.forEach(r => { nhan(r.v); nhan(r.dp); }); });
+    if (st) { nhan(st.nv); nhan(st.man); st.ack = {}; (st.ai || []).forEach(a => { ['cu', 'moi'].forEach(k => { if (typeof a[k] === 'number') a[k] *= factor; }); }); }
+    ['CDKT', 'KQKD', 'LCTT'].forEach(k => (extractedData.reports?.[k]?.items || []).forEach(it => nhan(it._rvv)));
+  }
   extractedData._unit_scale_raw = newScale;
   extractedData._unit_uncertain = false;   // user đã xác nhận
   syncLegacyFields(extractedData);
@@ -3170,6 +3238,7 @@ function receiveForm({ bytes, name, company, periods }) {
   const rec = window.TTForm.handoff.put({ bytes, name, company, periods });
   switchMainTool('extract');
   renderHandoffNote();
+  window.TTReview.loadBase().then(() => window.TTReview.paint());
   if (!rec.persisted) showToast(`Đã nhận form của "${company}" nhưng bộ nhớ trình duyệt đầy — form chỉ giữ tới khi tải lại trang. Nên tải file form về máy.`, 'error');
   else if (rec.dropped) showToast(`Đã gửi form 2026 của "${company}". Bộ nhớ trình duyệt đầy: ${rec.dropped} form cũ nhất sẽ mất khi tải lại trang.`, 'error');
   else showToast(`Đã gửi form 2026 của "${company}" (${periods.length} kỳ) sang tool Trích xuất.`);
@@ -3340,6 +3409,7 @@ async function extractOneFile(entry) {
   if (!raw.report_type || !['RIENG', 'HOP_NHAT'].includes(raw.report_type)) {
     raw.report_type = detectReportTypeHeuristic(raw, raw._tt);
   }
+  ['CDKT', 'KQKD', 'LCTT'].forEach(k => ((raw.reports && raw.reports[k] && raw.reports[k].items) || []).forEach(it => { it._in = [it.gia_tri ?? null, it.gia_tri_truoc ?? null]; }));   // [v4.4] số đúng như in, để lượt AI rà lại đối chiếu
   applyUnitScale(raw);   // [v1.6] quy mọi giá trị về VND nguyên đồng NGAY tại điểm vào
   normalizeSigns(raw, raw._tt);   // [v3.2] quy ước dấu của từng báo cáo -> quy ước nội bộ (bằng cộng dồn)
   return raw;
@@ -3624,7 +3694,17 @@ function labelSim(a, b) {
 // (chọn nhầm trang, scan kém, response bị cắt). Coi là LỖI trích xuất để đi luồng retry,
 // tránh dựng làn "0 kỳ" im lặng.
 function hasExtractedData(raw) {
-  return ['CDKT', 'KQKD', 'LCTT'].some(k => ((raw && raw.reports && raw.reports[k] && raw.reports[k].items) || []).length > 0);
+  return hasStatements(raw) || (Array.isArray(raw && raw.thuyet_minh) && raw.thuyet_minh.some(t => t && Array.isArray(t.dong) && t.dong.length));
+}
+const hasStatements = raw => ['CDKT', 'KQKD', 'LCTT'].some(k => ((raw && raw.reports && raw.reports[k] && raw.reports[k].items) || []).length > 0);
+// [v4.4] file chỉ có trang thuyết minh (trích 2 lượt): mượn kỳ + mẫu của file có báo cáo đi cùng. Trả tên file không ghép được.
+function pairNoteFiles(q) {
+  const main = q.filter(e => hasStatements(e._raw));
+  return q.filter(e => !hasStatements(e._raw)).filter(e => {
+    const iso = e._raw.report_date_iso, m = main.find(x => x.name === e.name) || main.find(x => iso && x._raw.report_date_iso === iso) || (main.length === 1 ? main[0] : null);
+    if (!m) return true;
+    ['report_date', 'report_date_iso', 'period_type', '_tt'].forEach(k => { e._raw[k] = m._raw[k]; }); e._raw.reports = e._raw.reports || {}; e.tt = m.tt; return false;
+  }).map(e => e.name);
 }
 
 // Dialog CHẶN khi bằng chứng HIGH ngược khai báo — bắt buộc chọn 1 trong 2 (không có nút đóng).
@@ -3710,6 +3790,8 @@ async function extractAndAnalyzeAll() {
   }
 
   try {
+    const le = pairNoteFiles(fileQueue);
+    if (le.length) throw new Error(`${le.join(', ')} chỉ có trang thuyết minh mà không xác định được đi với báo cáo nào — chọn thêm trang Bảng cân đối của file đó.`);
     // [v1.4] CHIA LÀN theo TT khai — mỗi làn 1 pipeline độc lập trên bộ hằng số của hệ đó
     stashLane();   // chốt làn đang xem (nếu có) trước khi rebuild
     lanes = { TT200: null, TT99: null };
@@ -3788,8 +3870,8 @@ async function extractAndAnalyzeAll() {
       switchMainview(lanesAvailable().length >= 1 ? 'overview' : defaultLane);
       currentSessionId = null;       // bắt đầu phiên MỚI cho lần trích xuất này
       autoSaveSession();             // lưu lịch sử ngay sau khi trích xuất xong
-      if (allValidationPass()) { performAnalysis(); }
-      else { updateAnalysisButtonState(); }
+      const tiep = () => { if (allValidationPass()) { performAnalysis(); } else { updateAnalysisButtonState(); } };
+      window.TTReview.start().then(tiep, e => { console.error('rà soát', e); tiep(); });   // [v4.4]
     }, 300);
   } catch (err) {
     $('extract-progress').classList.add('hidden');
@@ -4985,7 +5067,10 @@ function renderTable(tabKey) {
   periods.forEach(p => {
     const th = document.createElement('th');
     th.className = 'period-col px-4 py-3 text-right font-semibold text-gray-600 w-40';
-    const bsLabel = (tabKey === 'CDKT' && bsInfo && bsInfo.prevId === p.id) ? bsInfo.label : null;
+    let bsLabel = (tabKey === 'CDKT' && bsInfo && bsInfo.prevId === p.id) ? bsInfo.label : null;
+    if (extractedData._cmp && extractedData._cmp[p.id] && extractedData._cmp[p.id][tabKey]) {
+      const lp = periods[periods.length - 1]; bsLabel = `Cùng kỳ ${lp && lp.is_interim ? lp.months + 'T/' : ''}${p.fiscal_year || p.label}`;
+    }
     th.innerHTML = escapeHtml(bsLabel || p.label)
       + (p.is_interim && !bsLabel ? ` <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold align-middle" style="background:var(--vib-warning-bg);color:var(--vib-warning)" title="Kỳ giữa niên độ — số lũy kế ${p.months || ''} tháng, không phải cả năm">Lũy kế</span>` : '')
       + (p.restated ? ' <span style="color:var(--vib-warning)" title="Có điều chỉnh hồi tố giữa các file">*</span>' : '');
@@ -9928,7 +10013,9 @@ function resetToOriginal() {
   if (!originalExtractedData) return;
   if (editUndoStack.length === 0 && editRedoStack.length === 0) return;
   if (!confirm('Khôi phục toàn bộ về số liệu gốc do AI trích xuất? Mọi chỉnh sửa thủ công sẽ bị xóa.')) return;
-  extractedData = JSON.parse(JSON.stringify(originalExtractedData));
+  const _rv0 = extractedData._rv, _goc = JSON.parse(JSON.stringify(originalExtractedData));   // [v4.4] giữ cách xếp dòng đã duyệt, chỉ trả SỐ về bản gốc
+  Object.keys(extractedData).forEach(k => { delete extractedData[k]; }); Object.assign(extractedData, _goc);
+  if (_rv0) extractedData._rv = { ..._rv0, man: {}, manTen: {}, nv: {}, ai: (_rv0.ai || []).map(a => a.st === 'nhan' ? { ...a, st: undefined } : a) };
   try {
     extractedData._ratios = calcAllRatios(extractedData);
     extractedData._redFlags = detectRedFlags(extractedData);
@@ -9936,6 +10023,7 @@ function resetToOriginal() {
   } catch (e) { /* ignore */ }
   editUndoStack = [];
   editRedoStack = [];
+  window.TTReview.apply(); window.TTReview.paint();
   renderTable(currentTab);
   renderValidation(currentTab);
   updateUndoRedoButtons();
@@ -10829,7 +10917,7 @@ try {
     return it.some(i => String(i.ma_so) === '08') ? 'GT' : 'TT';
   }
 
-  function valuesFor(ed, laneKey, period) {
+  function valuesFor(ed, laneKey, period, cust) {
     const rep = { F2: 'CDKT', F3: 'KQKD', F4: 'LCTT' };
     const revOf = {};
     ['CDKT', 'KQKD', 'LCTT'].forEach(k => {
@@ -10858,7 +10946,8 @@ try {
     // -> xoá chi tiết cũ để không lẫn số của bản BCTC trước
     const MEMO = { '141': ['141a','141b','141c','141d','141e','141f','141g'], '111': ['111a','111b'] };
     const memoHas = {};
-    Object.keys(MEMO).forEach(k => { memoHas[k] = MEMO[k].some(m => has(gv(m))); });
+    Object.keys(MEMO).forEach(k => { memoHas[k] = MEMO[k].some(m => has(gv(m))) || cd.some(i => String(i.ma_so).startsWith(k + '+') && has((i.values || {})[period.id])); });
+    [['321', V.nh], ['339', V.dh]].forEach(([k, s]) => { memoHas[k] = has(gv(s.tctd)) || has(gv(s.khac)) || cd.some(i => String(i.ma_so).startsWith(k + '+') && has((i.values || {})[period.id])); });
     // TT99: tách "Phải thu về cho vay" khỏi "Phải thu khác" — phần còn lại luôn = tổng - phần cho vay
     const PT = PT_SRC[laneKey];
     function splitPT(kind, part) {
@@ -10872,13 +10961,20 @@ try {
         if (MEMO[parent].indexOf(ma) < 0) continue;
         const v = gv(ma);
         if (has(v)) return v;
-        return (!memoHas[parent] && has(gv(parent))) ? 0 : null;
+        return has(gv(parent)) ? 0 : null;   // thuyết minh kỳ này không có dòng đó -> 0, không giữ chi tiết cũ của bản trước
       }
       return undefined;
     }
+    const cmp = (ed._cmp || {})[period.id] || {};
     return function (nm, ma) {
       const r = rep[nm]; if (!r) return null;
+      if (cmp[r]) return null;                              // [v4.4] chỉ có lũy kế cùng kỳ -> KHÔNG ghi như số cả năm
       if (nm === 'F2') {
+        const cm = String(ma).match(/^(\d{3})([c-z])$/);   // [v4.4] dòng tự thêm (141h…)
+        if (cm && isCustomMa(ma)) {
+          const v = cust && cust[ma] ? gv(cust[ma]) : null;
+          return has(v) ? v : (memoHas[cm[1]] ? 0 : null);
+        }
         const mv = memoVal(ma); if (mv !== undefined) return mv;
         if (PT) {
           if (ma === '135x') return splitPT('nh', 'x');
@@ -10919,7 +11015,7 @@ try {
   }
   // lưu 1 kỳ vào sheet Lưu trữ; dòng nào AI không đọc được thì giữ nguyên số đã có
   function saveToKho(bk, ed, laneKey, period) {
-    const get = valuesFor(ed, laneKey, period);
+    const get = valuesFor(ed, laneKey, period, bk.custom);
     const old = khoGet(bk, period.id);
     const newSrc = audLabel(ed.audit_status);
     const oldSrc = old ? (old.meta.src || '') : '';
@@ -11027,7 +11123,7 @@ try {
     return c.length === 1 ? c[0] : null;
   };
   const hoFile = rec => new File([Uint8Array.from(atob(rec.b64), c => c.charCodeAt(0))], rec.name || 'Form noi bo 2026.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  window.TTForm = { open: ttOpen, writeCol, clearCol, shiftLeft, build: ttBuild, save: ttSave, unlimit: khoUnlimit,
+  window.TTForm = { open: ttOpen, writeCol, clearCol, shiftLeft, build: ttBuild, save: ttSave, unlimit: khoUnlimit, tpl: () => ttTplBytes(),
                     handoff: { put: hoPut, list: hoAll, remove: hoRemove, find: hoFind, file: hoFile, key: hoKey },
                     inputMa, getRow, getCell, readStrCell, saveToKho, setCol, loadFromKho, khoPut, khoGet, scanKho,
                     shortName, suggestName,
@@ -11097,6 +11193,672 @@ try {
     if (best) parts.push(periodTag(best.id, best.label));
     return parts.join(' - ');
   }
+
+  /* ================= [v4.4] RÀ SOÁT & DUYỆT SỐ LIỆU =================
+     AI chỉ CHÉP từng dòng thuyết minh; máy xếp nhóm + cộng + đối chiếu tổng. Dòng không chắc nghĩa -> CHỜ người dùng duyệt,
+     không tự cộng vào nhóm nào. Lựa chọn được nhớ theo công ty để kỳ sau dùng lại. */
+  const isCustomMa = ma => /^\d{3}[c-z]$/.test(String(ma)) && !rvIdx('CĐKT')[ma];
+  let _rvIdx = null;
+  function rvIdx(g) {
+    const M = window.CVT_META && window.CVT_META.order; if (!M) return {};
+    if (!_rvIdx) { _rvIdx = {}; Object.keys(M).forEach(k => { _rvIdx[k] = {}; M[k].forEach(it => { _rvIdx[k][it.ms] = it; }); }); }
+    return _rvIdx[g] || {};
+  }
+  const RV_G = {
+    TIEN: { ten: 'Tiền và tương đương tiền', cha: '111', parts: ['111a', '111b', '112'] },
+    HTK: { ten: 'Hàng tồn kho', cha: '141', parts: ['141a', '141b', '141c', '141d', '141e', '141f', '141g'] },
+    VAY_NH: { ten: 'Vay ngắn hạn', cha: '321', parts: ['321a', '321b'], tach: true },
+    VAY_DH: { ten: 'Vay dài hạn', cha: '339', parts: ['339a', '339b'], tach: true },
+    PHAI_THU_KHAC_NH: { ten: 'Phải thu ngắn hạn khác', cha: '135', parts: ['135x', '135'] },
+    PHAI_THU_KHAC_DH: { ten: 'Phải thu dài hạn khác', cha: '215', parts: ['215x', '215'] },
+    TS_SINH_HOC: { ten: 'Tài sản sinh học', cha: null, parts: ['151', '152', '153', '232', '233', '236', '237', '238'] },
+  };
+  const RV_REP = { F2: 'CDKT', F3: 'KQKD', F4: 'LCTT' };
+  const has = v => v !== null && v !== undefined;
+  const RV_STT = /^\s*[-–+*¤•]?\s*\(\s*(?:[a-z]|\d{1,2}|[ivx]+)\s*\)\s*/i;                 // "(i) ", "(a) " đầu dòng
+  const rvN = s => {
+    s = String(s || '').replace(RV_STT, '');
+    let t = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[({].*$/, '');
+    t = t.replace(/^\s*(?:[-–+*¤•]|[a-z][).]|\d+[).]|[ivx]+[).])\s*/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    LABEL_ABBR.forEach(([re, full]) => { t = t.replace(re, full); });
+    return t.replace(/\bva\b/g, ' ').replace(/\s+/g, ' ').trim();
+  };
+  // giữ chữ trong ngoặc: "Hàng hóa (bất động sản để bán)" ≠ "Hàng hóa"; bỏ ngoặc chỉ là ký hiệu / loại tiền
+  const rvF = s => rvN(String(s || '').replace(RV_STT, '').replace(/[({\[]\s*(?:\*|\d{1,2}|[a-z]{1,2}|[ivx]+|vnd|vnđ|usd|eur|việt nam đồng|ngoại tệ)\s*[)}\]]/gi, ' ').replace(/[(){}\[\]]/g, ' '));
+  // nhận dạng dòng: giữ TẤT CẢ chữ trong ngoặc
+  const rvK = s => rvN(String(s || '').replace(RV_STT, '').replace(/[(){}\[\]]/g, ' '));
+  const rvSlug = s => rvK(String(s || '').replace(/\s*\(thuộc \w+\)\s*$/i, '')).replace(/^trong do /, '').slice(0, 60) || 'khac';
+  const rvKeys = n => { const c = {}; return n.rows.map(r => { const k = [n.loai, rvK(r.nhom), rvK(r.ten)].join('|'); c[k] = (c[k] || 0) + 1; return c[k] > 1 ? k + '#' + c[k] : k; }); };
+  const RV_BANK = /\b(ngan hang|to chuc tin dung|cong ty tai chinh|thue tai chinh|quy tin dung|tmcp|vietcombank|vietinbank|agribank|bidv|techcombank|vib|hsbc|sacombank|mbbank|vpbank|tpbank|acb|shb|ocb|hdbank|msb)\b/;
+  const RV_OTHER = /\b(trai phieu|ca nhan|ben lien quan|ben khac|doi tuong khac|to chuc khac|can bo|nhan vien|cong nhan vien|cong ty me|co dong)\b/;
+  const RV_LC = /\b(upas|lc|l c|tin dung thu|thu tin dung)\b/;
+  // Chỉ nhận tên KHÔNG nhập nhằng (khớp trọn tên dòng). Trả {to} = chắc, {goi, why} = chỉ gợi ý.
+  function rvDict(loai, row) {
+    const t = rvF(row.ten), g = rvF(row.nhom), F = (re, to) => re.test(t) ? { to } : null;
+    if (loai === 'HTK') return F(/^hang mua dang di (tren )?duong$|^hang mua di duong$|^hang dang di (tren )?duong$/, '141a')
+      || F(/^nguyen (vat )?lieu( vat lieu)?( phu)?$|^vat lieu$|^nguyen vat lieu ton kho$/, '141b') || F(/^cong cu( dung cu)?$/, '141c')
+      || F(/^(chi phi )?san xuat (kinh doanh )?do dang$|^chi phi san xuat kinh doanh do dang( ngan han)?$|^san pham do dang$/, '141d')
+      || F(/^thanh pham( ton kho)?$/, '141e') || F(/^hang hoa( ton kho)?$/, '141f') || F(/^hang gui( di)? ban$/, '141g')
+      || (/bat dong san/.test(t) ? { goi: 'NEW', why: 'Form không có nhóm cho bất động sản tồn kho' } : null);
+    if (loai === 'TIEN') return F(/^tien mat( tai quy)?( vnd| ngoai te)?$/, '111a') || F(/^tien gui (tai )?(cac )?ngan hang( khong ky han)?$|^tien gui khong ky han( tai ngan hang)?$/, '111b')
+      || F(/^(cac )?(khoan )?tuong duong tien$/, '112') || (/dang chuyen/.test(t) ? { goi: 'NEW', why: 'Form không có dòng tiền đang chuyển' } : /co ky han/.test(t) ? { goi: '112', why: 'Tiền gửi có kỳ hạn thường là tương đương tiền' } : null);
+    if (loai === 'VAY_NH' || loai === 'VAY_DH') {
+      const c = loai === 'VAY_NH' ? '321' : '339';
+      if (RV_LC.test(t)) return { goi: c + 'a', tach: true, why: 'L/C UPAS: nghĩa vụ trả ngân hàng, nhưng báo cáo in riêng khỏi vay ngân hàng' };
+      if (RV_OTHER.test(t)) return RV_BANK.test(t) && !/trai phieu/.test(t) ? { goi: c + 'b', why: 'Tên dòng vừa có ngân hàng vừa có bên khác' } : { to: c + 'b' };
+      if (RV_BANK.test(t)) return { to: c + 'a' };
+      if (/den han (phai )?tra/.test(t)) return { goi: c + 'a', why: 'Vay dài hạn đến hạn trả: chưa rõ của ngân hàng hay bên khác' };
+      if (g && RV_OTHER.test(g) && !RV_BANK.test(g)) return { to: c + 'b' };
+      if (g && RV_BANK.test(g) && !RV_OTHER.test(g)) return { to: c + 'a' };
+      return null;
+    }
+    if (loai === 'PHAI_THU_KHAC_NH' || loai === 'PHAI_THU_KHAC_DH') { const c = loai === 'PHAI_THU_KHAC_NH' ? '135' : '215'; return { to: /\bcho vay\b/.test(t) && !/\blai\b/.test(t) ? c + 'x' : c }; }
+    if (loai === 'TS_SINH_HOC') {
+      const dh = /dai han/.test(t), nh = /ngan han/.test(t);
+      if (/^du phong/.test(t)) return { to: dh ? '238' : '153' };
+      if (/suc vat/.test(t) && /(mot|1) lan/.test(t) && (dh || nh)) return { to: dh ? '236' : '151' };
+      if (/cay trong/.test(t) && (dh || nh)) return { to: dh ? '237' : '152' };
+      if (/dinh ky/.test(t) && /truong thanh/.test(t)) return { to: /chua/.test(t) ? '232' : '233' };
+      return { to: null };
+    }
+    return null;
+  }
+  // nhớ lựa chọn theo công ty
+  const RV_LS = 'finlens_rv_rules';
+  const rvAllRules = () => { try { return JSON.parse(localStorage.getItem(RV_LS) || '{}') || {}; } catch (e) { return {}; } };
+  const rvRules = cty => rvAllRules()[hoKey(cty)] || {};
+  function rvRemember(cty, key, d) {
+    const k = hoKey(cty); if (!k) return; const a = rvAllRules(); a[k] = a[k] || {};
+    if (d) a[k][key] = { to: d.to, tach: !!d.tach, ten: d.ten || '' }; else delete a[k][key];
+    try { localStorage.setItem(RV_LS, JSON.stringify(a)); } catch (e) { /* đầy bộ nhớ: chỉ mất phần nhớ */ }
+  }
+  const rvSt = ed => (ed._rv = ed._rv || { dec: {}, face: {}, fill: {}, ack: {}, man: {}, nv: {}, sync: {}, ai: [] });
+  const rvUnit = ed => ed._unit_scale_raw || 1;
+  const rvLabelOf = (g, ma) => { const it = rvIdx(g)[ma]; return it ? it.label.replace(/^[-¤\s]+|^\d+\.\s*/g, '').trim() : ma; };
+  // mã form <-> mã của hệ báo cáo
+  function rvCode(rep, tt, ma) {
+    const V = VAY_SRC[tt] || VAY_SRC.TT99, sp = rep === 'CDKT' ? { '321a': V.nh.tctd, '321b': V.nh.khac, '339a': V.dh.tctd, '339b': V.dh.khac } : {};
+    if (sp[ma]) return sp[ma];
+    const al = TT_ALIAS[rep + '_' + tt] || {}, r = Object.keys(al).find(s => al[s] === ma);
+    return r || ma;
+  }
+  // mã form này có nơi lấy số ở hệ báo cáo đó không (vd TT200 không có tài sản sinh học)
+  const rvUsable = (rep, tt, ma) => { const al = TT_ALIAS[rep + '_' + tt] || {}; return rvCode(rep, tt, ma) !== ma || al[ma] === undefined || al[ma] === ma; };
+
+  /* --- 1. dòng thuyết minh --- */
+  function rvNoteRows(ed, base) {
+    const st = rvSt(ed), rules = rvRules(ed.company), covered = {}, out = [];
+    (ed._notes || []).forEach(n => {
+      const G = RV_G[n.loai]; if (!G) return;
+      if (ed._tt === 'TT200' && (n.loai.startsWith('PHAI_THU') || n.loai === 'TS_SINH_HOC')) return;   // TT200 đã có mã riêng / không có khoản này
+      const ids = (ed.periods || []).map(p => p.id);
+      const pids = n.pids.filter(p => ids.includes(p) && !covered[n.loai + p] && n.rows.some(r => has(r.v[p])));
+      if (!pids.length) return; pids.forEach(p => { covered[n.loai + p] = 1; });
+      const keys = rvKeys(n), slugs = {};
+      const choVay = x => n.loai.startsWith('PHAI_THU') && /\bcho vay\b/.test(rvF(x.ten)) && !/\blai\b/.test(rvF(x.ten));
+      const rows = n.rows.map((r, i) => {
+        const key = keys[i];
+        // "Trong đó: phải thu về cho vay" chính là phần form cần tách (135x/215x): dùng, nhưng không cộng vào tổng bảng
+        const con = r.trongDo && !r.tongCon && !r.lap && choVay(r) && !n.rows.some(x => x !== r && !x.trongDo && !x.tongCon && choVay(x));
+        // tên dòng mới trong form; trùng tên thì thêm tên nhóm, vẫn trùng thì đánh số
+        let nhan = r.ten.replace(/^\s*trong đó\s*:\s*/i, ''); if (slugs[rvSlug(nhan)] && r.nhom) nhan = r.nhom + ' - ' + nhan; for (let q = 2, g = nhan; slugs[rvSlug(nhan)]; q++) nhan = g + ' ' + q; slugs[rvSlug(nhan)] = 1;
+        const v = {}, dp = {}; pids.forEach(p => { const m = st.nv[key + '|' + p]; v[p] = m !== undefined ? m : (has(r.v[p]) ? r.v[p] : null); dp[p] = has(r.dp[p]) ? r.dp[p] : null; });
+        return { key, i, con, nhan, ten: r.ten, nhom: r.nhom, ai: r.ai, lyDo: r.lyDo, v, dp, sua: pids.some(p => st.nv[key + '|' + p] !== undefined),
+          bo: r.lap ? 'lặp lại' : r.tongCon ? 'tổng' : (r.trongDo && !con) ? 'trong đó' : (n.loai === 'HTK' && /^du phong/.test(rvN(r.ten))) ? 'dự phòng' : !pids.some(p => has(v[p]) && v[p] !== 0) ? 'trống' : '' };
+      });
+      const N = { ...n, G, pids, rows };
+      rvSubtotals(N); out.push(N);
+    });
+    out.forEach(N => N.rows.forEach(r => {
+      if (r.bo) return;
+      const d = st.dec[r.key], ru = rules[r.key], dc = rvDict(N.loai, r);
+      if (d) Object.assign(r, { st: 'duyet', to: d.to, tach: d.tach });
+      else if (ru) Object.assign(r, { st: 'nho', to: ru.to, tach: ru.tach });
+      else if (dc && dc.to !== undefined) Object.assign(r, { st: 'chac', to: dc.to });
+      else Object.assign(r, { st: 'cho', to: null, dc });
+    }));
+    out.forEach(N => rvSuggest(N, base));
+    return out;
+  }
+  const rvTol = (sc, n) => sc * ((n || 1) + 1) + 1;
+  // dòng cộng nhóm mà AI không đánh dấu: bằng đúng tổng các dòng ngay dưới nó (ở MỌI kỳ) và bỏ nó đi thì bảng mới khớp tổng
+  function rvSubtotals(N) {
+    const leaf = () => N.rows.filter(r => !r.bo && !r.con), sum = (rs, p) => rs.reduce((s, r) => s + (r.v[p] || 0), 0);
+    const lech = () => N.pids.some(p => has(N.tong[p]) && Math.abs(sum(leaf(), p) - N.tong[p]) > rvTol(N.scale, N.rows.length));
+    for (let i = 0; i < N.rows.length && lech(); i++) {
+      const a = N.rows[i]; if (a.bo || a.con) continue;
+      for (let j = i + 2; j <= N.rows.length; j++) {
+        const k = N.rows.slice(i + 1, j).filter(r => !r.bo && !r.con); if (!k.length) continue;
+        if (N.pids.every(p => Math.abs(sum(k, p) - (a.v[p] || 0)) <= rvTol(N.scale, k.length))) { a.bo = 'tổng'; break; }
+      }
+    }
+  }
+  // Bằng chứng từ form cũ: ở kỳ trùng nhau, nhóm nào trong form cũ đang chứa đúng số tiền của dòng này
+  function rvSuggest(N, base) {
+    const wait = N.rows.filter(r => r.st === 'cho'); if (!wait.length) return;
+    const G = N.G, codes = G.parts.slice(), olds = base && base.kho ? N.pids.map(p => ({ p, g: khoGet(base, p) })).filter(x => x.g) : [];
+    const cus = base && base.kho ? rvCustomRows(base).filter(c => c.cha === G.cha) : [];
+    wait.forEach(r => {
+      const same = cus.find(c => c.norm === rvSlug(r.nhan));
+      if (same) { r.goi = { to: 'NEW', why: 'Form cũ đã có sẵn dòng này' }; return; }
+      const ev = {};
+      olds.forEach(({ p, g }) => {
+        if (!r.v[p]) return;
+        codes.forEach(c => {
+          const o = g.val('F2', c); if (!o) return;
+          const known = N.rows.filter(x => !x.bo && x.to === c && x !== r).reduce((s, x) => s + (x.v[p] || 0), 0), rest = o - known, tol = rvTol(N.scale, N.rows.length);
+          const oth = wait.filter(x => x !== r && x.v[p]).slice(0, 8);
+          for (let m = 0; m < (1 << oth.length); m++) {
+            const s = r.v[p] + oth.reduce((t, x, i) => t + ((m >> i) & 1 ? x.v[p] : 0), 0);
+            if (Math.abs(s - rest) <= tol) { (ev[c] = ev[c] || []).push({ p, o }); break; }
+          }
+        });
+      });
+      const ks = Object.keys(ev), dc = r.dc, aiTo = G.parts.includes(r.ai) ? r.ai : null;
+      if (ks.length === 1) {
+        const c = ks[0], lb = (olds.find(x => x.p === ev[c][0].p).g.meta || {}).label;
+        r.cu = c; r.goi = { to: c, tach: !!(dc && dc.tach), why: `Form cũ kỳ ${lb} đang xếp khoản này vào “${rvLabelOf('CĐKT', c)}”` };
+        // tên nhóm trong form cũ chẳng liên quan tên dòng -> bắt buộc tự chọn, không cho duyệt hàng loạt
+        if (!G.tach && dc && dc.goi && dc.goi !== c) r.must = true;
+      } else if (dc && dc.goi) r.goi = { to: dc.goi, tach: !!dc.tach, why: dc.why };
+      else if (aiTo) r.goi = { to: aiTo, why: 'AI đề xuất' + (r.lyDo ? ': ' + r.lyDo : '') };
+      else if (!G.tach) r.goi = { to: 'NEW', why: r.lyDo || 'Không khớp nhóm nào của form' };
+      else { r.goi = null; r.must = true; }
+    });
+  }
+
+  /* --- 2. áp quyết định vào số liệu (chạy lại bao nhiêu lần cũng ra một kết quả) --- */
+  function rvApply(ed, tt, base) {
+    if (!ed || !ed.reports || !ed.reports.CDKT || !window.CVT_META) return;
+    ed._tt = ed._tt || tt;
+    const st = rvSt(ed), R = ed.reports, before = (R.CDKT.items || []).map(i => i.ma_so).join();
+    // sửa tay trên bảng kết quả ở dòng do máy cộng -> giữ số sửa tay
+    (R.CDKT.items || []).forEach(i => { if (i._rv && i._rvv) Object.keys(i.values || {}).forEach(p => { if ((i.values[p] ?? null) !== (i._rvv[p] ?? null)) st.man['CDKT|' + i.ma_so + '|' + p] = i.values[p] ?? null; }); });
+    ['CDKT', 'KQKD', 'LCTT'].forEach(k => { if (R[k] && R[k].items) {
+      R[k].items = R[k].items.filter(i => !i._rv);
+      R[k].items.forEach(i => { if (i._goc !== undefined) i.ma_so = i._goc; else if (i._dup) i._goc = i.ma_so; if (i._dup) i.ma_so = i._goc + '*'; });
+    } });
+    const items = R.CDKT.items, notes = rvNoteRows(ed, base), gen = {};
+    const add = (ma, ten, p, v, x) => { const g = gen[ma] = gen[ma] || { ma_so: ma, ten, values: {}, _rv: true, ...x }; g.values[p] = (g.values[p] || 0) + v; };
+    notes.forEach(N => {
+      const G = N.G, inGroup = new Set(G.parts.filter(c => c !== '112' && c !== '135' && c !== '215').map(c => rvCode('CDKT', tt, c)));
+      if (N.loai !== 'TS_SINH_HOC') R.CDKT.items = R.CDKT.items.filter(i => !inGroup.has(String(i.ma_so)));
+      N.rows.forEach(r => {
+        if (r.bo || !r.to || r.st === 'cho' || r.to === 'SKIP') return;
+        N.pids.forEach(p => {
+          if (!has(r.v[p])) return;
+          if (N.loai === 'TS_SINH_HOC') {
+            const c = r.to, hd = getValByPeriod(items, c, p), con = c === '233' && (getValByPeriod(items, '234', p) || getValByPeriod(items, '235', p));
+            if (!has(hd) || (hd === 0 && r.v[p])) { if (!con) add(c, rvLabelOf('CĐKT', c), p, r.v[p]); } return;
+          }
+          if (r.to === '112' || r.to === '135' || r.to === '215') return;          // đã có trên mặt báo cáo / là phần còn lại
+          if (r.to === 'NEW') add(G.cha + '+' + rvSlug(r.nhan), '¤ ' + r.nhan, p, r.v[p], { _cust: true, outside_template: true });
+          else {
+            add(rvCode('CDKT', tt, r.to), rvLabelOf('CĐKT', r.to), p, r.v[p]);
+            if (r.tach) add(G.cha + '+' + rvSlug(r.nhan), `¤ Trong đó: ${r.nhan}`, p, r.v[p], { _cust: true, outside_template: true });
+          }
+        });
+      });
+    });
+    // dòng trên mặt báo cáo: đổi mã / bỏ theo lựa chọn
+    ['CDKT', 'KQKD', 'LCTT'].forEach(k => ((R[k] && R[k].items) || []).forEach(i => {
+      const d = st.face[rvFaceKey(k, i)] || rvRules(ed.company)['FACE|' + rvFaceKey(k, i)]; if (!d) return;
+      if (i._goc === undefined) i._goc = i.ma_so;
+      i.ma_so = d.to === 'SKIP' ? i._goc + '*' : rvCode(k, tt, d.to);
+    }));
+    Object.values(gen).forEach(g => R.CDKT.items.push(g));
+    // báo cáo chỉ in dòng tổng, form cần dòng con
+    Object.entries({ ...rvFillRules(ed), ...st.fill }).forEach(([id, leaf]) => {
+      const [nm, ms] = id.split('|'), rep = RV_REP[nm]; if (!R[rep] || !leaf) return;
+      const cc = m => rvCode(rep, tt, nm === 'F4' ? m.replace(/^T/, '') : m), its = R[rep].items, src = cc(ms), dst = cc(leaf), vals = {}; let n = 0;
+      if (nm === 'F4' && (lcttMethod(ed) === 'TT') !== /^T/.test(ms)) return;
+      (ed.periods || []).forEach(p => { const v = getValByPeriod(its, src, p.id); if (v && !rvLeaves(nm, ms).some(c => getValByPeriod(its, cc(c), p.id))) { vals[p.id] = v; n++; } });
+      if (n) its.push({ ma_so: dst, ten: rvLabelOf(GROUP[nm], leaf), values: vals, _rv: true });
+    });
+    Object.entries(st.man).forEach(([id, v]) => {
+      const [rep, ma, p] = id.split('|'); if (!R[rep]) return;
+      let it = R[rep].items.find(i => String(i.ma_so) === ma && i._rv) || R[rep].items.find(i => String(i.ma_so) === ma);
+      if (!it) { it = { ma_so: ma, ten: (st.manTen || {})[id] || '', values: {}, _rv: true }; R[rep].items.push(it); R[rep].found = true; }
+      if (it._rv) it.values[p] = v; else if (st.manTen && st.manTen[id] !== undefined) it.values[p] = v;
+    });
+    rvDups(ed, tt);
+    ['CDKT', 'KQKD', 'LCTT'].forEach(k => { if (!R[k] || !R[k].items) return;
+      R[k].items.forEach(i => { if (i._rv) { (ed.periods || []).forEach(p => { if (i.values[p.id] === undefined) i.values[p.id] = null; }); i._rvv = { ...i.values }; } });
+      const ord = i => { const m = String(i._goc !== undefined && String(i.ma_so).endsWith('*') ? i._goc : i.ma_so), o = orderIndexOf(k, m); if (o !== Infinity) return o; const b = m.match(/^(\d{3})[+a-z]/); return b ? orderIndexOf(k, b[1]) + 0.5 : 1e6; };
+      const pos = new Map(R[k].items.map((i, n) => [i, n])); R[k].items.sort((a, b) => (ord(a) - ord(b)) || (pos.get(a) - pos.get(b)));
+    });
+    syncLegacyFields(ed);
+    return before !== R.CDKT.items.map(i => i.ma_so).join();
+  }
+  const rvFaceKey = (k, i) => [k, i._goc !== undefined ? i._goc : i.ma_so, rvK(i.ten)].join('|');
+  const rvFillRules = ed => { const o = {}; Object.entries(rvRules(ed.company)).forEach(([k, d]) => { if (k.startsWith('FILL|')) o[k.slice(5)] = d.to; }); return o; };
+  function rvLeaves(nm, ms) { const it = rvIdx(GROUP[nm])[ms]; if (!it) return []; return (it.f && !it.stored) ? it.f.flatMap(([, c]) => rvLeaves(nm, c)) : [ms]; }
+  // hai dòng trùng mã: chỉ cộng khi số học chứng minh (cộng vào thì khớp dòng tổng), không thì để người dùng quyết
+  function rvDups(ed, tt) {
+    const st = rvSt(ed);
+    ['CDKT', 'KQKD', 'LCTT'].forEach(k => ((ed.reports[k] && ed.reports[k].items) || []).filter(i => i._dup && String(i.ma_so).endsWith('*')).forEach(i => {
+      i._dupSt = 'cho'; if (st.face[rvFaceKey(k, i)]) { i._dupSt = 'duyet'; return; }
+      const nm = Object.keys(RV_REP).find(x => RV_REP[x] === k), a = rvChecks(ed, tt).filter(c => c.nm === nm).length;
+      const m = i.ma_so; i.ma_so = i._goc; const b = rvChecks(ed, tt).filter(c => c.nm === nm).length;
+      if (b < a) { i._dupSt = 'cong'; return; }
+      i.ma_so = m; if (b > a) i._dupSt = 'bo';
+    }));
+  }
+
+  /* --- 3. kiểm cộng dồn trên form: con cộng lại phải bằng dòng tổng in trên báo cáo --- */
+  function rvChecks(ed, tt) {
+    const M = window.CVT_META && window.CVT_META.order, out = []; if (!M) return out;
+    const sc = rvUnit(ed), st = rvSt(ed);
+    (ed.periods || []).forEach(p => {
+      const get = valuesFor(ed, tt, p);
+      ['F2', 'F3', 'F4'].forEach(nm => M[GROUP[nm]].forEach(it => {
+        if (!it.f || it.stored) return;
+        const pr = get(nm, it.ms); if (!has(pr)) return;
+        let calc = 0, any = false;
+        const val = c => { const v = get(nm, c); if (has(v)) return v; const x = rvIdx(GROUP[nm])[c]; if (!x || !x.f || x.stored) return null; let s = null; x.f.forEach(([g, d]) => { const w = val(d); if (has(w)) s = (s || 0) + g * w; }); return s; };
+        it.f.forEach(([g, c]) => { const v = val(c); if (v) any = true; calc += g * (v || 0); });
+        const d = pr - calc; if (Math.abs(d) <= rvTol(sc, it.f.length)) return;
+        const id = [p.id, nm, it.ms].join('|');
+        out.push({ id, pid: p.id, ky: p.label, nm, ms: it.ms, label: it.label, pr, calc, d, thieuCon: !any, leaves: rvLeaves(nm, it.ms).filter(c => rvUsable(RV_REP[nm], tt, c)), ack: st.ack[id] === d });
+      }));
+    });
+    return out;
+  }
+  // dòng có số trên báo cáo nhưng form không có chỗ nhận
+  function rvLost(ed, tt, checks) {
+    const out = [], M = window.CVT_META && window.CVT_META.order; if (!M) return out;
+    ['F2', 'F3', 'F4'].forEach(nm => {
+      const k = RV_REP[nm], its = (ed.reports[k] && ed.reports[k].items) || [], used = new Set();
+      M[GROUP[nm]].forEach(it => { if (rvUsable(k, tt, it.ms)) used.add(rvCode(k, tt, nm === 'F4' ? it.ms.replace(/^T/, '') : it.ms)); else if (it.f && !it.stored) used.add(it.ms); });
+      if (nm === 'F2') (tt === 'TT200' ? ['320', '338'] : ['321', '339']).forEach(c => used.add(c));
+      if (nm === 'F3') { used.add('70'); used.add('71'); }
+      const ck = checks.filter(c => c.nm === nm && !c.thieuCon);
+      its.forEach(i => {
+        const ma = String(i.ma_so), v = i.values || {}; if (i._rv || !Object.values(v).some(x => x)) return;
+        const dup = i._dup, sao = ma.endsWith('*');
+        if (dup ? i._dupSt !== 'cho' : (sao ? false : used.has(ma))) { if (!dup) return; if (i._dupSt !== 'cho') { out.push({ rep: k, nm, it: i, key: rvFaceKey(k, i), auto: i._dupSt }); return; } }
+        const key = rvFaceKey(k, i), d = rvSt(ed).face[key] || rvRules(ed.company)['FACE|' + key];
+        if (d) { out.push({ rep: k, nm, it: i, key, st: 'duyet', to: d.to }); return; }
+        // chỉ là dòng "trong đó" khi mọi tổng của báo cáo này đều đã khớp mà không cần nó
+        if (!ck.length) { out.push({ rep: k, nm, it: i, key, auto: 'phu' }); return; }
+        const hit = ck.find(c => v[c.pid] && Math.abs(Math.abs(c.d) - Math.abs(v[c.pid])) <= rvTol(rvUnit(ed), 2));
+        let goi = null;
+        const nl = rvN(i.ten), opts = (hit ? hit.leaves : M[GROUP[nm]].filter(x => (!x.f || x.stored) && rvUsable(k, tt, x.ms)).map(x => x.ms)).filter(c => !/[a-z]$/.test(c));
+        const best = opts.map(c => ({ c, s: labelSim(nl, rvN(rvLabelOf(GROUP[nm], c))) })).sort((a, b) => b.s - a.s)[0];
+        const khac = hit && opts.find(c => /\bkhac\b/.test(rvN(rvLabelOf(GROUP[nm], c))));
+        if (best && best.s >= 0.6) goi = { to: best.c, why: 'Tên gần giống' };
+        else if (khac) goi = { to: khac, why: `Thiếu đúng số này thì “${hit.label}” mới khớp` };
+        out.push({ rep: k, nm, it: i, key, st: 'cho', goi, must: !goi });
+      });
+    });
+    return out;
+  }
+
+  /* --- 4. so với form cũ --- */
+  const RV_CT = { '111a': '111', '111b': '111', '321a': '321', '321b': '321', '339a': '339', '339b': '339', '135': '135t', '135x': '135t', '215': '215t', '215x': '215t', '141a': '141', '141b': '141', '141c': '141', '141d': '141', '141e': '141', '141f': '141', '141g': '141' };
+  const RV_SUM = { '321': ['321a', '321b'], '339': ['339a', '339b'], '135t': ['135', '135x'], '215t': ['215', '215x'] };
+  function rvCustomRows(bk) {
+    const sd = bk.sheet.KHO.data;
+    return Object.keys(bk.kho.key).filter(k => k.startsWith('F2|') && isCustomMa(k.slice(3))).map(k => {
+      const rn = bk.kho.key[k], ma = k.slice(3), label = readStrCell(getCell(getRow(sd, rn), 'C' + rn), bk.sst).trim();
+      return { ma, cha: ma.slice(0, 3), label, norm: rvSlug(label) };
+    });
+  }
+  function rvDiffs(ed, tt, base) {
+    const out = []; if (!base || !base.kho) return out;
+    const st = rvSt(ed), cus = rvCustomRows(base), cust = {};
+    const mine = (ed.reports.CDKT.items || []).filter(i => i._cust);
+    cus.forEach(c => { const m = mine.find(i => i.ma_so === c.cha + '+' + c.norm); if (m) cust[c.ma] = m.ma_so; });
+    const coCt = (par, pid) => { const c3 = par.slice(0, 3), V = VAY_SRC[tt] || VAY_SRC.TT99;
+      const cs = c3 === '321' ? [V.nh.tctd, V.nh.khac] : c3 === '339' ? [V.dh.tctd, V.dh.khac] : null;
+      if ((c3 === '135' || c3 === '215')) return tt === 'TT200' || has(getValByPeriod(ed.reports.CDKT.items, c3 + 'x', pid));
+      return (ed.reports.CDKT.items || []).some(i => (cs ? cs.includes(String(i.ma_so)) : new RegExp('^' + c3 + '[a-z+]').test(String(i.ma_so))) && has((i.values || {})[pid])); };
+    (ed.periods || []).forEach(p => {
+      const old = khoGet(base, p.id); if (!old) return;
+      const get = valuesFor(ed, tt, p, cust);
+      const put = (nm, ma, label, o, n) => {
+        if (!has(n) || Math.abs(n - (o || 0)) <= rvTol(rvUnit(ed), 1)) return;
+        const par = RV_CT[ma] || (/^\d{3}[c-z+]/.test(ma) ? ma.slice(0, 3) : null); let def = false;
+        // BCTC mới không có thuyết minh của nhóm này -> không có gì để so ở dòng chi tiết
+        if (nm === 'F2' && par && !coCt(par, p.id)) return;
+        if (nm === 'F2' && par) {
+          const s = f => (RV_SUM[par] || [par]).reduce((t, c) => t + (f(c) || 0), 0);
+          def = Math.abs(s(c => old.val('F2', c)) - s(c => get('F2', c))) <= rvTol(rvUnit(ed), 2);
+        }
+        const id = [p.id, nm, ma].join('|');
+        out.push({ id, pid: p.id, ky: old.meta.label, nm, ma, label, old: o, moi: n, def, on: st.sync[id] === undefined ? def : st.sync[id], ct: !!par });
+      };
+      Object.keys(base.kho.key).forEach(k => { const [nm, ma] = k.split('|'); if (!RV_REP[nm]) return;
+        const c = cus.find(x => x.ma === ma && nm === 'F2'); put(nm, ma, c ? c.label : rvLabelOf(GROUP[nm], ma), old.val(nm, ma), get(nm, ma)); });
+      mine.filter(i => !Object.values(cust).includes(i.ma_so)).forEach(i => put('F2', i.ma_so, i.ten + ' (dòng mới)', null, (i.values || {})[p.id]));
+    });
+    return out;
+  }
+  // form cũ kỳ gần nhất có số mà kỳ mới trống -> nhắc
+  function rvBlanks(ed, tt, base) {
+    if (!base || !base.kho) return [];
+    const p = latestPeriod(ed); if (!p) return [];
+    const olds = base.kho.periods.filter(x => periodEnd(x.id) && periodEnd(x.id) < (periodEnd(p.id) || '9')).sort((a, b) => periodEnd(b.id) < periodEnd(a.id) ? -1 : 1);
+    const o = olds[0] && khoGet(base, olds[0].id); if (!o) return [];
+    const get = valuesFor(ed, tt, p), M = window.CVT_META.order, out = [];
+    ['F2', 'F3'].forEach(nm => M[GROUP[nm]].forEach(it => {
+      if ((it.f && !it.stored) || (nm === 'F2' && it.ms === '135') || !rvUsable(RV_REP[nm], tt, it.ms)) return;
+      const a = o.val(nm, it.ms), b = get(nm, it.ms);
+      if (a && Math.abs(a) > rvTol(rvUnit(ed), 1) && !b) out.push({ nm, ms: it.ms, label: it.label, cu: a, ky: o.meta.label, pid: p.id, id: [RV_REP[nm], rvCode(RV_REP[nm], tt, it.ms), p.id].join('|') });
+    }));
+    return out;
+  }
+
+  /* --- 5. tổng hợp cho giao diện + chốt chặn trước khi ghi form --- */
+  function rvModel(tt, base) {
+    const ed = lanes[tt] && lanes[tt].extractedData; if (!ed) return null;
+    // thứ tự dòng có thể đổi -> trỏ lại các bước Undo/Redo về đúng dòng
+    const acts = ed === extractedData ? [...editUndoStack, ...editRedoStack] : [], ref = acts.map(a => a.tabKey && ed.reports[a.tabKey] ? ed.reports[a.tabKey].items[a.idx] : null);
+    rvApply(ed, tt, base);
+    if (acts.length) { const bad = new Set(); acts.forEach((a, i) => { const o = ref[i], its = o ? ed.reports[a.tabKey].items : []; let n = its.indexOf(o); if (n < 0 && o) n = its.findIndex(x => x._rv && x.ma_so === o.ma_so); if (n < 0) bad.add(a); else a.idx = n; });
+      if (bad.size) { editUndoStack = editUndoStack.filter(a => !bad.has(a)); editRedoStack = editRedoStack.filter(a => !bad.has(a)); } }
+    const st = rvSt(ed), notes = rvNoteRows(ed, base), checks = rvChecks(ed, tt), lost = rvLost(ed, tt, checks), sums = [];
+    notes.forEach(N => { if (N.loai === 'TS_SINH_HOC') return;
+      N.pids.forEach(p => {
+        const S = N.rows.filter(r => !r.bo && !r.con).reduce((s, r) => s + (r.v[p] || 0), 0), its = ed.reports.CDKT.items, tol = rvTol(N.scale, N.rows.length);
+        const DP = N.rows.reduce((s, r) => s + (r.dp[p] || 0) + (r.bo === 'dự phòng' ? -Math.abs(r.v[p] || 0) : 0), 0);
+        const f = N.loai === 'TIEN' ? getValByPeriod(its, '110', p) : N.loai.startsWith('VAY') ? getValByPeriod(its, (VAY_SRC[tt] || VAY_SRC.TT99)[N.loai === 'VAY_NH' ? 'nh' : 'dh'].total, p) : getValByPeriod(its, N.G.cha, p);
+        const T = N.tong[p], ky = ((ed.periods || []).find(x => x.id === p) || {}).label || p;
+        const okT = !has(T) || Math.abs(S - T) <= tol || (DP && Math.abs(S + DP - T) <= tol), okF = !has(f) || Math.abs(S - f) <= tol || (N.loai === 'TIEN' && !N.rows.some(r => !r.bo && r.to === '112') && Math.abs(S - (getValByPeriod(its, '111', p) || 0)) <= tol);
+        if (N.loai.startsWith('PHAI_THU') && !N.rows.some(r => r.to && r.to.endsWith('x'))) return;   // chỉ cần soi khi có tách cho vay
+        const id = 'TM|' + N.loai + '|' + p, dg = has(f) && !okF ? S - f : S - (T || 0);
+        let dpBad = null; if (N.loai === 'HTK' && DP) { const d = getValByPeriod(its, rvCode('CDKT', tt, '142'), p); if (has(d) && Math.abs(Math.abs(d) - Math.abs(DP)) > tol) dpBad = d; }
+        sums.push({ id, N, p, ky, S, T, f, ok: okT && okF && dpBad === null, DP, dpBad, d: dg, ack: st.ack[id] === dg });
+      }); });
+    const w = notes.flatMap(N => N.rows.filter(r => r.st === 'cho'));
+    const ai = (st.ai || []), nCho = w.length + lost.filter(l => l.st === 'cho').length + checks.filter(c => !c.ack).length + sums.filter(s => !s.ok && !s.ack).length + ai.filter(a => !a.st).length;
+    return { tt, ed, notes, sums, checks, lost, diffs: rvDiffs(ed, tt, base), blanks: rvBlanks(ed, tt, base), ai, nCho };
+  }
+  // thêm dòng tự tạo vào form: 1 dòng ở Lưu trữ + 1 dòng hiển thị cuối F2 (không chèn giữa để không lệch công thức F5–F10)
+  const RV_HDR = 'CHI TIẾT BỔ SUNG TỪ THUYẾT MINH (¤ — đã nằm trong dòng cha, không cộng thêm)';
+  function rvEnsureRows(bk, eds) {
+    bk.custom = {}; if (!bk.kho) return [];
+    const sh = bk.sheet.KHO, f2 = bk.sheet.F2, added = [], cus = rvCustomRows(bk);
+    const maxRow = sd => Array.from(sd.getElementsByTagName('row')).reduce((m, r) => (r.getElementsByTagName('v').length || r.getElementsByTagName('t').length || r.getElementsByTagName('f').length) ? Math.max(m, +r.getAttribute('r')) : m, 0);
+    const sty = (sd, rn, c) => { const x = getCell(getRow(sd, rn), c + rn); return x && x.getAttribute('s'); };
+    const setS = (doc, row, ref, s) => { const c = ensureCell(doc, row, ref); if (s) c.setAttribute('s', s); return c; };
+    const khoNm = Array.from(bk.wbDoc.getElementsByTagName('sheet')).some(s => s.getAttribute('name') === 'Lưu trữ') ? 'Lưu trữ' : 'KHO';
+    eds.forEach(ed => (ed.reports.CDKT.items || []).filter(i => i._cust).forEach(i => {
+      const [cha, slug] = [i.ma_so.slice(0, 3), i.ma_so.slice(4)];
+      let c = cus.find(x => x.cha === cha && x.norm === slug);
+      if (!c) {
+        const L = 'cdefghijklmnopqrstuvwxyz'.split('').find(l => !bk.kho.key['F2|' + cha + l] && !rvIdx('CĐKT')[cha + l]);
+        if (!L) throw new Error(`Đã hết mã để thêm dòng chi tiết cho ${cha}.`);
+        const ma = cha + L, mau = bk.kho.key['F2|141g'] || bk.kho.key['F2|111a'], rn = maxRow(sh.data) + 1, row = ensureRow(sh.doc, sh.data, rn), src = getRow(sh.data, mau);
+        if (src.getAttribute('ht')) { row.setAttribute('ht', src.getAttribute('ht')); row.setAttribute('customHeight', '1'); }
+        Array.from(src.getElementsByTagName('c')).forEach(x => setS(sh.doc, row, colOf(x.getAttribute('r')) + rn, x.getAttribute('s')));
+        setStr(sh.doc, row, 'A' + rn, 'CĐKT'); setStr(sh.doc, row, 'B' + rn, ma); setStr(sh.doc, row, 'C' + rn, i.ten);
+        bk.kho.key['F2|' + ma] = rn;
+        const m2 = f2.ma['141g'] || f2.ma['111a']; let r2 = maxRow(f2.data) + 1;
+        const coHdr = Array.from(f2.data.getElementsByTagName('row')).some(r => readStrCell(getCell(r, 'B' + r.getAttribute('r')), bk.sst).startsWith('CHI TIẾT BỔ SUNG'));
+        if (!coHdr) { r2++; const hr = ensureRow(f2.doc, f2.data, r2), h0 = f2.ma['100']; setS(f2.doc, hr, 'B' + r2, h0 && sty(f2.data, h0, 'B')); setStr(f2.doc, hr, 'B' + r2, RV_HDR); r2++; }
+        const nr = ensureRow(f2.doc, f2.data, r2);
+        ['A', 'B', 'C', 'D', 'E', 'F'].forEach(k => setS(f2.doc, nr, k + r2, m2 && sty(f2.data, m2, k)));
+        setStr(f2.doc, nr, 'A' + r2, ma); setStr(f2.doc, nr, 'B' + r2, i.ten);
+        COLS.forEach(k => { const cell = ensureCell(f2.doc, nr, k + r2); clearCell(cell); const f = f2.doc.createElementNS(NSM, 'f'); f.textContent = `IFERROR(INDEX('${khoNm}'!$D${rn}:$XFD${rn},MATCH(${k}$5,DS_Ky,0)),0)`; cell.appendChild(f); });
+        f2.ma[ma] = r2;
+        c = { ma, cha, label: i.ten, norm: slug }; cus.push(c); added.push(ma + ' ' + i.ten);
+      }
+      else if (/\(thuộc \w+\)\s*$/.test(c.label)) {   // nhãn bản đầu còn ghi nhóm cũ
+        const rn = bk.kho.key['F2|' + c.ma]; setStr(sh.doc, getRow(sh.data, rn), 'C' + rn, i.ten); if (f2.ma[c.ma]) setStr(f2.doc, getRow(f2.data, f2.ma[c.ma]), 'B' + f2.ma[c.ma], i.ten); c.label = i.ten;
+      }
+      bk.custom[c.ma] = i.ma_so;
+    }));
+    return added;
+  }
+  function khoPatch(bk, pid, nm, ma, v) {
+    const p = bk.kho.periods.find(x => x.id === pid), rn = bk.kho.key[nm + '|' + ma]; if (!p || !rn) return false;
+    setNum(bk.sheet.KHO.doc, ensureRow(bk.sheet.KHO.doc, bk.sheet.KHO.data, rn), p.col + rn, v); return true;
+  }
+  // cân đối cuối cùng đọc lại TỪ FORM: tổng tài sản = tổng nguồn vốn
+  function rvBalance(bk, pid) {
+    const g = khoGet(bk, pid), I = rvIdx('CĐKT'); if (!g || !I['280']) return null;
+    const f = ms => { const it = I[ms]; if (!it) return 0; return (it.f && !it.stored) ? it.f.reduce((s, [k, c]) => s + k * f(c), 0) : (g.val('F2', ms) || 0); };
+    const a = f('280'), b = f('440'); return (a || b) ? { ky: g.meta.label, a, b, d: a - b } : null;
+  }
+
+  /* --- 6. AI rà lại lần 2 trên chính file PDF: chỉ ĐỀ XUẤT, không tự sửa --- */
+  const RV_AUTO = 'finlens_rv_ai';
+  const rvAuto = () => { try { return localStorage.getItem(RV_AUTO) !== '0'; } catch (e) { return true; } };
+  let rvBusy = 0, rvErr = '', rvRun = 0;
+  // chỉ rà file PDF đã tạo ra đúng số liệu đang mở (mở lịch sử / trích công ty khác thì không dùng nhầm)
+  const rvFiles = () => fileQueue.filter(e => e._raw && e._status === 'done' && e.arrayBuffer && lanes[e.tt] && lanes[e.tt].extractedData === e._ed);
+  async function rvRecheck() {
+    const es = rvFiles(), run = rvRun; if (!es.length || rvBusy) return;
+    rvBusy = es.length; rvErr = ''; rvPaint();
+    await Promise.all(es.map(async e => {
+      const lane = e.tt, ed = lanes[lane] && lanes[lane].extractedData;
+      try {
+        if (!ed) return;
+        const ids = [], raw = e._raw, ps = raw.periods || [], cur = ps[ps.length - 1], prev = ps.length > 1 ? ps[0] : null, L = [];
+        ['CDKT', 'KQKD', 'LCTT'].forEach(k => ((raw.reports[k] && raw.reports[k].items) || []).forEach(it => { const q = it._in || []; ids.push({ k, it }); L.push([ids.length - 1, k, it.ma_so, it.ten, q[0] ?? '', q[1] ?? ''].join(' | ')); }));
+        (Array.isArray(raw.thuyet_minh) ? raw.thuyet_minh : []).forEach((t, ti) => ((t && t.dong) || []).forEach((d, di) => { if (!d || !d.ten) return; ids.push({ t, d, src: ti + ':' + di }); L.push([ids.length - 1, 'TM ' + t.loai, '', (d.nhom ? d.nhom + ' > ' : '') + d.ten, d.gia_tri ?? '', d.gia_tri_truoc ?? ''].join(' | ')); }));
+        const dv = () => (raw._unit_scale_raw || 1) * rvUnit(ed) / (ed._unit_scale_moc || rvUnit(ed));   // đơn vị của CHÍNH file này
+        const err = rvChecks(ed, lane).slice(0, 20).map(c => `- ${c.label} kỳ ${c.ky}: in ${c.pr / dv()}, các dòng con cộng ra ${c.calc / dv()}`).join('\n');
+        const o = await aiCall({ maxOutputTokens: 32768, thinkingLevel: 'medium', timeoutMs: 300000, parts: [{ inlineData: { mimeType: 'application/pdf', data: await splitPDFToBase64(e) } }, { text:
+`Bạn là kiểm soát viên. Một người khác đã chép số từ các trang BCTC đính kèm ra danh sách dưới đây (số theo ĐÚNG ĐƠN VỊ IN TRÊN GIẤY; ô trống = không có số). Hãy đọc lại TỪNG DÒNG trên PDF và đối chiếu từng con số ở CẢ HAI cột (kỳ này | kỳ trước).
+Chỉ báo chỗ SAI hoặc SÓT thật sự nhìn thấy trên giấy: sai chữ số, nhầm dòng, nhầm cột, thiếu/thừa ngoặc âm, sót dòng có số. Bảng thuyết minh (TM ...): số đúng là cột Giá gốc / số dư. KHÔNG báo khác biệt về tên gọi, mã số. KHÔNG tự tính ra số, KHÔNG đoán.
+${err ? 'Máy cộng dồn thấy lệch ở các dòng sau, hãy soi kỹ:\n' + err + '\n' : ''}DANH SÁCH: id | báo cáo | mã | tên | kỳ này | kỳ trước
+${L.join('\n')}
+
+Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn gọn"}],"sot":[{"bao_cao":"CDKT","ma_so":"135","ten":"...","ky_nay":1,"ky_truoc":null}]}
+"cot" là "ky_nay" hoặc "ky_truoc". Số nguyên theo đơn vị in trên giấy, âm dùng dấu trừ. Không có lỗi → {"sai":[],"sot":[]}.` }] });
+        if (run !== rvRun || !lanes[lane] || lanes[lane].extractedData !== ed) return;
+        const st = rvSt(ed), num = v => typeof v === 'number' && isFinite(v);
+        const push = x => { if (!st.ai.some(a => a.id === x.id)) st.ai.push(x); };
+        (Array.isArray(o && o.sai) ? o.sai : []).forEach(s => {
+          const r = ids[s.id], truoc = s.cot === 'ky_truoc', p = truoc ? prev : cur; if (!r || !p || !num(s.so_dung)) return;
+          if (r.it) {
+            const cu = (r.it._in || [])[truoc ? 1 : 0]; if (cu === s.so_dung) return;
+            const nb = (r.it.values || {})[p.id], x = r.it._out === undefined ? null : ed.reports[r.k].items.find(i => (String(i._goc !== undefined ? i._goc : i.ma_so) === String(r.it._out)) && !i._rv);
+            if (!x || (x.values[p.id] ?? null) !== (nb ?? null)) return;                 // số đang dùng lấy từ file khác
+            const he = cu && nb ? nb / cu : dv();
+            push({ id: ['S', r.k, r.it._out, p.id, s.so_dung].join('|'), k: r.k, ma: String(r.it._out), goc: rvFaceKey(r.k, x), ten: r.it.ten, pid: p.id, cu: nb ?? null, moi: s.so_dung * he, ly: String(s.ly_do || '') });
+          } else {
+            const cu = truoc ? r.d.gia_tri_truoc : r.d.gia_tri; if (cu === s.so_dung) return;
+            const N = (ed._notes || []).find(n => n.loai === String(r.t.loai).toUpperCase() && n.file === e.name && n.pids.includes(p.id)), ix = N ? N.rows.findIndex(x => x.src === r.src) : -1; if (ix < 0) return;
+            const key = rvKeys(N)[ix];
+            push({ id: ['N', key, p.id, s.so_dung].join('|'), nkey: key, ten: r.d.ten + ' (thuyết minh)', pid: p.id, cu: num(cu) ? cu * N.scale : null, moi: s.so_dung * N.scale, ly: String(s.ly_do || '') });
+          }
+        });
+        (Array.isArray(o && o.sot) ? o.sot : []).forEach(s => {
+          const k = ['CDKT', 'KQKD', 'LCTT'].includes(s.bao_cao) ? s.bao_cao : null, ma = String(s.ma_so || '').trim(); if (!k || !ma || !cur) return;
+          [[cur, s.ky_nay], [prev, s.ky_truoc]].forEach(([p, v]) => { if (!p || !num(v) || !v || getValByPeriod(ed.reports[k].items, ma, p.id)) return;
+            push({ id: ['T', k, ma, p.id, v].join('|'), k, ma, ten: String(s.ten || ''), pid: p.id, cu: null, moi: v * dv(), sot: true, ly: 'Bị sót khi đọc lần 1' }); });
+        });
+        st.aiAt = new Date().toISOString();
+      } catch (err) { if (run === rvRun) rvErr = err.message; } finally { if (run === rvRun) { rvBusy--; rvPaint(); } }
+    }));
+    autoSaveSession();
+  }
+  function rvAiApply(ed, a, tt) {
+    const st = rvSt(ed);
+    if (a.nkey) st.nv[a.nkey + '|' + a.pid] = a.moi;
+    else if (a.sot) { const id = [a.k, a.ma, a.pid].join('|'); (st.manTen = st.manTen || {})[id] = a.ten; st.man[id] = a.moi; }
+    else { const x = ed.reports[a.k].items.find(i => rvFaceKey(a.k, i) === a.goc); if (x) x.values[a.pid] = a.moi; }
+    a.st = 'nhan';
+  }
+  // sửa theo đề xuất thì số chỗ lệch cộng dồn tăng hay giảm
+  function rvAiEffect(ed, a, tt) {
+    try { const c = JSON.parse(JSON.stringify(ed)); const n0 = rvChecks(c, tt).length; rvAiApply(c, a = { ...a }, tt); rvApply(c, tt, null); return rvChecks(c, tt).length - n0; } catch (e) { return 0; }
+  }
+
+  /* --- 7. giao diện --- */
+  const rvE = s => escapeHtml(String(s === null || s === undefined ? '' : s));
+  let rvBase = null, rvBaseKey = '', rvDone = null, rvIds = null;   // rvBase: form cũ đang đối chiếu; rvDone: việc làm tiếp khi bấm từ "Tạo file"
+  // form cũ của đúng công ty (đã gửi từ tool Chuyển form / lần điền trước)
+  async function rvLoadBase() {
+    const av = lanesAvailable(); if (!av.length) { rvBase = null; rvBaseKey = null; return; }
+    const cty = av.map(t => lanes[t].extractedData.company).find(Boolean), rec = cty && hoFind(cty), k = rec ? rec.key + rec.at : '';
+    if (k === rvBaseKey) return; rvBaseKey = k; rvBase = null;
+    if (rec) try { const b = await ttOpen(hoFile(rec)); if (rvBaseKey === k) rvBase = b.kho ? b : null; } catch (e) { console.warn('đọc form cũ', e); }
+  }
+  const rvModels = () => lanesAvailable().map(t => rvModel(t, rvBase)).filter(Boolean);
+  function rvRecalc() {
+    const keep = activeLaneTT;
+    lanesAvailable().forEach(t => { try { setActiveTT(t); const ed = lanes[t].extractedData; ed._ratios = calcAllRatios(ed); ed._redFlags = detectRedFlags(ed); ed._health = evaluateHealth(ed); } catch (e) { console.error(e); } });
+    if (keep) setActiveTT(keep);
+  }
+  function rvBanner(ms) {
+    const host = document.getElementById('step-3'); if (!host) return;
+    let el = document.getElementById('rv-banner');
+    if (!ms.length) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'rv-banner'; host.insertBefore(el, document.getElementById('mv-overview')); }
+    const n = ms.reduce((s, m) => s + m.nCho, 0), d = ms.reduce((s, m) => s + m.diffs.length, 0);
+    el.className = 'mb-4 rounded-xl px-4 py-3 text-[13px] flex items-center flex-wrap gap-3 pdf-hide';
+    el.style.cssText = n ? 'background:#FFF7E8;border:1px solid #F0C36D;color:var(--vib-ink)' : 'background:#EFF8F1;border:1px solid #A9D8B5;color:var(--vib-ink)';
+    el.innerHTML = `<div class="flex-1 min-w-[220px]"><b>${n ? `Có ${n} chỗ cần bạn duyệt trước khi ghi vào form` : 'Số liệu đã rà xong, không còn chỗ chờ duyệt'}</b>
+      <div class="text-[12.5px]" style="color:var(--vib-ink-2)">${rvBusy ? 'AI đang đọc lại PDF để kiểm từng số…' : rvErr ? 'AI chưa rà lại được: ' + rvE(rvErr) : ''}${d ? ` ${d} số khác với form cũ.` : ''}</div></div>
+      <button type="button" id="rv-open" class="px-4 py-2 rounded-lg text-sm font-semibold text-white" style="background:var(--vib-blue,#0B4F9E)">Mở bảng rà soát</button>`;
+    el.querySelector('#rv-open').onclick = () => rvOpen();
+  }
+  function rvPaint() { const ms = rvModels(); rvBanner(ms); if (document.getElementById('rv-modal')) rvRender(ms); return ms; }
+  // sau mỗi quyết định: tính lại, vẽ lại bảng kết quả
+  function rvChanged() {
+    rvApplyAll(); rvRecalc(); rvPaint();
+    try { renderResults(); renderCombinedMultiPeriod(); updateUndoRedoButtons(); } catch (e) { console.error(e); }
+    autoSaveSession();
+  }
+  const rvApplyAll = () => lanesAvailable().forEach(t => rvModel(t, rvBase));
+  function rvOpen(o) {
+    if (o && o.base) { rvBase = o.base; rvBaseKey = '~'; } rvDone = (o && o.onDone) || null; rvIds = (o && o.ids) || null;
+    if (!document.getElementById('rv-modal')) { const el = document.createElement('div'); el.id = 'rv-modal'; document.body.appendChild(el); el.addEventListener('click', rvClick); el.addEventListener('change', rvChange); }
+    rvPaint();
+  }
+  function rvClose() { const el = document.getElementById('rv-modal'); if (el) el.remove(); if (rvBaseKey === '~') { rvBaseKey = null; rvBase = null; rvLoadBase().then(rvPaint); } rvDone = null; }
+  const RV_CSS = `#rv-modal{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+#rv-modal .bx{background:#fff;border-radius:16px;width:100%;max-width:1180px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;font-size:13px;color:var(--vib-ink)}
+#rv-modal .hd,#rv-modal .ft{padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#rv-modal .hd{border-bottom:1px solid var(--vib-line)}#rv-modal .ft{border-top:1px solid var(--vib-line)}
+#rv-modal .bd{padding:4px 20px 20px;overflow:auto;flex:1}#rv-modal h3{font-size:14px;font-weight:700;margin:18px 0 6px;color:var(--vib-navy)}#rv-modal h4{font-weight:600;margin:12px 0 4px}
+#rv-modal .sc{overflow-x:auto}#rv-modal table{width:100%;border-collapse:collapse}#rv-modal th{font-size:12px;font-weight:600;text-align:left;color:var(--vib-ink-3);padding:5px 8px;border-bottom:1px solid var(--vib-line)}
+#rv-modal td{padding:6px 8px;border-bottom:1px solid #EEF1F5;vertical-align:top}#rv-modal .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rv-modal td:first-child{min-width:150px}#rv-modal tr[data-sync] td:first-child{min-width:0}#rv-modal tr.cho td{background:#FFF9EC}#rv-modal .mu{color:var(--vib-ink-3);font-size:12px}#rv-modal select{border:1px solid #C9D3E0;border-radius:8px;padding:5px 7px;max-width:290px;width:100%;background:#fff}
+#rv-modal input[type=text]{border:1px solid #C9D3E0;border-radius:8px;padding:4px 7px;width:150px;text-align:right}#rv-modal button{border-radius:8px;padding:6px 11px;border:1px solid #C9D3E0;background:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+#rv-modal button.p{background:var(--vib-blue,#0B4F9E);border-color:transparent;color:#fff}#rv-modal button:disabled{opacity:.45;cursor:default}#rv-modal .bad{color:#B42318}#rv-modal .good{color:#1B7F3B}#rv-modal summary{cursor:pointer;font-weight:600;margin:8px 0;display:list-item;list-style:disclosure-closed inside}#rv-modal details[open]>summary{list-style-type:disclosure-open}`;
+  function rvRender(ms) {
+    const el = document.getElementById('rv-modal'), sc0 = el.querySelector('.bd') ? el.querySelector('.bd').scrollTop : 0, op = [...el.querySelectorAll('details[open]')].map(d => d.dataset.d);
+    if (rvDone && rvIds) ms.forEach(m => { m.diffs = m.diffs.filter(d => !rvIds.includes(d.pid)); });   // kỳ sắp ghi mới toàn bộ thì không cần chọn từng số
+    const n = ms.reduce((s, m) => s + m.nCho, 0), hl = ms.reduce((s, m) => s + rvBulk(m).length, 0), pdf = rvFiles().length > 0;
+    const baseTxt = rvBase && rvBase.kho && rvBase.kho.periods.length ? `Đang đối chiếu với form cũ: ${rvBase.kho.periods.map(p => p.label).join(', ')}.` : 'Chưa có form cũ để đối chiếu (gửi từ tool Chuyển form, hoặc chọn file ở “Điền vào form nội bộ”).';
+    el.innerHTML = `<style>${RV_CSS}</style><div class="bx" role="dialog" aria-label="Rà soát số liệu">
+      <div class="hd"><div style="flex:1;min-width:240px"><div style="font-size:17px;font-weight:700">Rà soát số liệu trước khi ghi vào form</div>
+        <div class="mu">${rvE(baseTxt)} ${rvBusy ? '<b>AI đang đọc lại PDF…</b>' : rvErr ? '<span class="bad">AI rà lại lỗi: ' + rvE(rvErr) + '</span>' : ms.some(m => m.ed._rv.aiAt) ? 'AI đã đọc lại PDF.' : ''}</div></div>
+        <label class="mu" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-a="auto" ${rvAuto() ? 'checked' : ''}> Tự cho AI rà lại (tốn thêm 1 lượt/file)</label>
+        <button data-a="ai" ${rvBusy || !pdf ? 'disabled' : ''} title="${pdf ? '' : 'Cần PDF của phiên vừa trích xuất'}">AI rà lại</button><button data-a="x" aria-label="Đóng">✕</button></div>
+      <div class="bd">${ms.map(m => rvLane(m, ms.length > 1)).join('')}</div>
+      <div class="ft"><div style="flex:1;min-width:200px">${n ? `<b>Còn ${n} chỗ chờ duyệt.</b>` : '<b class="good">Đã duyệt hết.</b>'}</div>
+        ${hl ? `<button data-a="all">Duyệt ${hl} gợi ý</button>` : ''}<button class="p" data-a="done" ${n ? 'disabled' : ''}>${rvDone ? (rvBusy ? 'Tạo file, không đợi AI' : 'Xong, tạo file') : 'Xong'}</button></div></div>`;
+    op.forEach(d => { const x = [...el.querySelectorAll('details')].find(q => q.dataset.d === d); if (x) x.open = true; });
+    el.querySelector('.bd').scrollTop = sc0;
+  }
+  // những gợi ý được phép duyệt hàng loạt (không gồm dòng gợi ý mâu thuẫn, tổng lệch, đề xuất sửa số của AI)
+  const rvBulk = m => [...m.notes.flatMap(N => N.rows.filter(r => r.st === 'cho' && r.goi && !r.must).map(r => ({ k: 'note', key: r.key, d: { to: r.goi.to, tach: r.goi.tach, ten: r.ten } }))),
+    ...m.lost.filter(l => l.st === 'cho' && l.goi).map(l => ({ k: 'face', key: l.key, d: { to: l.goi.to } }))];
+  const rvOpt = (v, t, cur) => `<option value="${rvE(v)}" ${v === cur ? 'selected' : ''}>${rvE(t)}</option>`;
+  function rvNoteOpts(N, cur) {
+    const G = N.G;
+    return rvOpt('', '— tự chọn nhóm —', cur) + G.parts.map(c => rvOpt(c, `${c} ${rvLabelOf('CĐKT', c)}`, cur)).join('')
+      + (G.tach ? G.parts.map(c => rvOpt(c + '!', `${c} ${rvLabelOf('CĐKT', c)} + tách dòng riêng ¤`, cur)).join('') : rvOpt('NEW', 'Thêm dòng mới ¤ vào form', cur)) + rvOpt('SKIP', 'Không đưa vào form', cur);
+  }
+  function rvLane(m, multi) {
+    const { ed, tt } = m, sc = rvUnit(ed), f = v => has(v) ? formatNumber(Math.round(v / sc * 1000) / 1000) : '', L = p => ((ed.periods || []).find(x => x.id === p) || {}).label || p, H = [];
+    H.push(`<div data-lane="${tt}"><div class="mu" style="margin-top:12px">${multi ? '<b>' + (tt === 'TT99' ? 'BCTC mẫu 2026+' : 'BCTC mẫu ≤2025') + '</b> · ' : ''}Đơn vị: ${UNIT_LABELS[sc] || 'đồng'}</div>`);
+    if (m.notes.some(N => N.loai !== 'TS_SINH_HOC')) H.push('<h3>Thuyết minh: xếp từng dòng vào form</h3>');
+    m.notes.forEach(N => {
+      if (N.loai === 'TS_SINH_HOC') return;
+      if (N.loai.startsWith('PHAI_THU') && !N.rows.some(r => r.to && r.to.endsWith('x'))) return;
+      const row = r => { const cur = r.to ? r.to + (r.tach ? '!' : '') : '', g = r.goi, c = r.st === 'cho';
+        const bt = c && g ? (r.must && r.cu ? `<button data-a="note" data-v="${r.cu}">Theo form cũ: ${rvE(rvLabelOf('CĐKT', r.cu))}</button> <button data-a="note" data-v="NEW">Thêm dòng mới</button>`
+          : `<button class="p" data-a="note" data-v="${rvE(g.to + (g.tach ? '!' : ''))}">Duyệt: ${g.to === 'NEW' ? 'thêm dòng mới' : rvE(rvLabelOf('CĐKT', g.to)) + (g.tach ? ' + tách dòng ¤' : '')}</button>`) : '';
+        return `<tr class="${c ? 'cho' : ''}" data-key="${rvE(r.key)}"><td>${r.nhom ? `<span class="mu">${rvE(r.nhom)} ›</span> ` : ''}${rvE(r.ten)}${c && g ? `<div class="mu">${rvE(g.why)}</div>` : ''}${c && !g ? '<div class="mu">Tool chưa đủ căn cứ để gợi ý</div>' : ''}</td>
+          ${N.pids.map(p => `<td class="n"><input type="text" data-c="nv" data-p="${p}" value="${f(r.v[p])}" aria-label="${rvE(r.ten)} ${rvE(L(p))}"></td>`).join('')}
+          <td style="min-width:230px"><select data-c="note">${rvNoteOpts(N, cur)}</select>${bt ? `<div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">${bt}</div>` : ''}</td>
+          <td class="mu">${c ? 'Chờ duyệt' : r.st === 'chac' ? 'Khớp tên' : r.st === 'nho' ? 'Theo lần duyệt trước' : 'Đã duyệt'}</td></tr>`; };
+      const act = N.rows.filter(r => !r.bo), wait = act.filter(r => r.st === 'cho'), rest = act.filter(r => r.st !== 'cho');
+      const head = `<tr><th>Dòng trên thuyết minh</th>${N.pids.map(p => `<th class="n">${rvE(L(p))}</th>`).join('')}<th>Xếp vào</th><th></th></tr>`;
+      const ss = m.sums.filter(s => s.N === N);
+      H.push(`<h4>${rvE(N.G.ten)} <span class="mu">${rvE(N.tieu_de)}</span> <span class="mu">${rvE(N.file || '')}${N.doiDv ? ' · đã tự chỉnh đơn vị cho khớp bảng chính' : ''}</span></h4>
+        ${ss.map(s => `<div data-sum="${rvE(s.id)}" class="${s.ok ? 'good' : 'bad'}">${rvE(s.ky)}: các dòng cộng ra ${f(s.S)}${has(s.T) ? `, dòng tổng in ${f(s.T)}` : ''}${has(s.f) ? `, bảng chính ${f(s.f)}` : ''}${s.dpBad !== null ? `; dự phòng ${f(s.DP)} khác bảng chính ${f(s.dpBad)}` : ''} ${s.ok ? '✓' : `, lệch ${f(s.d)} ${s.ack ? '(bạn đã xem)' : '<button data-a="ack">Đã xem, vẫn dùng</button>'}`}</div>`).join('')}
+        ${wait.length ? `<div class="sc"><table>${head}${wait.map(row).join('')}</table></div>` : ''}
+        <details data-d="${tt + N.id}"><summary>${rest.length} dòng đã xếp${N.rows.some(r => r.bo) ? `, bỏ qua ${N.rows.filter(r => r.bo).length} dòng tổng/trống` : ''}</summary><div class="sc"><table>${head}${rest.map(row).join('')}${N.rows.filter(r => r.bo).map(r => `<tr><td class="mu">${rvE(r.ten)}</td>${N.pids.map(p => `<td class="n mu">${f(r.v[p])}</td>`).join('')}<td class="mu">Không cộng (dòng ${r.bo})</td><td></td></tr>`).join('')}</table></div></details>`);
+    });
+    const lo = m.lost.filter(l => l.st), au = m.lost.filter(l => l.auto);
+    if (lo.length) H.push(`<h3>Dòng trên báo cáo mà form không có chỗ nhận</h3><div class="sc"><table><tr><th>Dòng trên báo cáo</th>${ed.periods.map(p => `<th class="n">${rvE(p.label)}</th>`).join('')}<th>Cộng vào</th><th></th></tr>${lo.map(l => {
+      const g = GROUP[l.nm], M = window.CVT_META.order[g].filter(x => (!x.f || x.stored) && !/^T/.test(x.ms) && !/^\d{3}[a-g]$/.test(x.ms) && rvUsable(l.rep, tt, x.ms));
+      return `<tr class="${l.st === 'cho' ? 'cho' : ''}" data-face="${rvE(l.key)}"><td>${rvE((l.it._goc !== undefined ? l.it._goc : l.it.ma_so) + ' ' + l.it.ten)}<div class="mu">${l.it._dup ? 'Trùng mã với dòng khác. ' : ''}${l.goi ? rvE(l.goi.why) : ''}</div></td>${ed.periods.map(p => `<td class="n">${f((l.it.values || {})[p.id])}</td>`).join('')}
+        <td style="min-width:230px"><select data-c="face">${rvOpt('', '— chọn dòng —', l.to || '')}${rvOpt('SKIP', 'Không cộng (đã nằm trong dòng khác)', l.to || '')}${M.map(x => rvOpt(x.ms, x.ms + ' ' + rvLabelOf(g, x.ms), l.to || '')).join('')}</select>${l.st === 'cho' && l.goi ? `<div style="margin-top:5px"><button class="p" data-a="face" data-v="${l.goi.to}">Duyệt: ${rvE(rvLabelOf(g, l.goi.to))}</button></div>` : ''}</td><td class="mu">${l.st === 'cho' ? 'Chờ duyệt' : 'Đã duyệt'}</td></tr>`; }).join('')}</table></div>`);
+    if (au.length) H.push(`<details data-d="${tt}au"><summary>${au.length} dòng máy tự xử lý nhờ khớp dòng tổng</summary>${au.map(l => `<div class="mu">${rvE((l.it._goc !== undefined ? l.it._goc : l.it.ma_so) + ' ' + l.it.ten)}: ${l.auto === 'cong' ? 'trùng mã, cộng vào thì khớp dòng tổng' : l.auto === 'bo' ? 'trùng mã, không cộng vì dòng tổng đã khớp' : 'các tổng đã khớp mà không cần dòng này, không cộng'}</div>`).join('')}</details>`);
+    if (m.checks.length) H.push(`<h3>Dòng tổng chưa khớp các dòng con</h3><div class="sc"><table><tr><th>Dòng tổng</th><th>Kỳ</th><th class="n">In trên báo cáo</th><th class="n">Các dòng con cộng ra</th><th class="n">Lệch</th><th></th></tr>${m.checks.map(c => `<tr class="${c.ack ? '' : 'cho'}" data-chk="${rvE(c.id)}"><td>${rvE(c.ms + ' ' + c.label)}<div class="mu">${c.thieuCon ? 'Báo cáo chỉ in dòng tổng, form cần dòng con để cộng' : 'Có thể AI đọc sót hoặc sai một dòng con'}</div></td><td>${rvE(c.ky)}</td><td class="n">${f(c.pr)}</td><td class="n">${f(c.calc)}</td><td class="n bad">${f(c.d)}</td>
+      <td style="min-width:210px">${c.thieuCon && c.leaves.length ? `<select data-c="fill">${c.leaves.map(x => rvOpt(x, x + ' ' + rvLabelOf(GROUP[c.nm], x), c.leaves[0])).join('')}</select><div style="margin-top:5px"><button class="p" data-a="fill">Ghi vào dòng này</button> ${c.ack ? '<span class="mu">Bạn đã xem</span>' : '<button data-a="ack">Đã xem, bỏ qua</button>'}</div>` : c.ack ? '<span class="mu">Bạn đã xem</span>' : '<button data-a="ack">Đã xem, vẫn dùng</button>'}</td></tr>`).join('')}</table></div>`);
+    if (m.ai.length) H.push(`<h3>AI đọc lại PDF và đề xuất sửa</h3><div class="sc"><table><tr><th>Dòng</th><th>Kỳ</th><th class="n">Đang có</th><th class="n">AI đọc lại</th><th></th></tr>${m.ai.map(a => { const e = a.st ? 0 : rvAiEffect(ed, a, tt); return `<tr class="${a.st ? '' : 'cho'}" data-ai="${rvE(a.id)}"><td>${rvE((a.ma ? a.ma + ' ' : '') + a.ten)}<div class="mu">${rvE(a.ly)}${e < 0 ? ' · Sửa theo thì cộng dồn khớp hơn' : e > 0 ? ' · <b class="bad">Sửa theo thì cộng dồn lệch thêm</b>' : ''}</div></td><td>${rvE(L(a.pid))}</td><td class="n">${f(a.cu)}</td><td class="n">${f(a.moi)}</td><td>${a.st ? `<span class="mu">${a.st === 'nhan' ? 'Đã sửa' : 'Giữ số cũ'}</span>` : '<button class="p" data-a="aiy">Sửa theo</button> <button data-a="ain">Giữ số cũ</button>'}</td></tr>`; }).join('')}</table></div>`);
+    if (m.diffs.length) H.push(`<h3>Khác với form cũ ở kỳ trùng nhau</h3><div class="mu">Tick = thay số trong form cũ bằng số mới. Dòng chi tiết đổi cách xếp mà tổng không đổi thì tick sẵn.</div><div class="sc"><table><tr><th>Thay</th><th>Dòng</th><th>Kỳ</th><th class="n">Form cũ</th><th class="n">BCTC mới</th><th class="n">Chênh</th></tr>${m.diffs.map(d => `<tr data-sync="${rvE(d.id)}"><td><input type="checkbox" data-c="sync" ${d.on ? 'checked' : ''} aria-label="Thay ${rvE(d.label)}"></td><td>${rvE((/\+/.test(d.ma) ? '' : d.ma + ' ') + d.label)}</td><td>${rvE(d.ky)}</td><td class="n">${f(d.old)}</td><td class="n">${f(d.moi)}</td><td class="n">${f(d.moi - (d.old || 0))}</td></tr>`).join('')}</table></div>`);
+    if (m.blanks.length) H.push(`<details data-d="${tt}bl"><summary>${m.blanks.length} dòng form cũ có số mà kỳ mới đang trống</summary><div class="mu">Có thể kỳ này hết số dư, hoặc thiếu trang thuyết minh. Gõ số nếu cần bổ sung.</div><div class="sc"><table><tr><th>Dòng</th><th class="n">Form cũ (${rvE(m.blanks[0].ky)})</th><th class="n">${rvE(L(m.blanks[0].pid))}</th></tr>${m.blanks.map(b => `<tr data-man="${rvE(b.id)}" data-ten="${rvE(rvLabelOf(GROUP[b.nm], b.ms))}"><td>${rvE(b.ms + ' ' + b.label)}</td><td class="n">${f(b.cu)}</td><td class="n"><input type="text" data-c="man" aria-label="${rvE(b.label)}"></td></tr>`).join('')}</table></div></details>`);
+    return H.join('') + '</div>';
+  }
+// số kiểu Việt Nam: chấm = hàng nghìn, phẩy = thập phân; viết khác đi thì báo lỗi chứ không đoán
+  const rvParse = (s, sc) => { s = String(s).trim(); if (!s || s === '-') return null; const am = /^\(.*\)$|^[-−]/.test(s); s = s.replace(/[()\s−-]/g, '');
+    if (!/^(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/.test(s)) return undefined; const n = Number(s.replace(/\./g, '').replace(',', '.')); return Math.round((am ? -n : n) * sc); };
+  function rvCtx(t) { const w = t.closest('[data-lane]'); if (!w) return {}; const tt = w.dataset.lane, ed = lanes[tt].extractedData; return { tt, ed, st: rvSt(ed) }; }
+  // đổi cách xếp một dòng: chỉ bỏ số sửa tay ở ĐÚNG các dòng chi tiết bị đổi, không đụng dòng khác
+  function rvDecide(c, key, v) {
+    const G = RV_G[key.split('|')[0]], tt = c.tt || c.ed._tt;
+    const codes = () => { const r = rvNoteRows(c.ed, rvBase).flatMap(N => N.rows).find(x => x.key === key); if (!r || !r.to || r.to === 'SKIP' || !G || !G.cha) return [];
+      return [...(r.to === 'NEW' || ['112', '135', '215'].includes(r.to) ? [] : [rvCode('CDKT', tt, r.to)]), ...(r.to === 'NEW' || r.tach ? [G.cha + '+' + rvSlug(r.nhan)] : [])]; };
+    const old = codes(), ten = key.split('|')[2];
+    if (!v) { delete c.st.dec[key]; rvRemember(c.ed.company, key, null); }
+    else { const d = { to: v.replace('!', ''), tach: v.endsWith('!') }; c.st.dec[key] = d; if (ten) rvRemember(c.ed.company, key, d); }
+    const now = codes(); if (old.join() === now.join()) return;
+    const hit = new Set([...old, ...now]); let n = 0;
+    Object.keys(c.st.man).forEach(k => { const [rp, ma] = k.split('|'); if (rp !== 'CDKT' || !hit.has(ma)) return; delete c.st.man[k]; if (c.st.manTen) delete c.st.manTen[k]; n++;
+      (c.st.ai || []).forEach(a => { if (a.sot && a.st === 'nhan' && [a.k, a.ma, a.pid].join('|') === k) delete a.st; }); });
+    if (n) showToast(`Đã bỏ ${n} số sửa tay ở dòng vừa đổi cách xếp, tính lại từ thuyết minh.`, 'info');
+  }
+  function rvFace(c, key, v) { if (v) c.st.face[key] = { to: v }; else delete c.st.face[key]; rvRemember(c.ed.company, 'FACE|' + key, v ? { to: v } : null); }
+  function rvClick(e) {
+    const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, c = rvCtx(b), D = (s, k) => { const x = b.closest('[data-' + s + ']'); return x && x.dataset[k || s]; };
+    if (a === 'x') return rvClose();
+    if (a === 'done') { rvModels().forEach(m => { rvSt(m.ed).seen = rvSig(m, rvIds); }); const f = rvDone; rvClose(); if (f) f(); return; }
+    if (a === 'auto') { try { localStorage.setItem(RV_AUTO, b.checked ? '1' : '0'); } catch (x) { /* bỏ qua */ } return; }
+    if (a === 'ai') { rvRecheck(); return; }
+    if (a === 'all') rvModels().forEach(m => { const q = { tt: m.tt, ed: m.ed, st: rvSt(m.ed) }; rvBulk(m).forEach(x => x.k === 'note' ? rvDecide(q, x.key, x.d.to + (x.d.tach ? '!' : '')) : rvFace(q, x.key, x.d.to)); });
+    if (a === 'note') rvDecide(c, D('key'), b.dataset.v);
+    if (a === 'face') rvFace(c, D('face'), b.dataset.v);
+    if (a === 'ack') { const m = rvModel(c.tt, rvBase), id = D('sum') || D('chk'), x = m.sums.find(s => s.id === id) || m.checks.find(s => s.id === id); if (x) c.st.ack[id] = x.d; }
+    if (a === 'fill') { const id = D('chk').split('|').slice(1).join('|'), v = b.closest('tr').querySelector('select').value; c.st.fill[id] = v; rvRemember(c.ed.company, 'FILL|' + id, { to: v }); }
+    if (a === 'aiy' || a === 'ain') { const x = c.st.ai.find(z => z.id === D('ai')); if (x) { if (a === 'aiy') rvAiApply(c.ed, x, c.tt); else x.st = 'giu'; } }
+    rvChanged();
+  }
+  function rvChange(e) {
+    const t = e.target, k = t.dataset.c; if (!k) return; const c = rvCtx(t), sc = c.ed ? rvUnit(c.ed) : 1, up = s => { const x = t.closest('[data-' + s + ']'); return x && x.dataset[s]; };
+    if (k === 'note') rvDecide(c, up('key'), t.value);
+    else if (k === 'face') rvFace(c, up('face'), t.value);
+    else if (k === 'sync') c.st.sync[up('sync')] = t.checked;
+    else if (k === 'nv' || k === 'man') {
+      const v = rvParse(t.value, sc); if (v === undefined) { showToast('Số không hợp lệ. Viết kiểu 1.234.567 hoặc 1.234,5', 'error'); return; }
+      if (k === 'nv') c.st.nv[up('key') + '|' + t.dataset.p] = v; else { if (v === null) return; const id = up('man'); (c.st.manTen = c.st.manTen || {})[id] = up('ten'); c.st.man[id] = v; }
+    } else return;
+    rvChanged();
+  }
+  const rvSig = (m, ids) => m.diffs.filter(d => !(ids || []).includes(d.pid)).map(d => d.id + d.moi).join();   // các chỗ khác form cũ mà người dùng đã xem
+  // chốt chặn của "Tạo file": trả true nếu phải mở bảng rà soát trước
+  function rvGate(bk, ids) {
+    const ms = lanesAvailable().map(t => rvModel(t, bk)).filter(Boolean);
+    const need = ms.some(m => m.nCho || (rvSig(m, ids) && rvSt(m.ed).seen !== rvSig(m, ids))) || rvBusy > 0;
+    return need;
+  }
+  window.TTReview = {
+    apply: () => { rvApplyAll(); rvRecalc(); },
+    paint: rvPaint, open: rvOpen, loadBase: rvLoadBase, recheck: rvRecheck, auto: rvAuto,
+    // sau khi trích xuất xong: đối chiếu form cũ, mở bảng nếu có chỗ chờ duyệt, cho AI đọc lại PDF
+    // phiên khác (lịch sử): bỏ lượt AI đang chạy dở
+    reset() { rvRun++; rvBusy = 0; rvErr = ''; },
+    async start() { this.reset(); fileQueue.forEach(e => { e._ed = lanes[e.tt] && lanes[e.tt].extractedData; }); await rvLoadBase(); rvChanged(); const n = rvPaint().reduce((s, m) => s + m.nCho, 0); if (n) { rvOpen(); showToast(`Có ${n} chỗ cần bạn duyệt trước khi ghi vào form.`, 'info'); } if (rvAuto()) rvRecheck(); },
+  };
 
   /* ---------------- UI ---------------- */
   let _bk = null, _file = null, _oldFiles = [];
@@ -11219,7 +11981,7 @@ try {
         COLS.forEach((c, i) => { const raw = $$('tt-p' + i) ? $$('tt-p' + i).value : ''; sim.kho.cur[c] = raw ? raw.slice(2) : ''; });
       } else {
         const id = $$('tt-p4') ? $$('tt-p4').value : '';
-        if (mode === 'shift') { const c = sim.kho.cur; sim.kho.cur = { C: c.D, D: c.E, E: c.F, F: id }; }
+        if (mode === 'shift' && sim.kho.cur.F !== id) { const c = sim.kho.cur; sim.kho.cur = { C: c.D, D: c.E, E: c.F, F: id }; }
         else sim.kho.cur.F = id;
         if (!sim.kho.periods.some(p => p.id === id)) {
           const p = ps.find(x => x.id === id); if (p) sim.kho.periods = sim.kho.periods.concat([p]);
@@ -11363,11 +12125,18 @@ try {
       box.innerHTML = `<div style="${hoBoxCss}">📎 Form đã chuyển từ tool Chuyển form: <select id="tt-ho-sel" style="border:1px solid #B9D4EC;border-radius:6px;padding:2px 4px">${all.map((x, i) => `<option value="${i}">${hoEsc(x.company)} · ${x.periods.length} kỳ</option>`).join('')}</select> <button type="button" id="tt-ho-use" style="color:#0B4F9E;text-decoration:underline">Dùng làm nền</button></div>`;
       box.querySelector('#tt-ho-use').onclick = () => { const rec = all[+box.querySelector('#tt-ho-sel').value]; if (!rec) return; renderHo(rec); useFiles([hoFile(rec)]); };
     }
+    let rvSkip = false, dangCho = false;
     const hoMatch = hoFind(curCompany());
     if (hoMatch) { renderHo(hoMatch); useFiles([hoFile(hoMatch)]); } else renderHo(null);
 
 
     $$('tt-go').addEventListener('click', async () => {
+      if (dangCho) return;
+      if (!_bk) {   // form nền đang nạp: tự đợi rồi làm tiếp
+        dangCho = true; $$('tt-msg').innerHTML = '<span style="color:#475569">Đang nạp form nền…</span>';
+        for (let i = 0; i < 150 && !_bk && el.isConnected; i++) await new Promise(r => setTimeout(r, 100));
+        dangCho = false; if (!el.isConnected) return;
+      }
       if (!_bk) { $$('tt-msg').innerHTML = '<span style="color:#b91c1c">Form nền chưa nạp xong — đợi dòng “Lưu trữ đang giữ…” hiện ra rồi bấm lại.</span>'; return; }
       // [v3.2] mỗi kỳ ghi bằng đúng làn gốc của nó -> writeCol quy đổi mã TT200/TT99 sang form 2026
       const src = srcOf();
@@ -11377,6 +12146,17 @@ try {
       try {
         _bk = (await buildBase(false)).bk;
         const log = [];
+        // [v4.4] chưa duyệt hết thì chưa ghi: mở bảng rà soát, duyệt xong tự tạo file tiếp
+        const ghi = mode === 'fresh' ? [0, 1, 2, 3].map(i => $$('tt-p' + i).value).filter(v => v[0] === 'X').map(v => v.slice(2)) : [$$('tt-p4').value];
+        if (!rvSkip && rvGate(_bk, ghi)) {
+          $$('tt-msg').innerHTML = '<span style="color:#b45309">Cần rà soát trước khi ghi vào form — xem bảng vừa mở.</span>';
+          rvOpen({ base: _bk, ids: ghi, onDone: () => { rvSkip = true; $$('tt-go').click(); } });
+          return;
+        }
+        rvSkip = false;
+        const eds = lanesAvailable().map(t => ({ t, ed: lanes[t].extractedData })), sua = eds.flatMap(({ t, ed }) => rvModel(t, _bk).diffs.filter(d => d.on && !ghi.includes(d.pid)));
+        const moi = rvEnsureRows(_bk, eds.map(x => x.ed));
+        if (moi.length) log.push('thêm dòng ' + moi.map(rvE).join(', '));
         if (mode === 'fresh') {
           for (let i = 0; i < 4; i++) {
             const raw = $$('tt-p' + i).value, col = COLS[i];
@@ -11387,17 +12167,25 @@ try {
               log.push(`${col} = ${byId(id).label} (${fmtRes(r)})`); }
           }
         } else {
-          if (mode === 'shift') shiftLeft(_bk);
           const id = $$('tt-p4').value;
+          if (mode === 'shift' && !(_bk.kho && _bk.kho.cur.F === id)) shiftLeft(_bk);   // kỳ này đã ở Năm 4 thì không dịch thêm lần nữa
           const r = wc('F', id);
           log.push(`F = ${byId(id).label} (${fmtRes(r)})`);
         }
+        // [v4.4] sửa từng số của kỳ cũ theo lựa chọn ở bảng rà soát
+        const maOf = d => /\+/.test(d.ma) ? Object.keys(_bk.custom).find(k => _bk.custom[k] === d.ma) : d.ma;
+        const nSua = sua.filter(d => khoPatch(_bk, d.pid, d.nm, maOf(d), d.moi)).length;
+        if (nSua) log.push(`cập nhật ${nSua} số ở kỳ cũ`);
+        const cmpKy = ghi.filter(id => src[id] && (lanes[src[id].tt].extractedData._cmp || {})[id]).map(id => byId(id).label);
         // cảnh báo trùng kỳ giữa các cột hiển thị
         let dup = '';
+        if (cmpKy.length) dup += `<br><span style="color:#b45309">Kỳ ${cmpKy.join(', ')}: BCTC quý chỉ có KQKD/LCTT cùng kỳ năm trước, không phải cả năm, nên phần KQKD/LCTT để trống. Trích thêm BCTC năm để có đủ.</span>`;
+        [...new Set(ghi.concat(sua.map(d => d.pid)))].forEach(id => { const b = rvBalance(_bk, id); if (!b) return; const ok = Math.abs(b.d) <= Math.max(1000, Math.abs(b.a) * 1e-7);
+          dup += `<br><span style="color:${ok ? '#15803d' : '#b91c1c'}">${b.ky}: tổng tài sản ${ok ? 'bằng tổng nguồn vốn' : `LỆCH tổng nguồn vốn ${formatNumber(Math.round(b.d))} đồng — kiểm tra lại trước khi dùng`}.</span>`; });
         if (_bk.kho) {
           const seen = {}, d = [];
           COLS.forEach(c => { const id = _bk.kho.cur[c]; if (!id) return; if (seen[id]) d.push(id); seen[id] = 1; });
-          if (d.length) dup = `<br><span style="color:#b45309">⚠ Cột ${d.join(', ')} đang lặp ở 2 chỗ — kiểm tra lại việc gán kỳ.</span>`;
+          if (d.length) dup += `<br><span style="color:#b45309">⚠ Cột ${d.join(', ')} đang lặp ở 2 chỗ — kiểm tra lại việc gán kỳ.</span>`;
         }
         const nameKH = curCompany();
         if (nameKH) setStr(_bk.sheet.F1.doc, getRow(_bk.sheet.F1.data, 5), 'C5', nameKH);
@@ -11410,7 +12198,8 @@ try {
         if (hoRec && _bk.kho) {
           try { const rec = hoPut({ bytes: await blob.arrayBuffer(), name: fname + '.xlsx', company: hoRec.company || nameKH, periods: _bk.kho.periods.map(p => String(p.label)) });
             log.push(rec.persisted ? 'đã cập nhật form lưu trong tool (năm sau dùng tiếp)' : 'bộ nhớ trình duyệt đầy — chưa cập nhật được form lưu trong tool');
-            renderHo(rec); try { window.renderHandoffNoteExt(); } catch (e) {} } catch (e) { console.warn('cập nhật form lưu', e); }
+            _file = hoFile(rec); _oldFiles = [];   // tạo tiếp lần nữa thì nền đã gồm kỳ và dòng vừa thêm
+            renderHo(rec); rvLoadBase().then(rvPaint); try { window.renderHandoffNoteExt(); } catch (e) {} } catch (e) { console.warn('cập nhật form lưu', e); }
         }
         const kho = _bk.kho ? ` · Lưu trữ: ${_bk.kho.periods.length} kỳ` : '';
         $$('tt-msg').innerHTML = `<span style="color:#15803d">✓ Đã tạo file. ${log.join(' · ')}${kho}<br>
@@ -11434,6 +12223,7 @@ const TPL_B64 = "UEsDBBQAAAAIAMVSY13vqkWiKgEAAMEIAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2s
 const GROUPS = ['CĐKT','KQKD','LCTT'];
 const GNAME = {'CĐKT':'Cân đối kế toán','KQKD':'Kết quả kinh doanh','LCTT':'Lưu chuyển tiền tệ'};
 const IDX = {}; GROUPS.forEach(g=>{IDX[g]={}; META.order[g].forEach((it,i)=>{it.i=i; IDX[g][it.ms]=it;});});
+window.CVT_META = META;
 const ROOT = document.getElementById('tool-convert');
 const $ = s=>ROOT.querySelector(s);
 const FILES = [];
@@ -11911,14 +12701,16 @@ async function exportForm(list,mode){
     P.sort((a,b)=>_pk(a)-_pk(b));
     const lx=new SheetXml(await zip.file(paths['Lưu trữ']).async('string'));
     const assigned=[];
+    const xoa=[];   // dòng tự thêm của kỳ bị ghi đè
     for(const p of P){ let c=Object.keys(colLab).map(Number).find(c=>String(colLab[c])===String(p.label));
       if(c===undefined){ c=FIRST; while(c<=LAST&&colLab[c]!==undefined) c++; if(c>LAST) throw new Error('Sheet Lưu trữ đã hết cột (tối đa 16.381 kỳ).'); }
       colLab[c]=p.label; const L=colLet(c+1);
       lx.str(L+'8',periodId(p.label)); lx.any(L+'9',p.label); lx.num(L+'10',p.months);
-      Object.entries(rowOf).forEach(([k,r])=>lx.num(L+r,k in p.vals?p.vals[k]:null));
+      Object.entries(rowOf).forEach(([k,r])=>{ const [g,ms]=k.split('|'); if(!(k in p.vals)&&!(IDX[g]&&IDX[g][ms])){ const cu=cellV(lws,r-1,c); if(typeof cu==='number'&&cu) xoa.push(p.label+': '+ms+' '+String(cellV(lws,r-1,2)||'').trim()+' = '+fmtRaw(cu)); } lx.num(L+r,k in p.vals?p.vals[k]:null); });
       lx.inheritStyle(L);
       assigned.push(c);
     }
+    if(xoa.length){ if(!confirm('Kỳ bị ghi đè đang có số ở dòng tự thêm mà file form cũ không có:\n'+xoa.join('\n')+'\nCác số này sẽ bị xoá để không tính trùng. Tiếp tục?')){ log('Đã huỷ xuất.'); return; } log('Đã xoá ở kỳ ghi đè: '+xoa.join('; ')); }
     // dòng "Mã kỳ" (khối Kỳ đang hiển thị, D6:G6) = mã của 4 kỳ đang hiện ở F1
     const _l4=Object.keys(colLab).map(Number).sort((a,b)=>a-b).slice(-4);
     ['D','E','F','G'].forEach((L,i)=>{const c=_l4[i]; if(c===undefined) lx.num(L+'6',null); else lx.str(L+'6',periodId(colLab[c]));});
