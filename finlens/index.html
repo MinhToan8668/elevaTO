@@ -553,7 +553,7 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="text-[19px] font-bold tracking-tight">AI FinLens</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold" style="background:rgba(255,255,255,.18);color:#fff">v4.4</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold" style="background:rgba(255,255,255,.18);color:#fff">v4.5</span>
         </div>
         <p class="text-[11px] -mt-0.5" style="color:#aec6e0">Trích xuất &amp; phân tích Báo cáo Tài chính với AI</p>
       </div>
@@ -1187,7 +1187,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.9.155/b
 // ============================================================
 // VERSION MANAGEMENT
 // ============================================================
-const APP_VERSION = '4.4';
+const APP_VERSION = '4.5';
 const ANNOUNCEMENT_URL = 'https://gist.githubusercontent.com/iamnga/0b19d4cba3765c79b0b3cd3e4728a367/raw/finlens-announcement.json';
 const DOWNLOAD_URL = 'https://vibonline.sharepoint.com/:f:/r/sites/WB-DS/Shared%20Documents/1.%20Product%20Development/6.%20WB%20Tools/AI%20FinLens?csf=1&web=1&e=FimKrB';
 
@@ -1510,7 +1510,12 @@ B. QUY TẮC BẮT BUỘC:
    - "gia_tri": cột kỳ này / cuối kỳ / năm nay ("Số cuối năm", "Cuối kỳ", "Năm nay", "31/12/2024", "Năm 2026"...; thường là cột số bên trái).
    - "gia_tri_truoc": cột kỳ trước / đầu kỳ / năm trước ("Số đầu năm", "Đầu kỳ", "Năm trước", "01/01/2024"...; cột số bên phải).
    Chỉ có 1 cột → gia_tri_truoc = null.
-7b. BCTC QUÝ (Mẫu B 02a-DN, B 03a-DN) có 4 cột số: lấy cặp "LŨY KẾ TỪ ĐẦU NĂM ĐẾN CUỐI QUÝ NÀY" ("Năm nay" → gia_tri, "Năm trước" → gia_tri_truoc). KHÔNG lấy cột quý riêng lẻ. CDKT quý chỉ có 2 cột (cuối quý / đầu năm) → lấy bình thường.
+7b. BCTC QUÝ / GIỮA NIÊN ĐỘ — ĐỌC KỸ SỐ LIỆU LÀ RIÊNG QUÝ HAY LŨY KẾ, KHÔNG MẶC ĐỊNH LÀ LŨY KẾ:
+   - KQKD/LCTT có 4 cột số ("Quý này" và "Lũy kế từ đầu năm đến cuối quý này") → lấy cặp LŨY KẾ ("Năm nay" → gia_tri, "Năm trước" → gia_tri_truoc).
+   - Chỉ có 2 cột → lấy đúng 2 cột đó, và ghi lại đúng cơ sở của chúng: nhiều công ty CHỈ in số RIÊNG CỦA QUÝ (vd "Quý 3/2026", "từ 01/07/2026 đến 30/09/2026"), không có lũy kế.
+   - Với "KQKD" và "LCTT" trả thêm "ky": {"cot": "chép NGUYÊN VĂN tiêu đề cột kỳ này kèm dòng ghi kỳ của báo cáo (vd 'Quý III năm 2026', 'Cho kỳ 9 tháng kết thúc ngày 30/09/2026')", "tu": "ngày bắt đầu YYYY-MM-DD nếu IN RÕ, không in thì null", "den": "ngày kết thúc YYYY-MM-DD hoặc null"}. KHÔNG tự suy ra "lũy kế" nếu trên giấy không ghi.
+   CDKT quý chỉ có 2 cột (cuối quý / đầu năm) → lấy bình thường.
+7c. VỊ TRÍ TRÊN GIẤY — để người dùng đối chiếu: MỖI chỉ tiêu và MỖI dòng thuyết minh có "vt": [trang, y] với trang = số thứ tự trang trong file PDF gửi kèm (trang đầu = 1), y = vị trí giữa dòng theo chiều dọc trang (0 = mép trên, 1000 = mép dưới).
 8. Mã in trên báo cáo mà không có trong danh sách → vẫn trích, đặt đúng nhóm báo cáo, ma_chuan suy theo ý nghĩa (hoặc null).
 9. LOẠI BCTC theo tiêu đề: "BÁO CÁO TÀI CHÍNH RIÊNG" / mẫu B 0x-DN → "report_type": "RIENG"; "HỢP NHẤT" / B 0xa-DN → "HOP_NHAT"; không rõ → null.
 10. KỲ BÁO CÁO — đọc tiêu đề + nhãn cột ("cho năm tài chính kết thúc ngày 31/12/2024", "Lũy kế Quý 1/2026", "Cho kỳ 6 tháng kết thúc 30/06/2026"...):
@@ -1565,14 +1570,14 @@ D. OUTPUT (JSON duy nhất, không text/markdown nào khác):
   "dong_tien_chi_in_am": true,
   "reports": {
     "CDKT": { "found": true, "col_current": "Số cuối năm", "col_previous": "Số đầu năm",
-      "items": [ {"ma_so": "100", "ma_chuan": "100", "ten": "TÀI SẢN NGẮN HẠN", "gia_tri": 692620689451, "gia_tri_truoc": 483966347361} ] },
-    "KQKD": { "found": true, "col_current": "Năm nay", "col_previous": "Năm trước",
+      "items": [ {"ma_so": "100", "ma_chuan": "100", "ten": "TÀI SẢN NGẮN HẠN", "gia_tri": 692620689451, "gia_tri_truoc": 483966347361, "vt": [1, 215]} ] },
+    "KQKD": { "found": true, "col_current": "Năm nay", "col_previous": "Năm trước", "ky": {"cot": "Năm 2024", "tu": "2024-01-01", "den": "2024-12-31"},
       "items": [ {"ma_so": "11", "ma_chuan": "11", "ten": "Giá vốn dịch vụ cung cấp", "gia_tri": -1862374210744, "gia_tri_truoc": -1064290294166} ] },
     "LCTT": { "found": true, "col_current": "Năm nay", "col_previous": "Năm trước",
       "items": [ {"ma_so": "01", "ma_chuan": "01", "ten": "Tổng lợi nhuận kế toán trước thuế", "gia_tri": 88811297305, "gia_tri_truoc": 126929541746} ] }
   },
   "thuyet_minh": [ { "loai": "HTK", "tieu_de": "10. Hàng tồn kho", "don_vi": 1,
-      "dong": [ {"ten": "Nguyên vật liệu", "nhom": null, "gia_tri": 9317912201, "gia_tri_truoc": 8878145359, "du_phong": -19506995, "du_phong_truoc": -23206938, "la_tong": false, "trong_do": false, "goi_y": "141b", "ly_do": null} ],
+      "dong": [ {"ten": "Nguyên vật liệu", "nhom": null, "gia_tri": 9317912201, "gia_tri_truoc": 8878145359, "du_phong": -19506995, "du_phong_truoc": -23206938, "la_tong": false, "trong_do": false, "goi_y": "141b", "ly_do": null, "vt": [7, 430]} ],
       "tong": {"gia_tri": 46639236642, "gia_tri_truoc": 40190779419, "du_phong": -129361564, "du_phong_truoc": -125669721} } ]
 }
 LƯU Ý OUTPUT: "gia_tri"/"gia_tri_truoc" là số nguyên (không dấu chấm, không ngoặc; âm dùng dấu trừ) hoặc null · "ten" giữ nguyên tiếng Việt có dấu như in (đã ghép các dòng bị ngắt) · "found": false nếu không có báo cáo đó · "col_current"/"col_previous" ghi lại tên cột gốc · mã có hậu tố in trên báo cáo (411a, 421b, 420a...) giữ nguyên hậu tố trong ma_so/ma_chuan.`;
@@ -1983,6 +1988,7 @@ function histRestore(rec) {
   renderMainviewTabs();
   switchMainview(avail.length >= 1 ? 'overview' : target);
   try { restoreAnalysisPanel(); } catch (e) {}
+  fileQueue.forEach(e => { e._ed = null; });   // PDF đang mở thuộc phiên khác
   window.TTReview.reset(); window.TTReview.loadBase().then(() => window.TTReview.paint());
   closeHistoryPanel();
   showToast('Đã mở lại: ' + (rec.company || 'phiên đã lưu'), 'success');
@@ -2138,8 +2144,11 @@ function toPeriodsModel(ed) {
   let cur = curPd ? buildPeriod(curPd.iso, colCur, null) : null;
   // Nếu AI khẳng định QUÝ nhưng date suy ra NĂM (vd report_date chỉ ghi "2026") -> thử lấy quý từ nhãn cột.
   if (cur && aiType === 'QUY' && cur.type === 'NAM') {
-    const fromCol = parsePeriodDate(colCur);
-    if (fromCol && fromCol.m % 3 === 0 && fromCol.m !== 12) { cur = buildPeriod(fromCol.iso, colCur, null); }
+    const kq = reports.KQKD || {}, ky = kq.ky || {}, tho = s => /^\s*(năm\s*)?\d{4}\s*$/i.test(String(s || '')), nguon = [colCur, ky.den, kq.col_current, ky.cot].filter(s => s && !tho(s)).map(parsePeriodDate).filter(Boolean);
+    const fromCol = nguon.find(d => d.m % 3 === 0 && d.m !== 12);
+    const quy4 = [ed.report_date_iso, ed.report_date].some(s => s && !tho(s) && (parsePeriodDate(s) || {}).m === 12) || nguon.some(d => d.m === 12);
+    if (!fromCol && quy4) ed._q4 = true;   // [v4.5] BCTC quý 4: giữ mốc 31/12, rvBasis hỏi riêng quý hay cả năm
+    else if (fromCol) { cur = buildPeriod(fromCol.iso, colCur, null); }
     else if (curPd) { cur = buildPeriod(`${curPd.y}-03-31`, colCur, null); }   // không rõ quý -> mặc định Q1
   }
   if (!cur) cur = { id: 'P-CUR', label: ed.report_date || 'Kỳ này', end_date: '', fiscal_year: null,
@@ -2252,6 +2261,24 @@ function syncLegacyFields(ed) {
 }
 
 // [v4.4] Gom các bảng thuyết minh (chép nguyên dòng) của từng file, quy về VND, gắn kỳ. File mới nhất đứng trước.
+// kỳ in trên giấy của KQKD/LCTT: 'QUY' = chỉ một quý, 'LK' = từ đầu năm, null = không ghi rõ
+function kyTrenGiay(cot, tu) {
+  const s = ' ' + String(cot || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ', m = String(tu || '').match(/^\d{4}-(\d{2})/);
+  if (/ (luy ke|tu dau nam|dau nam den|(chin|sau|muoi hai|12|9|6|09|06) thang) /.test(s)) return 'LK';
+  if (/ (quy|ba thang|3 thang|03 thang) /.test(s)) return 'QUY';
+  return m ? (+m[1] === 1 ? 'LK' : [4, 7, 10].includes(+m[1]) ? 'QUY' : null) : null;
+}
+const quyRieng = r => { const k = (r && r.ky) || {}; return kyTrenGiay([k.cot, r && r.col_current].filter(Boolean).join(' '), k.tu) === 'QUY'; };
+// nhãn "(LK)" chỉ dành cho kỳ thật sự lũy kế
+const kyLK = p => !!p.is_interim && !/riêng quý|chưa rõ kỳ|\(LK/.test(p.label || '');
+function rvMkRows(t, ti, cur, prev, sc) {
+  const num = v => (typeof v === 'number' && isFinite(v)) ? v : null, neg = v => num(v) === null ? null : -Math.abs(v);
+  const pv = (a, b) => { const o = {}; o[cur] = num(a) === null ? null : a * sc; if (prev) o[prev] = num(b) === null ? null : b * sc; return o; };
+  const rows = t.dong.map((d, di) => [d, di]).filter(([d]) => d && String(d.ten || '').trim()).map(([d, di]) => ({ src: ti + ':' + di, ten: String(d.ten).replace(/\s+/g, ' ').trim(), nhom: d.nhom ? String(d.nhom).trim() : '',
+    tongCon: !!d.la_tong, trongDo: !!d.trong_do, ai: d.goi_y ? String(d.goi_y) : null, lyDo: d.ly_do ? String(d.ly_do) : '', vt: Array.isArray(d.vt) ? d.vt : null,
+    v: pv(d.gia_tri, d.gia_tri_truoc), dp: pv(neg(d.du_phong), neg(d.du_phong_truoc)) }));
+  return { pv, neg, rows };
+}
 function rvCollectNotes(byNewest) {
   const TOTAL = { TT99: { TIEN: '110', HTK: '141', VAY_NH: '321', VAY_DH: '339', PHAI_THU_KHAC_NH: '135', PHAI_THU_KHAC_DH: '215' },
                   TT200: { TIEN: '110', HTK: '141', VAY_NH: '320', VAY_DH: '338', PHAI_THU_KHAC_NH: '136', PHAI_THU_KHAC_DH: '216' } };
@@ -2269,13 +2296,10 @@ function rvCollectNotes(byNewest) {
       const face = faceOf(cur.id);
       const tot = num(T.gia_tri);
       if (face && tot) for (const k of [1000, 1e6, 1e9, 1e-3, 1e-6, 1e-9]) if (Math.abs(face / (tot * sc) / k - 1) < 1e-4) { sc *= k; doiDv = true; break; }
-      const pv = (a, b) => { const o = {}; o[cur.id] = num(a) === null ? null : a * sc; if (prev) o[prev.id] = num(b) === null ? null : b * sc; return o; };
-      const neg = v => num(v) === null ? null : -Math.abs(v);
+      const { pv, neg, rows } = rvMkRows(t, ti, cur.id, prev && prev.id, sc);
       all.push({ id: fi + ':' + ti, face, loai, tieu_de: String(t.tieu_de || '').trim(), file: n.fileName, scale: sc, doiDv, pids: prev ? [cur.id, prev.id] : [cur.id],
         tong: pv(T.gia_tri, T.gia_tri_truoc), tongDp: pv(neg(T.du_phong), neg(T.du_phong_truoc)),
-        rows: t.dong.map((d, di) => [d, di]).filter(([d]) => d && String(d.ten || '').trim()).map(([d, di]) => ({ src: ti + ':' + di, ten: String(d.ten).replace(/\s+/g, ' ').trim(), nhom: d.nhom ? String(d.nhom).trim() : '',
-          tongCon: !!d.la_tong, trongDo: !!d.trong_do, ai: d.goi_y ? String(d.goi_y) : null, lyDo: d.ly_do ? String(d.ly_do) : '',
-          v: pv(d.gia_tri, d.gia_tri_truoc), dp: pv(neg(d.du_phong), neg(d.du_phong_truoc)) })) });
+rows });
     });
   });
   // Một loại có thể in thành nhiều bảng (bên thứ ba / bên liên quan...): nối lại thành một. Bảng in lặp, hoặc bảng chi tiết hoá
@@ -2309,7 +2333,7 @@ function mergeExtractions(fileResults) {
   const src = { CDKT: {}, KQKD: {}, LCTT: {} };
   const tenByCode = { CDKT: {}, KQKD: {}, LCTT: {} };
   const orderByReport = { CDKT: [], KQKD: [], LCTT: [] };
-  const allPeriodIds = new Set();
+  const allPeriodIds = new Set(), vtOf = {};   // vtOf: vị trí dòng trên PDF
   const warnings = [];
   const restatedPeriods = new Set();
   const canonInfo = { CDKT: {}, KQKD: {}, LCTT: {} };   // canon_ma -> {status, flag, unsure, raw}
@@ -2353,6 +2377,7 @@ function mergeExtractions(fileResults) {
           tenByCode[k][code] = canonLabel(k, String(code).startsWith('DUP:') ? String(it.ma_so) : code) || it.ten || '';
 
         const vals = it.values || {};
+        if (it.vt && !vtOf[k + code]) vtOf[k + code] = { file: n.fileName, tr: it.vt[0], y: it.vt[1] };
         it._out = String(code).startsWith('DUP:') ? String(it.ma_so) : code;
         const nps = n.ed.periods || [], nCur = nps[nps.length - 1];
         Object.keys(vals).forEach(pid => {
@@ -2360,8 +2385,8 @@ function mergeExtractions(fileResults) {
           (src[k][code] = src[k][code] || {});
           (src[k][code][pid] = src[k][code][pid] || []);
           // [v4.4] BCTC quý: cột so sánh của KQKD/LCTT là LŨY KẾ CÙNG KỲ năm trước (vd 9T/2025), không phải số cả năm
-          const cmp = k !== 'CDKT' && !!nCur && nCur.type === 'QUY' && pid !== nCur.id;
-          src[k][code][pid].push({ value: vals[pid], fileReportDate: n.reportDateISO, fileName: n.fileName, cmp });
+          const cmp = k !== 'CDKT' && !!nCur && pid !== nCur.id && (nCur.type === 'QUY' || quyRieng(n.ed.reports[k]));
+          src[k][code][pid].push({ value: vals[pid], fileReportDate: n.reportDateISO, fileName: n.fileName, cmp, nam: k !== 'CDKT' && !!nCur && nCur.type === 'NAM' && pid !== nCur.id });
         });
       });
     });
@@ -2375,7 +2400,8 @@ function mergeExtractions(fileResults) {
   const selected = selectPeriods([...allPeriodIds]);
   const selectedIds = selected.map(p => p.id);
 
-  const reportsOut = {}, cmpOut = {};
+  const reportsOut = {}, cmpOut = {}, cmpNam = {};   // cmpNam: cột so sánh lấy từ chính báo cáo 31/12 (có thể chỉ là quý 4)
+
   // kỳ năm đã có số cả năm từ BCTC năm -> bỏ hẳn số lũy kế cùng kỳ (kể cả ở dòng BCTC năm không có)
   const hasFull = {};
   REPORTS.forEach(k => Object.values(src[k]).forEach(o => Object.keys(o).forEach(pid => { if (o[pid].some(s => !s.cmp && s.value !== null && s.value !== undefined)) hasFull[k + pid] = 1; })));
@@ -2390,6 +2416,7 @@ function mergeExtractions(fileResults) {
         sources.sort((a, b) => b.fileReportDate.localeCompare(a.fileReportDate));  // file mới nhất trước
         const chosen = sources[0];
         if (chosen.cmp) (cmpOut[pid] = cmpOut[pid] || {})[k] = true;
+        if (chosen.nam) (cmpNam[pid] = cmpNam[pid] || {})[k] = true;
         values[pid] = chosen.value; hasAny = true;
         const conflict = sources.some(s => {
           const a = Number(s.value), b = Number(chosen.value);
@@ -2406,6 +2433,7 @@ function mergeExtractions(fileResults) {
         const info = canonInfo[k][code] || {};
         const displayMa = String(code).startsWith('DUP:') ? info.raw : code;
         const item = { ma_so: displayMa, ten: tenByCode[k][code] || '', values };
+        if (vtOf[k + code]) item.vt = vtOf[k + code];
         if (Object.keys(conflicts).length) item.conflicts = conflicts;
         if (info.status === 'REMAP') item.canon_status = 'REMAP';
         if (info.unsure || info.status === 'UNSURE') item.canon_status = 'UNSURE';
@@ -2497,7 +2525,13 @@ function mergeExtractions(fileResults) {
     _unit_mixed: new Set(normalized.map(n => n.ed._unit_scale_raw != null ? n.ed._unit_scale_raw : 1)).size > 1,
   };
   // [v1.4.1] Mang theo marker "cột CDKT so sánh = đầu năm" của file giữa niên độ (nếu cả 2 kỳ còn trong output)
+  merged._cmpNam = cmpNam;
   merged._cmp = cmpOut;                          // {kỳ: {KQKD, LCTT}} — cột đó là lũy kế cùng kỳ, không phải số cả năm
+  // [v4.5] cơ sở kỳ của KQKD/LCTT như in trên giấy (riêng quý hay lũy kế) — rvBasis quyết định sau
+  merged._ky = {};
+  byNewest.forEach(n => { const ps = n.ed.periods || [], c = ps[ps.length - 1]; if (!c || merged._ky[c.id] || !hasStatements(n.ed)) return;
+    const g = k => { const r = n.ed.reports[k] || {}, y = r.ky || {}; return { co: ((r.items) || []).length > 0, cot: [y.cot, r.col_current].filter(Boolean).join(' · '), tu: y.tu || null, den: y.den || null }; };
+    merged._ky[c.id] = { KQKD: g('KQKD'), LCTT: g('LCTT'), q4: !!n.ed._q4 }; });
   merged._notes = rvCollectNotes(byNewest);      // [v4.4] bảng thuyết minh nguyên dòng
   const interimSrc = normalized.find(n => n.ed._interim_bs);
   if (interimSrc) {
@@ -2621,7 +2655,11 @@ function setUnitScale(newScale) {
   const factor = newScale / oldScale;
   ['CDKT', 'KQKD', 'LCTT'].forEach(k => {
     (extractedData.reports?.[k]?.items || []).forEach(it => {
+      // [v4.5] đang cộng với form cũ: chỉ phần của báo cáo này đổi đơn vị, phần từ form cũ giữ nguyên
+      const cong = it._kq ? Object.keys(it._kq).filter(p => typeof it.values[p] === 'number') : [];
+      cong.forEach(p => { const cu = (it._kqo || {})[p] || 0, q = (it.values[p] === it._kqa[p] ? it._kq[p] || 0 : it.values[p] - cu) * factor; it._kq[p] = q; it._kqa[p] = q + cu; });
       if (it.values) Object.keys(it.values).forEach(pid => {
+        if (cong.includes(pid)) it.values[pid] = it._kqa[pid]; else
         if (typeof it.values[pid] === 'number') it.values[pid] *= factor;
       });
     });
@@ -3410,6 +3448,12 @@ async function extractOneFile(entry) {
     raw.report_type = detectReportTypeHeuristic(raw, raw._tt);
   }
   ['CDKT', 'KQKD', 'LCTT'].forEach(k => ((raw.reports && raw.reports[k] && raw.reports[k].items) || []).forEach(it => { it._in = [it.gia_tri ?? null, it.gia_tri_truoc ?? null]; }));   // [v4.4] số đúng như in, để lượt AI rà lại đối chiếu
+  // [v4.5] vị trí AI báo là số trang trong file đã cắt -> đổi về số trang của PDF gốc
+  {
+    const pm = [...(entry.selectedPages || [])].sort((a, b) => a - b), fix = o => { const v = o && o.vt; o && (o.vt = Array.isArray(v) && pm[v[0] - 1] ? [pm[v[0] - 1], typeof v[1] === 'number' ? Math.min(1000, Math.max(0, v[1])) : null] : null); };
+    ['CDKT', 'KQKD', 'LCTT'].forEach(k => ((raw.reports && raw.reports[k] && raw.reports[k].items) || []).forEach(fix));
+    (Array.isArray(raw.thuyet_minh) ? raw.thuyet_minh : []).forEach(t => ((t && t.dong) || []).forEach(fix));
+  }
   applyUnitScale(raw);   // [v1.6] quy mọi giá trị về VND nguyên đồng NGAY tại điểm vào
   normalizeSigns(raw, raw._tt);   // [v3.2] quy ước dấu của từng báo cáo -> quy ước nội bộ (bằng cộng dồn)
   return raw;
@@ -4282,7 +4326,7 @@ function renderOverviewDashboard() {
   _destroyOvCharts();
   box.classList.remove('hidden');
 
-  const labels = cols.map(c => c.period.label + (c.period.is_interim ? ' (LK)' : ''));
+  const labels = cols.map(c => c.period.label + (kyLK(c.period) ? ' (LK)' : ''));
 
   // [v4.3] Luôn hiện TẤT CẢ biểu đồ — bỏ bộ chọn checkbox cho gọn.
   const vis = new Set(OV_CHART_META.map(m => m.id));
@@ -4868,7 +4912,7 @@ async function exportSummaryExcel() {
     // header
     const h = ws.getRow(HR);
     const cTitle = ws.getCell(HR, c0); cTitle.value = 'Tiêu chí';
-    cols.forEach((c, i) => { ws.getCell(HR, c0 + 1 + i).value = c.period.label + (c.period.is_interim ? ' (LK)' : ''); });
+    cols.forEach((c, i) => { ws.getCell(HR, c0 + 1 + i).value = c.period.label + (kyLK(c.period) ? ' (LK)' : ''); });
     for (let i = 0; i < leftCols; i++) {
       const cell = ws.getCell(HR, c0 + i);
       cell.font = { name: 'Myriad Pro', bold: true, size: 10, color: { argb: WHITE } };
@@ -5069,10 +5113,11 @@ function renderTable(tabKey) {
     th.className = 'period-col px-4 py-3 text-right font-semibold text-gray-600 w-40';
     let bsLabel = (tabKey === 'CDKT' && bsInfo && bsInfo.prevId === p.id) ? bsInfo.label : null;
     if (extractedData._cmp && extractedData._cmp[p.id] && extractedData._cmp[p.id][tabKey]) {
-      const lp = periods[periods.length - 1]; bsLabel = `Cùng kỳ ${lp && lp.is_interim ? lp.months + 'T/' : ''}${p.fiscal_year || p.label}`;
+      const lp = periods[periods.length - 1]; const _b = extractedData._basis || {}, rq = lp && (tabKey === 'KQKD' ? _b.mode === 'QUY' || _b.mode === 'CONG' : _b.lc === 'QUY');
+      bsLabel = `Cùng kỳ ${rq ? 'Q' + _b.q + '/' : lp && lp.is_interim ? (_b.thang || lp.months) + 'T/' : ''}${p.fiscal_year || p.label}${rq ? ' (riêng quý)' : ''}`;
     }
     th.innerHTML = escapeHtml(bsLabel || p.label)
-      + (p.is_interim && !bsLabel ? ` <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold align-middle" style="background:var(--vib-warning-bg);color:var(--vib-warning)" title="Kỳ giữa niên độ — số lũy kế ${p.months || ''} tháng, không phải cả năm">Lũy kế</span>` : '')
+      + (kyLK(p) && !bsLabel ? ` <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold align-middle" style="background:var(--vib-warning-bg);color:var(--vib-warning)" title="Kỳ giữa niên độ — số lũy kế ${p.months || ''} tháng, không phải cả năm">Lũy kế</span>` : '')
       + (p.restated ? ' <span style="color:var(--vib-warning)" title="Có điều chỉnh hồi tố giữa các file">*</span>' : '');
     if (headRow) headRow.appendChild(th);
   });
@@ -5442,7 +5487,7 @@ function renderValidation(tabKey) {
 
   list.className = '';
   list.style.cssText = 'display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1rem;';
-  perP.forEach(x => list.appendChild(buildColumn(x.period.label + (x.period.is_interim ? ' (LK)' : ''), x.results)));
+  perP.forEach(x => list.appendChild(buildColumn(x.period.label + (kyLK(x.period) ? ' (LK)' : ''), x.results)));
 
   updateAnalysisButtonState();
   updateAllTabBadges();
@@ -5702,7 +5747,7 @@ const CRS_KQKD_TEMPLATE = [
 
 function buildSheetData(template, items, sheetTitle, company, reportDate, extraInfo) {
   const periods = periodsAsc(extractedData);
-  const labels = periods.length ? periods.map(p => p.label + (p.is_interim ? ' (LK)' : '')) : ['Năm nay', 'Năm trước'];
+  const labels = periods.length ? periods.map(p => p.label + (kyLK(p) ? ' (LK)' : '')) : ['Năm nay', 'Năm trước'];
   const data = [];
   data.push([sheetTitle]);
   data.push([company || '']);
@@ -6207,7 +6252,7 @@ function xlCombinedIndicatorSheet(ws, title, company, defs, cols, laneCtxByTt) {
   const h0 = ws.getCell(HR, LABCOL); h0.value = 'Chỉ số'; h0.font = { name: XL_FONT, bold: true, size: 10, color: { argb: XL.WHITE } }; h0.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.BLUE } }; h0.alignment = { horizontal: 'left', indent: XL_INDENT, vertical: 'middle' }; h0.border = XL_BORDER; ws.getRow(HR).height = XL_ROWH;
   cols.forEach((c, i) => {
     const cell = ws.getCell(HR, LABCOL + 1 + i);
-    const im = c.period.is_interim ? ' (LK)' : '';
+    const im = kyLK(c.period) ? ' (LK)' : '';
     cell.value = `${c.period.label}${im} · ${c.tt}`;
     cell.font = { name: XL_FONT, bold: true, size: 9, color: { argb: XL.WHITE } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c.tt === 'TT99' ? XL.AMBER : XL.BLUE } };
@@ -6669,7 +6714,7 @@ function xlDetailBlock(ws, startRow, blockTitle, rep, rows, denomCode, cols, lan
     const base = LABCOL + 1 + ci * 4;
     ws.mergeCells(headTopR, base, headTopR, base + 3);
     const tc = ws.getCell(headTopR, base);
-    tc.value = `${c.period.label}${c.period.is_interim ? ' (LK)' : ''} · ${c.tt}`;
+    tc.value = `${c.period.label}${kyLK(c.period) ? ' (LK)' : ''} · ${c.tt}`;
     tc.font = { name: XL_FONT, bold: true, size: 9, color: { argb: XL.WHITE } };
     tc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c.tt === 'TT99' ? XL.AMBER : XL.BLUE } };
     tc.alignment = { horizontal: 'center', vertical: 'middle' }; tc.border = XL_BORDER;
@@ -8663,7 +8708,7 @@ function calcAllRatios(extractedData) {
         if (pp.period.is_interim && name === 'Vòng quay vốn lưu động')
           notes.push(`[v1.5] Doanh thu ĐÃ quy đổi năm (×12/${pp.period.months}) để so ngang kỳ năm; mẫu = TS ngắn hạn bình quân (theo F5/CRS)`);
         else if (pp.period.is_interim && FLOW_RATIOS.has(name))
-          notes.push(`Số lũy kế ${pp.period.months} tháng (không quy đổi năm) — chỉ so với kỳ cùng độ dài`);
+          notes.push(`Số ${/riêng quý/.test(pp.period.label) ? 'riêng quý' : 'lũy kế'} ${pp.period.months} tháng (không quy đổi năm) — chỉ so với kỳ cùng độ dài`);
         if (val === null) notes.push('Không tính được do thiếu dữ liệu hoặc mẫu số = 0');
         return {
           period_id: pp.period.id, label: pp.period.label, value: val,
@@ -9636,7 +9681,7 @@ function _fmtTable(headCells, rows) {
 function buildFmtReportsHtml(ed) {
   if (!periodsAsc(ed).length || !ACTIVE_TT) return '';
   const periods = periodsAsc(ed);
-  const labels = periods.map(p => p.label + (p.is_interim ? ' (LK)' : ''));
+  const labels = periods.map(p => p.label + (kyLK(p) ? ' (LK)' : ''));
   const maps = perPeriodRatioMaps(ed);
   const cdkt = ed.reports?.CDKT?.items || [];
   const lctt = ed.reports?.LCTT?.items || [];
@@ -10786,11 +10831,13 @@ try {
         for (const r of keyRows) { const v = readNum(r, cn + r.getAttribute('r')); if (v !== null && v !== 0) { hasData = true; break; } }
         if (!hasData) continue;
       }
-      let noId = false;
+      let noId = false, moOld = readNum(rMo, cn + R_MO), saiId = '';
+      // [v4.5] form ghi trước đây gán nhầm "30/06/2026" thành cả năm 2026 -> sửa mã kỳ + số tháng khi mở
+      const dt = dateLabel(label); if (dt && id && id !== dt.id && /^FY-/.test(id)) { saiId = id; id = dt.id; if (moOld === 12) moOld = dt.months; }
       if (!id) { id = idFromLabel(label) || ('COL-' + cn); noId = true; }
       if (periods.some(p => p.id === id)) id = id + '#' + cn;       // trùng nhãn -> không gộp nhầm 2 cột
       if (ci > maxC) orphanCols.push(label || id);
-      periods.push({ id, label: label || id, months: readNum(rMo, cn + R_MO) || monthsFromLabel(label), col: cn, noId,
+      periods.push({ id, label: label || id, months: moOld || monthsFromLabel(label), col: cn, noId, saiId,
                      src: rSrc ? readStrCell(getCell(rSrc, cn + R_SRC), sst).trim() : '' });
     }
     const rCur = curRow ? getRow(sd, curRow) : null, cur = {};
@@ -10810,6 +10857,11 @@ try {
     const K = bk.kho, doc = bk.sheet.KHO.doc, sd = bk.sheet.KHO.data;
     K.repaired = [];
     K.periods.forEach(p => {
+      if (p.saiId) {
+        setStr(doc, ensureRow(doc, sd, K.R_ID), p.col + K.R_ID, p.id); setNum(doc, ensureRow(doc, sd, K.R_MO), p.col + K.R_MO, p.months);
+        if (!K.periods.some(x => x.id === p.saiId)) COLS.forEach(c => { if (K.cur[c] === p.saiId) khoSetCur(bk, c, p.id); });
+        delete p.saiId;
+      }
       if (p.noId) {
         setStr(doc, ensureRow(doc, sd, K.R_ID), p.col + K.R_ID, p.id);
         if (!readStrCell(getCell(getRow(sd, K.R_LB), p.col + K.R_LB), bk.sst).trim()) setLabel(doc, ensureRow(doc, sd, K.R_LB), p.col + K.R_LB, p.label);
@@ -10873,14 +10925,19 @@ try {
   // suy ra mã kỳ từ nhãn trên F1 khi KHO chưa ghi (file cũ / gõ tay)
   function monthsFromLabel(lb) {
     lb = String(lb || '').trim(); if (!lb) return 12;
+    if (/riêng quý/i.test(lb)) return 3;
+    const dt = dateLabel(lb); if (dt) return dt.months;
     const lk = lb.match(/LK\s*(\d{1,2})\s*T/i);
     if (lk) return +lk[1];
     const q = lb.match(/^Q([1-4])/i);
     if (q) return +q[1] * 3;
     return 12;
   }
+  // nhãn ghi bằng ngày ("30/06/2026") -> kỳ kết thúc tháng đó, không phải cả năm
+  function dateLabel(t) { const m = String(t || '').match(/(?:^|\D)(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/); if (!m || +m[2] > 12 || +m[2] < 1) return null; const th = +m[2]; return { id: th === 12 ? 'FY-' + m[3] : 'Q' + Math.ceil(th / 3) + '-' + m[3], months: th }; }
   function idFromLabel(lb) {
     lb = String(lb || '').trim(); if (!lb) return '';
+    const dt = dateLabel(lb); if (dt) return dt.id;
     let m = lb.match(/^Q?([1-4])\s*[\/.\-]\s*(\d{4})/i) || lb.match(/^Q([1-4])[\/.\-](\d{4})/i);
     if (m) return 'Q' + m[1] + '-' + m[2];
     m = lb.match(/(\d{4})/); return m ? 'FY-' + m[1] : '';
@@ -10968,6 +11025,7 @@ try {
     const cmp = (ed._cmp || {})[period.id] || {};
     return function (nm, ma) {
       const r = rep[nm]; if (!r) return null;
+      if (r === 'LCTT' && (ed._boLC || {})[period.id]) return null;   // [v4.5] bạn chọn để trống vì khác kỳ
       if (cmp[r]) return null;                              // [v4.4] chỉ có lũy kế cùng kỳ -> KHÔNG ghi như số cả năm
       if (nm === 'F2') {
         const cm = String(ma).match(/^(\d{3})([c-z])$/);   // [v4.4] dòng tự thêm (141h…)
@@ -11096,35 +11154,43 @@ try {
   // KHÔNG bỏ chữ "co" đứng riêng (Cơ khí / Khí là 2 công ty khác nhau)
   const HO_LEGAL = [[/ (cong ty co phan|ctcp|co phan|cp|jsc|joint stock company|joint stock) /, 'cp'],
     [/ (cong ty tnhh|tnhh|co ltd|company limited|ltd|limited) /, 'tnhh'], [/ (mot thanh vien|mtv) /, ''], [/ (cong ty|cty|company|corporation|corp) /, '']];
+  const hoFold = n => ' ' + String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+  // tách phần "BCTC hợp nhất / riêng" ghi kèm sau tên; "Hợp Nhất" nằm trong tên công ty thì giữ nguyên
+  const hoTach = n => { const s = String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+    const m = /(^|[^a-z0-9])(bctc|bao cao tai chinh|bc (?=hop nhat|rieng))|\s*[-–—(\[|,:]\s*(hop nhat|rieng( le)?)(?![a-z])/.exec(s);
+    return m && hoFold(s.slice(0, m.index)).trim() ? [s.slice(0, m.index), hoFold(s.slice(m.index))] : [s, '']; };
+  const hoLoai = n => { const d = hoTach(n)[1]; return / hop nhat /.test(d) ? 'HOP_NHAT' : / rieng /.test(d) ? 'RIENG' : ''; };
   const hoKey = n => {
-    let s = ' ' + String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ', t, legal = '';
+    let s = hoFold(hoTach(n)[0]).replace(/  +/g, ' '), t, legal = '';
     for (const [re, tag] of HO_LEGAL) while ((t = s.replace(re, ' ')) !== s) { s = t; if (tag && !legal) legal = tag; }
     const core = s.replace(/\s+/g, '');
     return core ? core + '|' + legal : '';
   };
+  const hoRecKey = (company, loai) => { const k = hoKey(company); return k ? k + '|' + (hoLoai(company) || loai || '') : ''; };
   let HO = null;
-  const hoAll = () => { if (!HO) { try { HO = JSON.parse(localStorage.getItem(HO_LS) || '[]'); } catch (e) { HO = []; } if (!Array.isArray(HO)) HO = []; } return HO; };
+  const hoAll = () => { if (!HO) { try { HO = JSON.parse(localStorage.getItem(HO_LS) || '[]'); } catch (e) { HO = []; } if (!Array.isArray(HO)) HO = []; HO.forEach(x => { x.key = hoRecKey(x.company, x.loai) || x.key; }); } return HO; };
   // lưu nhiều nhất có thể (bỏ dần form cũ nhất); không lưu nổi thì GIỮ NGUYÊN bản đang có trong trình duyệt. Trả số form đã lưu.
   const hoSave = () => { let a = hoAll().slice(); while (a.length) { try { localStorage.setItem(HO_LS, JSON.stringify(a)); return a.length; } catch (e) { a.pop(); } } return 0; };
-  function hoPut({ bytes, name, company, periods }) {
+  function hoPut({ bytes, name, company, periods, loai }) {
     const u = new Uint8Array(bytes); let bin = '';
     for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
-    const rec = { key: hoKey(company) || ('#' + Date.now()), company: String(company || '').trim(), name, periods: periods || [], at: new Date().toISOString(), b64: btoa(bin) };
+    const rec = { key: hoRecKey(company, loai) || ('#' + Date.now()), loai: hoLoai(company) || loai || '', company: String(company || '').trim(), name, periods: periods || [], at: new Date().toISOString(), b64: btoa(bin) };
     HO = [rec].concat(hoAll().filter(x => x.key !== rec.key)).slice(0, 8);
     const kept = hoSave(); rec.persisted = kept > 0; rec.dropped = Math.max(0, HO.length - kept); return rec;
   }
   const hoRemove = key => { HO = hoAll().filter(x => x.key !== key); hoSave(); };
-  // đúng khoá; nếu một bên không ghi loại hình (vd "ALPHA") thì chỉ nhận khi có ĐÚNG 1 form cùng tên riêng
-  const hoFind = company => {
-    const k = hoKey(company); if (!k) return null;
-    const all = hoAll(), ex = all.find(x => x.key === k); if (ex) return ex;
-    const [core, lg] = k.split('|');
-    const c = all.filter(x => { const [c2, l2] = String(x.key).split('|'); return c2 === core && (!lg || !l2); });
-    return c.length === 1 ? c[0] : null;
+  // cùng tên riêng + loại hình; biết loại báo cáo thì không lấy form của loại kia. Một bên không ghi loại hình thì chỉ nhận khi có ĐÚNG 1 form.
+  const hoFind = (company, loai) => {
+    const k = hoKey(company); if (!k) return null; loai = hoLoai(company) || loai || '';
+    const [core, lg] = k.split('|'), ok = hoAll().filter(x => { const [c2, , t2] = String(x.key).split('|'); return c2 === core && !(loai && t2 && t2 !== loai); });
+    const pick = a => a.find(x => loai && String(x.key).split('|')[2] === loai) || a[0] || null, ex = ok.filter(x => String(x.key).split('|')[1] === lg);
+    if (ex.length) return pick(ex);
+    const c = ok.filter(x => !lg || !String(x.key).split('|')[1]); return new Set(c.map(x => x.key.split('|').slice(0, 2).join('|'))).size === 1 ? pick(c) : null;
   };
+  const curLoai = () => { for (const tt of ['TT99', 'TT200']) { const e = lanes[tt] && lanes[tt].extractedData; if (e && e.report_type) return e.report_type; } return ''; };
   const hoFile = rec => new File([Uint8Array.from(atob(rec.b64), c => c.charCodeAt(0))], rec.name || 'Form noi bo 2026.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   window.TTForm = { open: ttOpen, writeCol, clearCol, shiftLeft, build: ttBuild, save: ttSave, unlimit: khoUnlimit, tpl: () => ttTplBytes(),
-                    handoff: { put: hoPut, list: hoAll, remove: hoRemove, find: hoFind, file: hoFile, key: hoKey },
+                    handoff: { put: hoPut, list: hoAll, remove: hoRemove, find: hoFind, file: hoFile, key: n => { const k = hoKey(n); return k && hoLoai(n) ? k + '|' + hoLoai(n) : k; } },
                     inputMa, getRow, getCell, readStrCell, saveToKho, setCol, loadFromKho, khoPut, khoGet, scanKho,
                     shortName, suggestName,
                     importOldForm, openRaw };
@@ -11239,11 +11305,13 @@ try {
       || F(/^nguyen (vat )?lieu( vat lieu)?( phu)?$|^vat lieu$|^nguyen vat lieu ton kho$/, '141b') || F(/^cong cu( dung cu)?$/, '141c')
       || F(/^(chi phi )?san xuat (kinh doanh )?do dang$|^chi phi san xuat kinh doanh do dang( ngan han)?$|^san pham do dang$/, '141d')
       || F(/^thanh pham( ton kho)?$/, '141e') || F(/^hang hoa( ton kho)?$/, '141f') || F(/^hang gui( di)? ban$/, '141g')
-      || (/bat dong san/.test(t) ? { goi: 'NEW', why: 'Form không có nhóm cho bất động sản tồn kho' } : null);
+      || (/bat dong san/.test(t) && !/do dang|dang (xay|thuc hien|trien khai)/.test(t) ? { goi: 'NEW', why: 'Form không có nhóm cho bất động sản tồn kho' } : null)
+      || (/\b(du an|khu|ha tang|tien su dung dat|quyen su dung dat|den bu|giai phong mat bang|cong trinh|xay dung|do dang|chi phi)\b/.test(t) ? { goi: '141d', why: 'Chi phí dự án đang làm, thường ghi ở chi phí SXKD dở dang' } : null);
     if (loai === 'TIEN') return F(/^tien mat( tai quy)?( vnd| ngoai te)?$/, '111a') || F(/^tien gui (tai )?(cac )?ngan hang( khong ky han)?$|^tien gui khong ky han( tai ngan hang)?$/, '111b')
       || F(/^(cac )?(khoan )?tuong duong tien$/, '112') || (/dang chuyen/.test(t) ? { goi: 'NEW', why: 'Form không có dòng tiền đang chuyển' } : /co ky han/.test(t) ? { goi: '112', why: 'Tiền gửi có kỳ hạn thường là tương đương tiền' } : null);
     if (loai === 'VAY_NH' || loai === 'VAY_DH') {
       const c = loai === 'VAY_NH' ? '321' : '339';
+      if (/\b(hdtkd|hdhtkd|hthd|bcc|hop tac kinh doanh|hop tac dau tu)\b/.test(t)) return { goi: c + 'b', why: 'Vốn hợp tác kinh doanh, không phải vay tổ chức tín dụng' };
       if (RV_LC.test(t)) return { goi: c + 'a', tach: true, why: 'L/C UPAS: nghĩa vụ trả ngân hàng, nhưng báo cáo in riêng khỏi vay ngân hàng' };
       if (RV_OTHER.test(t)) return RV_BANK.test(t) && !/trai phieu/.test(t) ? { goi: c + 'b', why: 'Tên dòng vừa có ngân hàng vừa có bên khác' } : { to: c + 'b' };
       if (RV_BANK.test(t)) return { to: c + 'a' };
@@ -11272,7 +11340,7 @@ try {
     if (d) a[k][key] = { to: d.to, tach: !!d.tach, ten: d.ten || '' }; else delete a[k][key];
     try { localStorage.setItem(RV_LS, JSON.stringify(a)); } catch (e) { /* đầy bộ nhớ: chỉ mất phần nhớ */ }
   }
-  const rvSt = ed => (ed._rv = ed._rv || { dec: {}, face: {}, fill: {}, ack: {}, man: {}, nv: {}, sync: {}, ai: [] });
+  const rvSt = ed => (ed._rv = ed._rv || { dec: {}, face: {}, fill: {}, ack: {}, man: {}, nv: {}, sync: {}, ai: [] }, ed._rv.bo = ed._rv.bo || {}, ed._rv.ky = ed._rv.ky || {}, ed._rv);
   const rvUnit = ed => ed._unit_scale_raw || 1;
   const rvLabelOf = (g, ma) => { const it = rvIdx(g)[ma]; return it ? it.label.replace(/^[-¤\s]+|^\d+\.\s*/g, '').trim() : ma; };
   // mã form <-> mã của hệ báo cáo
@@ -11303,19 +11371,19 @@ try {
         // tên dòng mới trong form; trùng tên thì thêm tên nhóm, vẫn trùng thì đánh số
         let nhan = r.ten.replace(/^\s*trong đó\s*:\s*/i, ''); if (slugs[rvSlug(nhan)] && r.nhom) nhan = r.nhom + ' - ' + nhan; for (let q = 2, g = nhan; slugs[rvSlug(nhan)]; q++) nhan = g + ' ' + q; slugs[rvSlug(nhan)] = 1;
         const v = {}, dp = {}; pids.forEach(p => { const m = st.nv[key + '|' + p]; v[p] = m !== undefined ? m : (has(r.v[p]) ? r.v[p] : null); dp[p] = has(r.dp[p]) ? r.dp[p] : null; });
-        return { key, i, con, nhan, ten: r.ten, nhom: r.nhom, ai: r.ai, lyDo: r.lyDo, v, dp, sua: pids.some(p => st.nv[key + '|' + p] !== undefined),
-          bo: r.lap ? 'lặp lại' : r.tongCon ? 'tổng' : (r.trongDo && !con) ? 'trong đó' : (n.loai === 'HTK' && /^du phong/.test(rvN(r.ten))) ? 'dự phòng' : !pids.some(p => has(v[p]) && v[p] !== 0) ? 'trống' : '' };
+        return { key, i, con, nhan, vt: r.vt, ten: r.ten, nhom: r.nhom, ai: r.ai, lyDo: r.lyDo, v, dp, sua: pids.some(p => st.nv[key + '|' + p] !== undefined),
+          bo: st.bo[key] ? 'bạn bỏ' : r.lap ? 'lặp lại' : r.tongCon ? 'tổng' : (r.trongDo && !con) ? 'trong đó' : (n.loai === 'HTK' && /^du phong/.test(rvN(r.ten))) ? 'dự phòng' : !pids.some(p => has(v[p]) && v[p] !== 0) ? 'trống' : '' };
       });
-      const N = { ...n, G, pids, rows };
+      const N = { ...n, G, pids, rows, goc: n };
       rvSubtotals(N); out.push(N);
     });
     out.forEach(N => N.rows.forEach(r => {
       if (r.bo) return;
       const d = st.dec[r.key], ru = rules[r.key], dc = rvDict(N.loai, r);
-      if (d) Object.assign(r, { st: 'duyet', to: d.to, tach: d.tach });
-      else if (ru) Object.assign(r, { st: 'nho', to: ru.to, tach: ru.tach });
+      if (d) Object.assign(r, { st: 'duyet', to: d.to, tach: d.tach }, d.ten && d.to === 'NEW' ? { nhan: d.ten } : {});
+      else if (ru) Object.assign(r, { st: 'nho', to: ru.to, tach: ru.tach }, ru.ten && ru.to === 'NEW' ? { nhan: ru.ten } : {});
       else if (dc && dc.to !== undefined) Object.assign(r, { st: 'chac', to: dc.to });
-      else Object.assign(r, { st: 'cho', to: null, dc });
+      else Object.assign(r, { st: 'cho', to: null, dc, moc: r.nhan });
     }));
     out.forEach(N => rvSuggest(N, base));
     return out;
@@ -11325,6 +11393,9 @@ try {
   function rvSubtotals(N) {
     const leaf = () => N.rows.filter(r => !r.bo && !r.con), sum = (rs, p) => rs.reduce((s, r) => s + (r.v[p] || 0), 0);
     const lech = () => N.pids.some(p => has(N.tong[p]) && Math.abs(sum(leaf(), p) - N.tong[p]) > rvTol(N.scale, N.rows.length));
+    // dòng bằng đúng tổng cộng của bảng ở mọi kỳ là dòng cộng, kể cả khi các dòng khác đang đọc sai
+    const cot = N.pids.filter(p => has(N.tong[p]) && N.tong[p]);
+    if (cot.length && lech()) N.rows.forEach(r => { if (!r.bo && !r.con && leaf().length > 2 && cot.every(p => has(r.v[p]) && Math.abs(r.v[p] - N.tong[p]) <= rvTol(N.scale, 1))) r.bo = 'tổng'; });
     for (let i = 0; i < N.rows.length && lech(); i++) {
       const a = N.rows[i]; if (a.bo || a.con) continue;
       for (let j = i + 2; j <= N.rows.length; j++) {
@@ -11352,6 +11423,7 @@ try {
             const s = r.v[p] + oth.reduce((t, x, i) => t + ((m >> i) & 1 ? x.v[p] : 0), 0);
             if (Math.abs(s - rest) <= tol) { (ev[c] = ev[c] || []).push({ p, o }); break; }
           }
+          if (!ev[c] && wait.length > 9 && Math.abs(wait.reduce((t, x) => t + (x.v[p] || 0), 0) - rest) <= tol) ev[c] = [{ p, o }];   // cả nhóm dòng lạ cộng lại đúng bằng nhóm này
         });
       });
       const ks = Object.keys(ev), dc = r.dc, aiTo = G.parts.includes(r.ai) ? r.ai : null;
@@ -11367,6 +11439,57 @@ try {
     });
   }
 
+  /* --- 1b. KQKD in trên BCTC quý là RIÊNG QUÝ hay LŨY KẾ? Xét nhiều căn cứ, không mặc định --- */
+  const rvOld = (g, nm, ms) => { const I = rvIdx(GROUP[nm]), f = c => { const it = I[c]; if (it && it.f && !it.stored) { let s = null; it.f.forEach(([k, d]) => { const w = f(d); if (has(w)) s = (s || 0) + k * w; }); return s; } return g.val(nm, c); }; return f(ms); };
+  function rvBasis(ed, tt, base) {
+    const p = latestPeriod(ed), m = p && String(p.end_date || '').match(/^(\d{4})-(\d{2})/); if (!m) return null;
+    const q = Math.ceil(+m[2] / 3), y = m[1], K = ((ed.reports.KQKD && ed.reports.KQKD.items) || []).filter(i => !i._rv), inf = (ed._ky || {})[p.id]; if (q < 2 || !K.length || !inf) return null;
+    const g0 = i => i._kq && has(i._kq[p.id]) ? i._kq[p.id] : (i.values || {})[p.id], kq = ma => { const a = K.filter(i => String(i.ma_so) === rvCode('KQKD', tt, ma) && has(g0(i))); return a.length ? a.reduce((s, i) => s + g0(i), 0) : null; };
+    const C = ma => getValByPeriod(ed.reports.CDKT.items, rvCode('CDKT', tt, ma), p.id), LI = (ed.reports.LCTT && ed.reports.LCTT.items) || [], L = ma => getValByPeriod(LI, ma, p.id);
+    const tol = v => Math.max(rvTol(rvUnit(ed), 2), Math.abs(v || 0) * 1e-6), eq = (a, b) => has(a) && has(b) && Math.abs(a - b) <= tol(a), why = [], add = (k, w, t) => why.push({ k, w, t });
+    const s = hoFold(inf.KQKD.cot), lk = / (luy ke|tu dau nam|dau nam den|(chin|sau|9|6|09|06) thang) /.test(s);
+    if (lk) add('LK', 3, `Tiêu đề cột ghi “${inf.KQKD.cot}”`); else if (/ (quy|ba thang|3 thang|03 thang) /.test(s)) add('QUY', 3, `Tiêu đề cột ghi “${inf.KQKD.cot}”, không có chữ lũy kế`);
+    const tu = String(inf.KQKD.tu || '').match(/^(\d{4})-(\d{2})/); if (tu && tu[1] === y) { if (+tu[2] === 1) add('LK', 2, `Kỳ in từ đầu năm (${inf.KQKD.tu})`); else if (+tu[2] === q * 3 - 2) add('QUY', 3, `Kỳ in chỉ từ ${inf.KQKD.tu} đến ${inf.KQKD.den || p.end_date}`); }
+    const ln = kq('61') || kq('60'), b = C('420b'); if (ln && b) eq(ln, b) ? add('LK', 3, 'Lợi nhuận bằng đúng “LNST chưa phân phối kỳ này” trên bảng cân đối (số này luôn lũy kế)') : add('QUY', 1, 'Lợi nhuận khác “LNST chưa phân phối kỳ này” trên bảng cân đối');
+    const prev = periodsAsc(ed).find(x => x.id === 'FY-' + (y - 1)), mo = L('60'), dau = prev ? getValByPeriod(ed.reports.CDKT.items, '110', prev.id) : null, l1 = L('01'), k50 = kq('50');
+    if (l1 && k50 && eq(mo, dau) && lcttMethod(ed) === 'GT') eq(l1, k50) ? add('LK', 3, 'LNTT bằng số trên lưu chuyển tiền tệ, mà bảng đó tính từ đầu năm') : add('QUY', 2, 'LNTT khác số trên lưu chuyển tiền tệ (bảng đó tính từ đầu năm)');
+    const pid0 = `Q${q - 1}-${y}`, o = base && base.kho ? khoGet(base, pid0) : null, oLK = o && o.meta.months === (q - 1) * 3 ? o : null, dt0 = oLK ? rvOld(oLK, 'F3', '10') : null, dt = kq('10');
+    if (dt0 && dt && dt0 > 0) { if (dt < dt0 * 0.999) add('QUY', 3, `Doanh thu thấp hơn lũy kế ${(q - 1) * 3} tháng trong form cũ`); else add('LK', 1, `Doanh thu không thấp hơn lũy kế ${(q - 1) * 3} tháng trong form cũ`); }
+    const sum = k => why.filter(w => w.k === k).reduce((t, w) => t + w.w, 0), A = sum('LK'), B = sum('QUY'), goi = A === B ? null : A > B ? 'LK' : 'QUY';
+    if (p.type === 'NAM' && goi !== 'QUY' && !inf.q4) return null;   // BCTC năm: chỉ hỏi khi có dấu hiệu là riêng quý 4
+    // lưu chuyển tiền tệ có thể khác kỳ với KQKD
+    const lcKy = () => { if (!LI.some(i => has((i.values || {})[p.id]))) return {}; const g = kyTrenGiay(inf.LCTT.cot, inf.LCTT.tu), kh = eq(mo, dau), lech = !kh && has(mo) && has(dau);
+      return { lc: g === 'QUY' && !kh ? 'QUY' : kh || g === 'LK' ? 'LK' : lech ? 'QUY' : null, lcVi: lech ? `tiền đầu kỳ ${Math.round(mo / rvUnit(ed)).toLocaleString('vi-VN')}, tiền đầu năm ${Math.round(dau / rvUnit(ed)).toLocaleString('vi-VN')}` : inf.LCTT.cot ? `tiêu đề ghi “${inf.LCTT.cot}”` : '' }; };
+    const d = rvSt(ed).ky[p.id], chac = goi && Math.max(A, B) >= 3 && Math.min(A, B) <= 1;
+    return { pid: p.id, q, y, thang: q * 3, why, goi, st: d ? 'duyet' : chac ? 'chac' : 'cho', mode: d ? d.m : chac ? goi : null, cong: oLK ? { ky: oLK.meta.label, dt: dt0 } : null, dt, ...lcKy() };
+  }
+  // cộng lũy kế các quý trước trong form cũ với số riêng quý này; chụp lại số cũ để mở lại vẫn tính đúng
+  function rvCongChup(ed, tt, base, B) {
+    const g = khoGet(base, `Q${B.q - 1}-${B.y}`), v = {}; window.CVT_META.order.KQKD.forEach(it => { const x = rvOld(g, 'F3', it.ms); if (has(x)) v[it.ms] = x; }); return { m: 'CONG', v, ky: g.meta.label };
+  }
+  function rvBasisApply(ed, tt, base) {
+    const R = ed.reports.KQKD; if (!R || !R.items) return;
+    // trả KQKD về số in trên giấy (ô sửa tay sau khi cộng thì tính ngược lại phần của quý)
+    R.items.forEach(i => { if (!i._kq) return; Object.keys(i._kq).forEach(p => { const now = i.values[p] ?? null; i.values[p] = now === (i._kqa[p] ?? null) ? i._kq[p] : has(now) ? now - ((i._kqo || {})[p] || 0) : now; }); delete i._kq; delete i._kqa; delete i._kqo; });
+    const B = rvBasis(ed, tt, base), p = latestPeriod(ed); ed._basis = B; ed._boLC = {};
+    // cột năm trước lấy từ chính báo cáo quý 4: riêng quý thì không phải số cả năm
+    const C4 = ed._cmpNam || {}, co4 = (k, on) => Object.keys(C4).forEach(q => { if (!C4[q][k]) return; ed._cmp = ed._cmp || {}; if (on) (ed._cmp[q] = ed._cmp[q] || {})[k] = true; else if (ed._cmp[q]) { delete ed._cmp[q][k]; if (!Object.keys(ed._cmp[q]).length) delete ed._cmp[q]; } });
+    if (!B) return; co4('KQKD', B.mode === 'QUY' || B.mode === 'CONG'); co4('LCTT', B.lc === 'QUY');
+    // kỳ của LCTT khác kỳ của cột sẽ ghi -> bạn chọn, không ghi lẫn
+    if (B.mode && B.lc && B.lc !== (B.mode === 'QUY' ? 'QUY' : 'LK')) { B.lcLech = B.mode === 'QUY' ? 'LK' : 'QUY'; const c = (rvSt(ed).lc || {})[p.id]; B.lcChon = c && c.k === B.lcLech ? c.v : null; if (B.lcChon === 'BO') ed._boLC[p.id] = true; }
+    const nam = p.type === 'NAM', lb = nam ? String(p.fiscal_year) : `Q${B.q}/${B.y}`;
+    if (B.mode === 'QUY') { p.months = 3; p.label = `Q${B.q}/${B.y} (riêng quý)`; }
+    else { p.months = B.thang; p.label = nam ? lb : B.mode ? `${lb} (LK ${B.thang}T)` : `${lb} (chưa rõ kỳ)`; }
+    p.is_interim = p.months < 12;
+    const d = rvSt(ed).ky[p.id]; if (B.mode !== 'CONG' || !d || !d.v) return;
+    if (B.cong) { const n = rvCongChup(ed, tt, base, B); if ([...new Set([...Object.keys(n.v), ...Object.keys(d.v)])].some(k => (n.v[k] || 0) !== (d.v[k] || 0))) { d.v = n.v; d.ky = n.ky; d.doi = true; } }   // form cũ đổi -> cộng lại, bắt xem lại
+    B.doi = !!d.doi;
+    const seen = new Set();
+    R.items.forEach(i => { const ma = Object.keys(d.v).find(m => rvCode('KQKD', tt, m) === String(i.ma_so)); if (!ma || seen.has(ma)) return; seen.add(ma); const cu = i.values[p.id] ?? null;
+      i._kq = { [p.id]: cu }; i._kqo = { [p.id]: d.v[ma] }; i.values[p.id] = (cu || 0) + d.v[ma]; i._kqa = { [p.id]: i.values[p.id] }; });
+    Object.keys(d.v).forEach(ma => { if (seen.has(ma) || !d.v[ma] || !rvUsable('KQKD', tt, ma) || rvIdx('KQKD')[ma].f) return; R.items.push({ ma_so: rvCode('KQKD', tt, ma), ten: rvLabelOf('KQKD', ma), values: { [p.id]: d.v[ma] }, _rv: true }); });
+  }
+
   /* --- 2. áp quyết định vào số liệu (chạy lại bao nhiêu lần cũng ra một kết quả) --- */
   function rvApply(ed, tt, base) {
     if (!ed || !ed.reports || !ed.reports.CDKT || !window.CVT_META) return;
@@ -11378,6 +11501,7 @@ try {
       R[k].items = R[k].items.filter(i => !i._rv);
       R[k].items.forEach(i => { if (i._goc !== undefined) i.ma_so = i._goc; else if (i._dup) i._goc = i.ma_so; if (i._dup) i.ma_so = i._goc + '*'; });
     } });
+    rvBasisApply(ed, tt, base);
     const items = R.CDKT.items, notes = rvNoteRows(ed, base), gen = {};
     const add = (ma, ten, p, v, x) => { const g = gen[ma] = gen[ma] || { ma_so: ma, ten, values: {}, _rv: true, ...x }; g.values[p] = (g.values[p] || 0) + v; };
     notes.forEach(N => {
@@ -11568,11 +11692,19 @@ try {
         if (N.loai.startsWith('PHAI_THU') && !N.rows.some(r => r.to && r.to.endsWith('x'))) return;   // chỉ cần soi khi có tách cho vay
         const id = 'TM|' + N.loai + '|' + p, dg = has(f) && !okF ? S - f : S - (T || 0);
         let dpBad = null; if (N.loai === 'HTK' && DP) { const d = getValByPeriod(its, rvCode('CDKT', tt, '142'), p); if (has(d) && Math.abs(Math.abs(d) - Math.abs(DP)) > tol) dpBad = d; }
-        sums.push({ id, N, p, ky, S, T, f, ok: okT && okF && dpBad === null, DP, dpBad, d: dg, ack: st.ack[id] === dg });
+        // bảng in số ĐÃ TRỪ dự phòng (bằng mã 140) thì vẫn là khớp
+        const f140 = N.loai === 'HTK' ? getValByPeriod(its, '140', p) : null, thuan = !okF && okT && has(f140) && Math.abs(S - f140) <= tol;
+        const s = { id, N, p, ky, S, T, f, ok: okT && (okF || thuan) && dpBad === null, thuan, DP, dpBad, d: dg, ack: st.ack[id] === dg };
+        if (!s.ok) {
+          const L = N.rows.filter(r => !r.bo && !r.con && r.v[p]), hit = its.find(i => !i._rv && !i._cust && (i.values || {})[p] && Math.abs(Math.abs(i.values[p]) - Math.abs(dg)) <= tol && String(i.ma_so) !== N.G.cha);
+          const am = L.find(r => Math.abs(2 * r.v[p] - dg) <= tol), du = L.find(r => Math.abs(r.v[p] - dg) <= tol), thieu = N.rows.find(r => r.bo && r.bo !== 'tổng' && Math.abs((r.v[p] || 0) + dg) <= tol);
+          s.vi = am ? { k: 'am', r: am } : du ? { k: 'du', r: du } : thieu ? { k: 'thieu', r: thieu } : hit ? { k: 'ma', ma: hit.ma_so, ten: hit.ten } : null;
+        }
+        sums.push(s);
       }); });
     const w = notes.flatMap(N => N.rows.filter(r => r.st === 'cho'));
-    const ai = (st.ai || []), nCho = w.length + lost.filter(l => l.st === 'cho').length + checks.filter(c => !c.ack).length + sums.filter(s => !s.ok && !s.ack).length + ai.filter(a => !a.st).length;
-    return { tt, ed, notes, sums, checks, lost, diffs: rvDiffs(ed, tt, base), blanks: rvBlanks(ed, tt, base), ai, nCho };
+    const ai = (st.ai || []), basis = ed._basis || null, nCho = (basis && basis.st === 'cho' ? 1 : 0) + (basis && basis.lcLech && !basis.lcChon ? 1 : 0) + w.length + lost.filter(l => l.st === 'cho').length + checks.filter(c => !c.ack).length + sums.filter(s => !s.ok && !s.ack).length + ai.filter(a => !a.st).length;
+    return { tt, ed, basis, notes, sums, checks, lost, diffs: rvDiffs(ed, tt, base), blanks: rvBlanks(ed, tt, base), ai, nCho };
   }
   // thêm dòng tự tạo vào form: 1 dòng ở Lưu trữ + 1 dòng hiển thị cuối F2 (không chèn giữa để không lệch công thức F5–F10)
   const RV_HDR = 'CHI TIẾT BỔ SUNG TỪ THUYẾT MINH (¤ — đã nằm trong dòng cha, không cộng thêm)';
@@ -11639,7 +11771,8 @@ try {
         ['CDKT', 'KQKD', 'LCTT'].forEach(k => ((raw.reports[k] && raw.reports[k].items) || []).forEach(it => { const q = it._in || []; ids.push({ k, it }); L.push([ids.length - 1, k, it.ma_so, it.ten, q[0] ?? '', q[1] ?? ''].join(' | ')); }));
         (Array.isArray(raw.thuyet_minh) ? raw.thuyet_minh : []).forEach((t, ti) => ((t && t.dong) || []).forEach((d, di) => { if (!d || !d.ten) return; ids.push({ t, d, src: ti + ':' + di }); L.push([ids.length - 1, 'TM ' + t.loai, '', (d.nhom ? d.nhom + ' > ' : '') + d.ten, d.gia_tri ?? '', d.gia_tri_truoc ?? ''].join(' | ')); }));
         const dv = () => (raw._unit_scale_raw || 1) * rvUnit(ed) / (ed._unit_scale_moc || rvUnit(ed));   // đơn vị của CHÍNH file này
-        const err = rvChecks(ed, lane).slice(0, 20).map(c => `- ${c.label} kỳ ${c.ky}: in ${c.pr / dv()}, các dòng con cộng ra ${c.calc / dv()}`).join('\n');
+        const lech = () => { const m = rvModel(lane, rvBase); return m ? m.sums.filter(s => !s.ok && s.N.file === e.name) : []; };
+        const err = rvChecks(ed, lane).slice(0, 20).map(c => `- ${c.label} kỳ ${c.ky}: in ${c.pr / dv()}, các dòng con cộng ra ${c.calc / dv()}`).concat(lech().map(s => `- Thuyết minh ${s.N.G.ten} (${s.N.tieu_de}), cột ${s.ky}: các dòng đã chép cộng ra ${s.S / s.N.scale}, KHÔNG khớp số tổng. Soi từng dòng của cột này: sai chữ số, nhầm cột, sót dòng, sót dấu âm.`)).join('\n');
         const o = await aiCall({ maxOutputTokens: 32768, thinkingLevel: 'medium', timeoutMs: 300000, parts: [{ inlineData: { mimeType: 'application/pdf', data: await splitPDFToBase64(e) } }, { text:
 `Bạn là kiểm soát viên. Một người khác đã chép số từ các trang BCTC đính kèm ra danh sách dưới đây (số theo ĐÚNG ĐƠN VỊ IN TRÊN GIẤY; ô trống = không có số). Hãy đọc lại TỪNG DÒNG trên PDF và đối chiếu từng con số ở CẢ HAI cột (kỳ này | kỳ trước).
 Chỉ báo chỗ SAI hoặc SÓT thật sự nhìn thấy trên giấy: sai chữ số, nhầm dòng, nhầm cột, thiếu/thừa ngoặc âm, sót dòng có số. Bảng thuyết minh (TM ...): số đúng là cột Giá gốc / số dư. KHÔNG báo khác biệt về tên gọi, mã số. KHÔNG tự tính ra số, KHÔNG đoán.
@@ -11655,8 +11788,9 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
           const r = ids[s.id], truoc = s.cot === 'ky_truoc', p = truoc ? prev : cur; if (!r || !p || !num(s.so_dung)) return;
           if (r.it) {
             const cu = (r.it._in || [])[truoc ? 1 : 0]; if (cu === s.so_dung) return;
+            const goc = i => i._kq && p.id in i._kq && (i.values[p.id] ?? null) === (i._kqa[p.id] ?? null) ? i._kq[p.id] : i.values[p.id];
             const nb = (r.it.values || {})[p.id], x = r.it._out === undefined ? null : ed.reports[r.k].items.find(i => (String(i._goc !== undefined ? i._goc : i.ma_so) === String(r.it._out)) && !i._rv);
-            if (!x || (x.values[p.id] ?? null) !== (nb ?? null)) return;                 // số đang dùng lấy từ file khác
+            if (!x || (goc(x) ?? null) !== (nb ?? null)) return;                 // số đang dùng lấy từ file khác
             const he = cu && nb ? nb / cu : dv();
             push({ id: ['S', r.k, r.it._out, p.id, s.so_dung].join('|'), k: r.k, ma: String(r.it._out), goc: rvFaceKey(r.k, x), ten: r.it.ten, pid: p.id, cu: nb ?? null, moi: s.so_dung * he, ly: String(s.ly_do || '') });
           } else {
@@ -11668,19 +11802,47 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
         });
         (Array.isArray(o && o.sot) ? o.sot : []).forEach(s => {
           const k = ['CDKT', 'KQKD', 'LCTT'].includes(s.bao_cao) ? s.bao_cao : null, ma = String(s.ma_so || '').trim(); if (!k || !ma || !cur) return;
-          [[cur, s.ky_nay], [prev, s.ky_truoc]].forEach(([p, v]) => { if (!p || !num(v) || !v || getValByPeriod(ed.reports[k].items, ma, p.id)) return;
+          [[cur, s.ky_nay], [prev, s.ky_truoc]].forEach(([p, v]) => { if (!p || !num(v) || !v || getValByPeriod(ed.reports[k].items.filter(i => k !== 'KQKD' || !i._rv).map(i => i._kq && p.id in i._kq ? { ...i, values: { ...i.values, ...i._kq } } : i), ma, p.id)) return;
             push({ id: ['T', k, ma, p.id, v].join('|'), k, ma, ten: String(s.ten || ''), pid: p.id, cu: null, moi: v * dv(), sot: true, ly: 'Bị sót khi đọc lần 1' }); });
         });
         st.aiAt = new Date().toISOString();
+        const doc = []; lech().forEach(s => { if (!doc.includes(s.N.id)) doc.push(s.N.id); });
+        for (const id of doc) if (run === rvRun) await rvReread(e, ed, lane, id);
       } catch (err) { if (run === rvRun) rvErr = err.message; } finally { if (run === rvRun) { rvBusy--; rvPaint(); } }
     }));
-    autoSaveSession();
+    if (run === rvRun) rvChanged();
+  }
+  // đọc lại RIÊNG một bảng đang lệch. Chỉ thay khi bản đọc lại cộng khớp ở MỌI kỳ (số học chứng minh); không thì giữ và nói rõ.
+  async function rvReread(e, ed, lane, id) {
+    const n = (ed._notes || []).find(x => x.id === id), G = n && RV_G[n.loai]; if (!n || !G) return false;
+    const trang = [...new Set(n.rows.filter(r => r.vt).map(r => r.vt[0]))].sort((a, b) => a - b), sel = e.selectedPages, them = trang.length ? trang[trang.length - 1] + 1 : 0;
+    const pages = new Set(trang.length ? [...trang, ...(sel.has(them) ? [them] : [])] : sel), pm = [...pages].sort((a, b) => a - b);
+    try {
+      const o = await aiCall({ maxOutputTokens: 32768, thinkingLevel: 'high', timeoutMs: 300000, parts: [{ inlineData: { mimeType: 'application/pdf', data: await splitPDFToBase64({ arrayBuffer: e.arrayBuffer, selectedPages: pages }) } }, { text:
+`Bạn là người chép số liệu. Đọc trong PDF bảng thuyết minh "${n.tieu_de}" (${G.ten}). Lần chép trước cộng KHÔNG khớp dòng tổng, nên hãy chép lại từ đầu, thật chậm, từng dòng, CẢ HAI cột (kỳ này, kỳ trước).
+- Chép MỌI dòng có số, đúng thứ tự, tên nguyên văn (ghép dòng bị ngắt). Dòng là tổng của các dòng khác: "la_tong": true. Dòng "trong đó" đã nằm trong dòng trên: "trong_do": true.
+- Số trong ngoặc hoặc dòng "Trừ: ..." là số ÂM. Ô trống hoặc "-" là null. Không đổi cột cho nhau; dòng chỉ có số ở một cột thì cột kia là null.
+- ${n.loai.startsWith('VAY') ? (n.loai === 'VAY_NH' ? 'Chỉ lấy phần vay NGẮN HẠN.' : 'Chỉ lấy phần vay DÀI HẠN.') + ' Bảng có cột tăng/giảm trong kỳ thì chỉ lấy số dư cuối kỳ và đầu kỳ.' : n.loai === 'HTK' ? 'gia_tri là Giá gốc; cột Dự phòng ghi vào du_phong.' : 'Lấy cột giá gốc / giá trị ghi sổ.'}
+- KHÔNG sửa số cho khớp tổng, KHÔNG tự tính. Đọc sao chép vậy.
+Trả JSON: {"dong":[{"ten":"...","nhom":null,"gia_tri":1,"gia_tri_truoc":1,"du_phong":null,"du_phong_truoc":null,"la_tong":false,"trong_do":false,"goi_y":null,"ly_do":null,"vt":[1,500]}],"tong":{"gia_tri":1,"gia_tri_truoc":1}}
+"vt" = [số thứ tự trang trong PDF này, vị trí dòng theo chiều dọc 0-1000]. Số nguyên đúng đơn vị in trên giấy.` }] });
+      if (!o || !Array.isArray(o.dong) || !o.dong.length || !(ed._notes || []).includes(n)) return false;
+      o.dong.forEach(d => { if (d) d.vt = Array.isArray(d.vt) && pm[d.vt[0] - 1] ? [pm[d.vt[0] - 1], d.vt[1]] : null; });
+      const k0 = rvKeys(n), cu = { rows: n.rows, tong: n.tong }, moi = rvMkRows(o, 'L', n.pids[0], n.pids[1], n.scale), T = o.tong || {}; n.rows = moi.rows; const t2 = moi.pv(T.gia_tri, T.gia_tri_truoc);
+      n.tong = Object.fromEntries(n.pids.map(p => [p, has(t2[p]) ? t2[p] : cu.tong[p]]));
+      const m = rvModel(lane, rvBase), ss = m.sums.filter(s => s.N.id === id);
+      if (ss.length && ss.every(s => s.ok)) { n.docLai = 'khop'; const ks = new Set([...k0, ...rvKeys(n)]), st = rvSt(ed); st.ai = st.ai.filter(a => a.st || !a.nkey || !ks.has(a.nkey) || !n.pids.includes(a.pid)); return true; }
+      n.rows = cu.rows; n.tong = cu.tong; n.docLai = 'lech'; rvModel(lane, rvBase); return false;
+    } catch (err) { n.docLai = 'loi'; console.warn('đọc lại bảng', err); return false; }
   }
   function rvAiApply(ed, a, tt) {
     const st = rvSt(ed);
+    // số trên giấy của quý: khi đang cộng với form cũ thì thay phần của quý rồi cộng lại
+    const dat = x => { if (x._kq && a.pid in x._kq) { x._kq[a.pid] = a.moi; x.values[a.pid] = x._kqa[a.pid] = a.moi + ((x._kqo || {})[a.pid] || 0); } else x.values[a.pid] = a.moi; };
     if (a.nkey) st.nv[a.nkey + '|' + a.pid] = a.moi;
+    else if (a.sot && a.k === 'KQKD') { const R = ed.reports.KQKD, x = R.items.find(i => !i._rv && String(i.ma_so) === a.ma); if (x) dat(x); else { const v = {}; (ed.periods || []).forEach(p => { v[p.id] = null; }); v[a.pid] = a.moi; R.items = R.items.filter(i => !(i._rv && String(i.ma_so) === a.ma)); R.items.push({ ma_so: a.ma, ten: a.ten, values: v }); } }
     else if (a.sot) { const id = [a.k, a.ma, a.pid].join('|'); (st.manTen = st.manTen || {})[id] = a.ten; st.man[id] = a.moi; }
-    else { const x = ed.reports[a.k].items.find(i => rvFaceKey(a.k, i) === a.goc); if (x) x.values[a.pid] = a.moi; }
+    else { const x = ed.reports[a.k].items.find(i => rvFaceKey(a.k, i) === a.goc); if (x) dat(x); }
     a.st = 'nhan';
   }
   // sửa theo đề xuất thì số chỗ lệch cộng dồn tăng hay giảm
@@ -11694,7 +11856,7 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
   // form cũ của đúng công ty (đã gửi từ tool Chuyển form / lần điền trước)
   async function rvLoadBase() {
     const av = lanesAvailable(); if (!av.length) { rvBase = null; rvBaseKey = null; return; }
-    const cty = av.map(t => lanes[t].extractedData.company).find(Boolean), rec = cty && hoFind(cty), k = rec ? rec.key + rec.at : '';
+    const cty = av.map(t => lanes[t].extractedData.company).find(Boolean), rec = cty && hoFind(cty, curLoai()), k = rec ? rec.key + rec.at : '';
     if (k === rvBaseKey) return; rvBaseKey = k; rvBase = null;
     if (rec) try { const b = await ttOpen(hoFile(rec)); if (rvBaseKey === k) rvBase = b.kho ? b : null; } catch (e) { console.warn('đọc form cũ', e); }
   }
@@ -11727,83 +11889,163 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
   const rvApplyAll = () => lanesAvailable().forEach(t => rvModel(t, rvBase));
   function rvOpen(o) {
     if (o && o.base) { rvBase = o.base; rvBaseKey = '~'; } rvDone = (o && o.onDone) || null; rvIds = (o && o.ids) || null;
-    if (!document.getElementById('rv-modal')) { const el = document.createElement('div'); el.id = 'rv-modal'; document.body.appendChild(el); el.addEventListener('click', rvClick); el.addEventListener('change', rvChange); }
+    if (!document.getElementById('rv-modal')) { const el = document.createElement('div'); el.id = 'rv-modal'; document.body.appendChild(el); el.addEventListener('click', rvClick); el.addEventListener('change', rvChange);
+      el.addEventListener('input', e => { const t = e.target; if (!t.matches('[data-gt]') || !t.value.trim()) return; const g = t.closest('[data-gop]'); if (!g.dataset.sua) { g.querySelector('[data-gs]').value = 'NEW'; g.dataset.sua = 1; } });
+      el.addEventListener('focusin', e => { const t = e.target.closest('tr[data-vt]'); if (t && !t.classList.contains('xem') && /INPUT|SELECT/.test(e.target.tagName)) pvFrom(t); }); }
     rvPaint();
   }
   function rvClose() { const el = document.getElementById('rv-modal'); if (el) el.remove(); if (rvBaseKey === '~') { rvBaseKey = null; rvBase = null; rvLoadBase().then(rvPaint); } rvDone = null; }
   const RV_CSS = `#rv-modal{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px}
-#rv-modal .bx{background:#fff;border-radius:16px;width:100%;max-width:1180px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;font-size:13px;color:var(--vib-ink)}
-#rv-modal .hd,#rv-modal .ft{padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#rv-modal .hd{border-bottom:1px solid var(--vib-line)}#rv-modal .ft{border-top:1px solid var(--vib-line)}
-#rv-modal .bd{padding:4px 20px 20px;overflow:auto;flex:1}#rv-modal h3{font-size:14px;font-weight:700;margin:18px 0 6px;color:var(--vib-navy)}#rv-modal h4{font-weight:600;margin:12px 0 4px}
-#rv-modal .sc{overflow-x:auto}#rv-modal table{width:100%;border-collapse:collapse}#rv-modal th{font-size:12px;font-weight:600;text-align:left;color:var(--vib-ink-3);padding:5px 8px;border-bottom:1px solid var(--vib-line)}
-#rv-modal td{padding:6px 8px;border-bottom:1px solid #EEF1F5;vertical-align:top}#rv-modal .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-#rv-modal td:first-child{min-width:150px}#rv-modal tr[data-sync] td:first-child{min-width:0}#rv-modal tr.cho td{background:#FFF9EC}#rv-modal .mu{color:var(--vib-ink-3);font-size:12px}#rv-modal select{border:1px solid #C9D3E0;border-radius:8px;padding:5px 7px;max-width:290px;width:100%;background:#fff}
-#rv-modal input[type=text]{border:1px solid #C9D3E0;border-radius:8px;padding:4px 7px;width:150px;text-align:right}#rv-modal button{border-radius:8px;padding:6px 11px;border:1px solid #C9D3E0;background:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
-#rv-modal button.p{background:var(--vib-blue,#0B4F9E);border-color:transparent;color:#fff}#rv-modal button:disabled{opacity:.45;cursor:default}#rv-modal .bad{color:#B42318}#rv-modal .good{color:#1B7F3B}#rv-modal summary{cursor:pointer;font-weight:600;margin:8px 0;display:list-item;list-style:disclosure-closed inside}#rv-modal details[open]>summary{list-style-type:disclosure-open}`;
+#rv-modal .bx{background:#fff;border-radius:16px;width:100%;max-width:1760px;height:96vh;display:flex;flex-direction:column;overflow:hidden;font-size:14px;color:var(--vib-ink)}
+#rv-modal .hd,#rv-modal .ft{padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#rv-modal .hd{border-bottom:1px solid var(--vib-line)}#rv-modal .ft{border-top:1px solid var(--vib-line)}
+#rv-modal .mn{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr)}#rv-modal.nopdf .mn{grid-template-columns:minmax(0,1fr)}#rv-modal.nopdf .pv{display:none}
+#rv-modal .pv{border-right:1px solid var(--vib-line);display:flex;flex-direction:column;min-height:0;background:#E9EDF2}#rv-modal .pb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#fff;border-bottom:1px solid var(--vib-line)}
+#rv-modal .pc{flex:1;overflow:auto;padding:12px;text-align:center}#rv-modal .pg{position:relative;display:inline-block;background:#fff;box-shadow:0 1px 6px rgba(15,23,42,.18)}#rv-modal .pg canvas{display:block}#rv-modal .hl{position:absolute;background:rgba(255,196,0,.32);outline:2px solid #E08A00;border-radius:3px;pointer-events:none}
+#rv-modal .bd{padding:12px 20px 24px;overflow:auto;min-height:0}#rv-modal .card{border:1px solid var(--vib-line);border-radius:12px;padding:14px 16px;margin:12px 0}#rv-modal .card.cho{border-color:#F0C36D}#rv-modal h3{font-size:16px;font-weight:700;margin:0 0 4px;color:var(--vib-navy)}
+#rv-modal .gp{line-height:1.5;margin:4px 0 8px}#rv-modal .sc{overflow-x:auto}#rv-modal table{width:100%;border-collapse:collapse}#rv-modal th{font-size:12.5px;font-weight:600;text-align:left;color:var(--vib-ink-3);padding:5px 8px;border-bottom:1px solid var(--vib-line)}
+#rv-modal td{padding:7px 8px;border-bottom:1px solid #EEF1F5;vertical-align:top}#rv-modal td:first-child{min-width:130px}#rv-modal td button{white-space:normal;text-align:left}#rv-modal tr[data-sync] td:first-child{min-width:0}#rv-modal .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rv-modal tr.cho td{background:#FFF9EC}#rv-modal tr[data-vt]{cursor:pointer}#rv-modal tr.xem td{box-shadow:inset 0 2px #E08A00,inset 0 -2px #E08A00}#rv-modal .mu{color:var(--vib-ink-3);font-size:12.5px}
+#rv-modal select{border:1px solid #C9D3E0;border-radius:8px;padding:6px 7px;max-width:300px;width:100%;background:#fff}#rv-modal .pb select{width:auto;max-width:220px}#rv-modal input[type=text]{border:1px solid #C9D3E0;border-radius:8px;padding:5px 6px;width:140px;font-size:13px;text-align:right}#rv-modal input.tx{text-align:left;width:220px}
+#rv-modal button{border-radius:8px;padding:6px 11px;border:1px solid #C9D3E0;background:#fff;font-weight:600;cursor:pointer;white-space:nowrap}#rv-modal button.p{background:var(--vib-blue,#0B4F9E);border-color:transparent;color:#fff}#rv-modal button:disabled{opacity:.45;cursor:default}
+#rv-modal .rw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#rv-modal .bad{color:#B42318}#rv-modal .good{color:#1B7F3B}#rv-modal summary{cursor:pointer;font-weight:600;margin:8px 0;display:list-item;list-style:disclosure-closed inside}#rv-modal details[open]>summary{list-style-type:disclosure-open}#rv-modal ul{margin:4px 0 8px 18px;list-style:disc}
+@media(max-width:1000px){#rv-modal{padding:0}#rv-modal .bx{height:100vh;border-radius:0}#rv-modal .mn{grid-template-columns:minmax(0,1fr);grid-template-rows:38vh minmax(0,1fr)}#rv-modal.nopdf .mn{grid-template-rows:minmax(0,1fr)}#rv-modal .pv{border-right:0;border-bottom:1px solid var(--vib-line)}#rv-modal .hd,#rv-modal .ft{padding:10px 14px}#rv-modal .bd{padding:4px 14px 20px}}`;
+
+  /* PDF nằm cạnh bảng: bấm dòng nào thì mở đúng trang và tô dòng đó */
+  const PV = { file: '', page: 0, zoom: 1, y: null, so: [], gen: 0, extra: {}, txt: new Map() };
+  const pvDocs = () => { const o = {}; fileQueue.forEach(e => { if (e.pdfDoc && e._ed) o[e.name] = { doc: e.pdfDoc, sel: [...e.selectedPages].sort((a, b) => a - b) }; }); return Object.assign(o, PV.extra); };
+  async function pvText(name, d, pg) {
+    const k = name + '|' + pg; if (PV.txt.has(k)) return PV.txt.get(k);
+    const page = await d.doc.getPage(pg), vp = page.getViewport({ scale: 1 }), tc = await page.getTextContent();
+    const a = tc.items.filter(i => i.str && /\d/.test(i.str)).map(i => { const [x, y] = vp.convertToViewportPoint(i.transform[4], i.transform[5]); return { s: i.str.replace(/\D/g, ''), y: y / vp.height, h: Math.abs(i.transform[3] || i.height || 8) / vp.height }; });
+    PV.txt.set(k, a); return a;
+  }
+  // so: các số in trên dòng cần tìm (đơn vị trên giấy). Có lớp chữ thì tìm đúng số; bản scan thì theo vị trí AI ghi lại.
+  async function pvShow(file, page, y, so, keep) {
+    const el = document.getElementById('rv-modal'); if (!el) return; const D = pvDocs(), names = Object.keys(D), my = ++PV.gen;
+    const name = file ? (D[file] ? file : '') : D[PV.file] ? PV.file : names[0]; const bar = el.querySelector('.pb'), box = el.querySelector('.pc');
+    if (!name) { PV.want = file || ''; PV.file = ''; bar.innerHTML = names.length ? `<select data-c="pvf" aria-label="Chọn file">${rvOpt('', '— file đã mở —', '')}${names.map(n => rvOpt(n, n, '')).join('')}</select>` : '<b>Bản PDF</b>'; box.innerHTML = `<div class="mu" style="padding:28px 12px">${file ? `Chưa có file <b>${rvE(file)}</b> của dòng này.` : 'Phiên mở lại từ lịch sử không kèm PDF.'}<br><br><label style="display:inline-block;border:1px solid #C9D3E0;border-radius:8px;background:#fff;padding:7px 12px;font-weight:600;cursor:pointer;color:var(--vib-ink)">Chọn lại file PDF<input type="file" accept=".pdf" data-c="pdf" style="display:none"></label></div>`; return; }
+    const d = D[name], digs = (so || []).filter(v => has(v) && v).map(v => String(Math.abs(Math.round(v)))).filter(s => s.length > 3); let pg = page && page <= d.doc.numPages ? page : 0, hit = null;
+    try {
+      if (digs.length && !keep) for (const q of [...new Set([pg, ...d.sel].filter(Boolean))]) { const t = await pvText(name, d, q); if (my !== PV.gen) return; const h = t.filter(i => digs.includes(i.s)); if (h.length) { const near = has(y) && q === pg ? h.sort((a, b) => Math.abs(a.y - y / 1000) - Math.abs(b.y - y / 1000))[0] : h[0]; pg = q; hit = near; break; } }
+      if (!pg) pg = (name === PV.file && PV.page) || d.sel[0] || 1;
+      Object.assign(PV, { file: name, page: pg, y: keep ? PV.y : hit ? { y: hit.y - hit.h * 1.15, h: hit.h * 1.6 } : (has(y) && page === pg ? { y: y / 1000 - .014, h: .028 } : null) });
+      bar.innerHTML = `${names.length > 1 ? `<select data-c="pvf" aria-label="Chọn file">${names.map(n => rvOpt(n, n, name)).join('')}</select>` : `<b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px" title="${rvE(name)}">${rvE(name)}</b>`}
+        <span style="flex:1"></span><button data-a="pvp" ${pg <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button><span class="mu">Trang ${pg}/${d.doc.numPages}</span><button data-a="pvn" ${pg >= d.doc.numPages ? 'disabled' : ''} aria-label="Trang sau">›</button><button data-a="pvo" aria-label="Thu nhỏ">−</button><button data-a="pvi" aria-label="Phóng to">+</button>`;
+      const pageO = await d.doc.getPage(pg), w = Math.max(240, box.clientWidth - 26) * PV.zoom, v1 = pageO.getViewport({ scale: 1 }), dpr = Math.min(2, window.devicePixelRatio || 1), vp = pageO.getViewport({ scale: w / v1.width * dpr });
+      const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = w + 'px'; cv.style.height = vp.height / dpr + 'px';
+      await pageO.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; if (my !== PV.gen) return;
+      const g = document.createElement('div'); g.className = 'pg'; g.dataset.page = pg; g.appendChild(cv);
+      if (PV.y) { const m = document.createElement('div'); m.className = 'hl'; m.style.cssText = `left:1%;right:1%;top:${PV.y.y * 100}%;height:${PV.y.h * 100}%`; g.appendChild(m); }
+      box.replaceChildren(g); if (PV.y) box.scrollTop = Math.max(0, PV.y.y * vp.height / dpr - box.clientHeight / 2.4);
+    } catch (e) { if (my === PV.gen) { console.warn('PDF', e); box.innerHTML = '<div class="mu" style="padding:28px">Không mở được trang PDF này.</div>'; } }
+  }
+  const pvAttr = (file, vt, so) => `data-vt="${rvE(JSON.stringify([file || '', vt ? vt[0] : 0, vt ? vt[1] : null, so]))}"`;
+  function pvFrom(t) { const tr = t && t.closest && t.closest('[data-vt]'); if (!tr) return; const [f, p, y, so] = JSON.parse(tr.dataset.vt); PV.key = tr.dataset.vt; document.querySelectorAll('#rv-modal .xem').forEach(x => x.classList.remove('xem')); if (tr.tagName === 'TR') tr.classList.add('xem'); pvShow(f, p, y, so); }
+
   function rvRender(ms) {
-    const el = document.getElementById('rv-modal'), sc0 = el.querySelector('.bd') ? el.querySelector('.bd').scrollTop : 0, op = [...el.querySelectorAll('details[open]')].map(d => d.dataset.d);
+    const el = document.getElementById('rv-modal');
     if (rvDone && rvIds) ms.forEach(m => { m.diffs = m.diffs.filter(d => !rvIds.includes(d.pid)); });   // kỳ sắp ghi mới toàn bộ thì không cần chọn từng số
+    const dau = !el.querySelector('.bx');
+    if (dau) { el.innerHTML = `<style>${RV_CSS}</style><div class="bx" role="dialog" aria-label="Rà soát số liệu"><div class="hd"></div><div class="mn"><div class="pv"><div class="pb"></div><div class="pc"></div></div><div class="bd"></div></div><div class="ft"></div></div>`; if (window.innerWidth <= 700) el.classList.add('nopdf'); }
+    const bd = el.querySelector('.bd'), sc0 = bd.scrollTop, op = [...bd.querySelectorAll('details[open]')].map(d => d.dataset.d);
     const n = ms.reduce((s, m) => s + m.nCho, 0), hl = ms.reduce((s, m) => s + rvBulk(m).length, 0), pdf = rvFiles().length > 0;
-    const baseTxt = rvBase && rvBase.kho && rvBase.kho.periods.length ? `Đang đối chiếu với form cũ: ${rvBase.kho.periods.map(p => p.label).join(', ')}.` : 'Chưa có form cũ để đối chiếu (gửi từ tool Chuyển form, hoặc chọn file ở “Điền vào form nội bộ”).';
-    el.innerHTML = `<style>${RV_CSS}</style><div class="bx" role="dialog" aria-label="Rà soát số liệu">
-      <div class="hd"><div style="flex:1;min-width:240px"><div style="font-size:17px;font-weight:700">Rà soát số liệu trước khi ghi vào form</div>
+    const baseTxt = rvBase && rvBase.kho && rvBase.kho.periods.length ? `Đang so với form cũ: ${rvBase.kho.periods.map(p => p.label).join(', ')}.` : 'Chưa có form cũ để đối chiếu (gửi từ tool Chuyển form, hoặc chọn file ở “Điền vào form nội bộ”).';
+    el.querySelector('.hd').innerHTML = `<div style="flex:1;min-width:240px"><div style="font-size:18px;font-weight:700">Rà soát số liệu trước khi ghi vào form</div>
         <div class="mu">${rvE(baseTxt)} ${rvBusy ? '<b>AI đang đọc lại PDF…</b>' : rvErr ? '<span class="bad">AI rà lại lỗi: ' + rvE(rvErr) + '</span>' : ms.some(m => m.ed._rv.aiAt) ? 'AI đã đọc lại PDF.' : ''}</div></div>
-        <label class="mu" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-a="auto" ${rvAuto() ? 'checked' : ''}> Tự cho AI rà lại (tốn thêm 1 lượt/file)</label>
-        <button data-a="ai" ${rvBusy || !pdf ? 'disabled' : ''} title="${pdf ? '' : 'Cần PDF của phiên vừa trích xuất'}">AI rà lại</button><button data-a="x" aria-label="Đóng">✕</button></div>
-      <div class="bd">${ms.map(m => rvLane(m, ms.length > 1)).join('')}</div>
-      <div class="ft"><div style="flex:1;min-width:200px">${n ? `<b>Còn ${n} chỗ chờ duyệt.</b>` : '<b class="good">Đã duyệt hết.</b>'}</div>
-        ${hl ? `<button data-a="all">Duyệt ${hl} gợi ý</button>` : ''}<button class="p" data-a="done" ${n ? 'disabled' : ''}>${rvDone ? (rvBusy ? 'Tạo file, không đợi AI' : 'Xong, tạo file') : 'Xong'}</button></div></div>`;
-    op.forEach(d => { const x = [...el.querySelectorAll('details')].find(q => q.dataset.d === d); if (x) x.open = true; });
-    el.querySelector('.bd').scrollTop = sc0;
+        <button data-a="tgpdf">${el.classList.contains('nopdf') ? 'Hiện PDF' : 'Ẩn PDF'}</button>
+        <label class="mu" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-a="auto" ${rvAuto() ? 'checked' : ''}> Tự cho AI rà lại (tốn thêm lượt AI)</label>
+        <button data-a="ai" ${rvBusy || !pdf ? 'disabled' : ''} title="${pdf ? '' : 'Cần PDF của phiên vừa trích xuất'}">AI rà lại</button><button data-a="x" aria-label="Đóng">✕</button>`;
+    // đang gõ dở mà AI rà xong vẽ lại: giữ con trỏ và chữ đang gõ
+    const ae = document.activeElement, go = ae && bd.contains(ae) && ae.matches('input[type=text]') && ae.value !== ae.defaultValue ? { tr: ae.closest('[data-key],[data-man],[data-gop]'), v: ae.value, s: ae.selectionStart } : null;
+    if (go && go.tr) { const a = ['data-key', 'data-man', 'data-gop'].find(x => go.tr.hasAttribute(x)); go.q = x => [...bd.querySelectorAll(`[${a}]`)].find(t => t.getAttribute(a) === go.k && t.closest('[data-lane]').dataset.lane === go.l); go.k = go.tr.getAttribute(a); go.l = go.tr.closest('[data-lane]').dataset.lane; go.i = [...go.tr.querySelectorAll('input[type=text]')].indexOf(ae); }
+    const nhap = [...bd.querySelectorAll('[data-gop]')].map(g => { const t = g.querySelector('[data-gt]'), s = g.querySelector('[data-gs]'); return [g.closest('[data-lane]').dataset.lane + g.dataset.gop, g.dataset.sua ? s.value : null, t ? t.value : '']; });
+    bd.innerHTML = ms.map(m => rvLane(m, ms.length > 1)).join('');
+    nhap.forEach(([k, s, t]) => { if (s === null && !t) return; const g = [...bd.querySelectorAll('[data-gop]')].find(x => x.closest('[data-lane]').dataset.lane + x.dataset.gop === k); if (!g) return; const i = g.querySelector('[data-gt]'); if (s !== null) { g.querySelector('[data-gs]').value = s; g.dataset.sua = 1; } if (i) i.value = t; });
+    el.querySelector('.ft').innerHTML = `<div style="flex:1;min-width:200px">${n ? `<b>Còn ${n} chỗ chờ duyệt.</b>` : '<b class="good">Đã duyệt hết.</b>'}</div>
+        ${hl ? `<button data-a="all">Duyệt ${hl} gợi ý</button>` : ''}<button class="p" data-a="done" ${n ? 'disabled' : ''}>${rvDone ? (rvBusy ? 'Tạo file, không đợi AI' : 'Xong, tạo file') : 'Xong'}</button>`;
+    if (go && go.q) { const t = go.q(), i = t && t.querySelectorAll('input[type=text]')[go.i]; if (i) { i.value = go.v; i.focus({ preventScroll: true }); try { i.setSelectionRange(go.s, go.s); } catch (e) {} } }
+    op.forEach(d => { const x = [...bd.querySelectorAll('details')].find(q => q.dataset.d === d); if (x) x.open = true; }); bd.scrollTop = sc0;
+    if (dau) { const f = bd.querySelector('.card.cho tr.cho[data-vt], .card.cho[data-vt], [data-vt]'); if (f) pvFrom(f); else pvShow(); }
+    else if (PV.key) { const t = [...bd.querySelectorAll('tr[data-vt]')].find(x => x.dataset.vt === PV.key); if (t) t.classList.add('xem'); }
   }
   // những gợi ý được phép duyệt hàng loạt (không gồm dòng gợi ý mâu thuẫn, tổng lệch, đề xuất sửa số của AI)
-  const rvBulk = m => [...m.notes.flatMap(N => N.rows.filter(r => r.st === 'cho' && r.goi && !r.must).map(r => ({ k: 'note', key: r.key, d: { to: r.goi.to, tach: r.goi.tach, ten: r.ten } }))),
+  const rvBulk = m => [...m.notes.flatMap(N => N.rows.filter(r => r.st === 'cho' && r.goi && !r.must).map(r => ({ k: 'note', key: r.key, d: { to: r.goi.to, tach: r.goi.tach } }))),
     ...m.lost.filter(l => l.st === 'cho' && l.goi).map(l => ({ k: 'face', key: l.key, d: { to: l.goi.to } }))];
   const rvOpt = (v, t, cur) => `<option value="${rvE(v)}" ${v === cur ? 'selected' : ''}>${rvE(t)}</option>`;
   function rvNoteOpts(N, cur) {
-    const G = N.G;
-    return rvOpt('', '— tự chọn nhóm —', cur) + G.parts.map(c => rvOpt(c, `${c} ${rvLabelOf('CĐKT', c)}`, cur)).join('')
-      + (G.tach ? G.parts.map(c => rvOpt(c + '!', `${c} ${rvLabelOf('CĐKT', c)} + tách dòng riêng ¤`, cur)).join('') : rvOpt('NEW', 'Thêm dòng mới ¤ vào form', cur)) + rvOpt('SKIP', 'Không đưa vào form', cur);
+    const G = N.G, da = new Set(N.rows.filter(r => r.to === 'NEW').map(r => r.nhan)); if (rvBase && rvBase.kho) rvCustomRows(rvBase).filter(c => c.cha === G.cha).forEach(c => da.add(c.label.replace(/^¤\s*(trong đó:\s*)?/i, '')));
+    return rvOpt('', '— chọn nơi ghi —', cur) + G.parts.map(c => rvOpt(c, `${c} ${rvLabelOf('CĐKT', c)}`, cur)).join('')
+      + (G.tach ? G.parts.map(c => rvOpt(c + '!', `${c} ${rvLabelOf('CĐKT', c)}, có tách dòng riêng`, cur)).join('') : [...da].map(t => rvOpt('NEW~' + t, `Dòng thêm: ${t}`, cur)).join('') + rvOpt('NEW', 'Thêm dòng mới theo đúng tên này', cur)) + rvOpt('SKIP', 'Không đưa vào form', cur);
+  }
+  // số tiền dễ đọc trong câu; số đầy đủ để ở tooltip
+  const rvTy = v => { const a = Math.abs(v), s = a >= 1e9 ? (a / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: a >= 1e11 ? 1 : 2 }) + ' tỷ' : a >= 1e6 ? (a / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' triệu' : Math.round(a).toLocaleString('vi-VN') + ' đồng'; return `<b title="${Math.round(v).toLocaleString('vi-VN')} đồng">${v < 0 ? '−' : ''}${s}</b>`; };
+  function rvSumTxt(s) {
+    const N = s.N, ten = N.loai === 'TIEN' ? 'Bảng cân đối ghi' : 'Bảng cân đối ghi';
+    if (s.ok) return `<div data-sum="${rvE(s.id)}" class="good">${rvE(s.ky)}: khớp ${rvTy(s.S)}${s.thuan ? ' (thuyết minh in số đã trừ dự phòng)' : ''} ✓</div>`;
+    const so = has(s.f) && Math.abs(s.S - s.f) > 1 ? s.f : s.T, d = s.S - (so || 0), v = s.vi, btn = (a, t, k) => `<button data-a="${a}" data-k="${rvE(k.key)}" data-p="${s.p}">${t}</button>`;
+    return `<div data-sum="${rvE(s.id)}" class="gp"><span class="bad">${rvE(s.ky)}: cộng các dòng được ${rvTy(s.S)}, ${so === s.f ? ten : 'dòng tổng của bảng ghi'} ${rvTy(so || 0)}${s.dpBad !== null ? '' : `, ${d > 0 ? 'thừa' : 'thiếu'} ${rvTy(Math.abs(d))}`}.</span>
+      ${s.dpBad !== null ? `Dự phòng cộng được ${rvTy(s.DP)}, bảng cân đối ghi ${rvTy(s.dpBad)}. ` : ''}${s.ack ? '<span class="mu">Bạn đã chọn vẫn dùng.</span>' : `
+      ${!v ? 'Có thể AI đọc sai một số hoặc sót một dòng ở cột này. Hãy so với PDF rồi sửa số ở bảng dưới.' : v.k === 'am' ? `Nếu “${rvE(v.r.ten)}” là số trừ (âm) thì khớp.` : v.k === 'du' ? `Nếu không cộng “${rvE(v.r.ten)}” thì khớp.` : v.k === 'thieu' ? `Thiếu đúng bằng “${rvE(v.r.ten)}”, dòng đang bị bỏ qua.` : `Chênh đúng bằng mã ${rvE(v.ma)} “${rvE(v.ten)}” trên bảng cân đối.`}
+      <div class="rw" style="margin-top:6px">${v && v.k === 'am' ? btn('am', 'Đổi thành số âm', v.r) : v && v.k === 'du' ? btn('bo', 'Không cộng dòng này', v.r) : ''}${rvFiles().some(e => e.name === N.file) ? `<button data-a="rr" data-id="${N.id}" ${rvBusy ? 'disabled' : ''}>AI đọc lại riêng bảng này</button>` : ''}<button data-a="ack">Chấp nhận chênh lệch</button></div>
+      ${N.goc.docLai === 'lech' ? '<div class="mu">AI đã đọc lại bảng này nhưng vẫn chưa khớp, cần bạn xem trực tiếp.</div>' : N.goc.docLai === 'loi' ? '<div class="mu">Lần đọc lại vừa rồi bị lỗi, thử lại sau.</div>' : ''}`}</div>`;
   }
   function rvLane(m, multi) {
-    const { ed, tt } = m, sc = rvUnit(ed), f = v => has(v) ? formatNumber(Math.round(v / sc * 1000) / 1000) : '', L = p => ((ed.periods || []).find(x => x.id === p) || {}).label || p, H = [];
-    H.push(`<div data-lane="${tt}"><div class="mu" style="margin-top:12px">${multi ? '<b>' + (tt === 'TT99' ? 'BCTC mẫu 2026+' : 'BCTC mẫu ≤2025') + '</b> · ' : ''}Đơn vị: ${UNIT_LABELS[sc] || 'đồng'}</div>`);
-    if (m.notes.some(N => N.loai !== 'TS_SINH_HOC')) H.push('<h3>Thuyết minh: xếp từng dòng vào form</h3>');
+    const { ed, tt } = m, sc = rvUnit(ed), f = v => has(v) ? formatNumber(Math.round(v / sc * 1000) / 1000) : '', L = p => ((ed.periods || []).find(x => x.id === p) || {}).label || p, H = [], X = [];   // H: cần bạn; X: đã khớp
+    H.push(`<div data-lane="${tt}"><div class="mu">${multi ? '<b>' + (tt === 'TT99' ? 'BCTC mẫu 2026+' : 'BCTC mẫu ≤2025') + '</b> · ' : ''}Số trong ô: ${UNIT_LABELS[sc] || 'đồng'}. Bấm vào một dòng để xem đúng chỗ đó trên PDF.</div>`);
+    const B = m.basis;
+    if (B) {
+      const lk = `Lũy kế ${B.thang} tháng`, qu = `Riêng quý ${B.q}`, k = (ed.reports.KQKD.items || []).find(i => i.vt) || {}, sg = (md, t, x) => `<button data-a="ky" data-v="${md}" class="${B.st === 'cho' && B.goi === md ? 'p' : ''}" ${B.mode === md ? 'disabled' : ''}>${t}</button>${x || ''}`;
+      const than = `${B.why.length ? `<div class="mu">Căn cứ:</div><ul class="mu">${B.why.map(w => `<li>${rvE(w.t)} → ${w.k === 'LK' ? 'lũy kế' : 'riêng quý'}</li>`).join('')}</ul>` : '<div class="mu">Báo cáo không ghi rõ, tool chưa có căn cứ.</div>'}
+        ${B.cong && B.mode !== 'LK' ? `<div class="gp">Form cũ có lũy kế đến ${rvE(B.cong.ky)}${B.dt ? `: doanh thu ${rvTy(B.cong.dt)} + quý này ${rvTy(B.dt)} = ${rvTy(B.cong.dt + B.dt)}` : ''}. Chọn cộng thì form ghi số lũy kế ${B.thang} tháng.</div>` : ''}
+        <div class="rw">${sg('LK', lk)}${sg('QUY', qu)}${B.cong ? sg('CONG', `Riêng quý, cộng với form cũ ra ${B.thang} tháng`) : ''}</div>${B.mode === 'CONG' ? '<div class="mu" style="margin-top:6px">Cột cùng kỳ năm trước vẫn là số riêng quý, đừng so trực tiếp với lũy kế.</div>' : ''}${B.doi ? `<div class="gp">Form cũ đã đổi, số lũy kế được cộng lại theo ${rvE(rvSt(ed).ky[B.pid].ky)}.</div>` : ''}`;
+      const kt = `<div class="card ${B.st === 'cho' ? 'cho' : ''}" data-ky ${pvAttr(k.vt && k.vt.file, k.vt && [k.vt.tr, k.vt.y], B.dt ? [B.dt / sc] : [])}><h3>${B.st === 'cho' ? 'Kết quả kinh doanh là số của riêng quý hay lũy kế từ đầu năm?' : `Kết quả kinh doanh: ${B.mode === 'QUY' ? `số riêng quý ${B.q}` : B.mode === 'CONG' ? `đã cộng với form cũ thành lũy kế ${B.thang} tháng` : `lũy kế ${B.thang} tháng`}`}</h3>${than}</div>`;
+      B.st === 'cho' || B.mode !== 'LK' ? H.push(kt) : X.push(kt);
+      if (B.lcLech) { const l = (ed.reports.LCTT.items || []).find(i => String(i.ma_so) === '60') || {}, q = `riêng quý ${B.q}`, n = `lũy kế ${B.thang} tháng`, a = B.lcLech === 'QUY' ? q : n, b = B.lcLech === 'QUY' ? n : q, v = (l.values || {})[B.pid], bt = (x, t) => `<button data-a="lc" data-v="${x}" ${B.lcChon === x ? 'disabled' : ''}>${t}</button>`;
+        H.push(`<div class="card ${B.lcChon ? '' : 'cho'}" data-lc ${pvAttr(l.vt && l.vt.file, l.vt && [l.vt.tr, l.vt.y], [has(v) ? v / sc : null])}><h3>Lưu chuyển tiền tệ có vẻ là số ${a}</h3><div class="gp">Cột trong form đang là ${b}${B.lcVi && B.lcLech === 'QUY' ? ` (${rvE(B.lcVi)})` : ''}. Ghi chung sẽ lẫn hai kỳ khác nhau.${B.lcChon ? ` <b>Bạn chọn ${B.lcChon === 'BO' ? 'để trống' : 'vẫn ghi'}.</b>` : ''}</div><div class="rw">${bt('BO', 'Để trống phần này trong form')}${bt('GHI', 'Vẫn ghi vào form')}</div></div>`); }
+    }
     m.notes.forEach(N => {
       if (N.loai === 'TS_SINH_HOC') return;
       if (N.loai.startsWith('PHAI_THU') && !N.rows.some(r => r.to && r.to.endsWith('x'))) return;
-      const row = r => { const cur = r.to ? r.to + (r.tach ? '!' : '') : '', g = r.goi, c = r.st === 'cho';
+      const at = r => pvAttr(N.file, r.vt, N.pids.map(p => has(r.v[p]) ? r.v[p] / N.scale : null));
+      const row = r => { const cur = r.to ? (r.to === 'NEW' ? 'NEW~' + r.nhan : r.to + (r.tach ? '!' : '')) : '', g = r.goi, c = r.st === 'cho';
         const bt = c && g ? (r.must && r.cu ? `<button data-a="note" data-v="${r.cu}">Theo form cũ: ${rvE(rvLabelOf('CĐKT', r.cu))}</button> <button data-a="note" data-v="NEW">Thêm dòng mới</button>`
-          : `<button class="p" data-a="note" data-v="${rvE(g.to + (g.tach ? '!' : ''))}">Duyệt: ${g.to === 'NEW' ? 'thêm dòng mới' : rvE(rvLabelOf('CĐKT', g.to)) + (g.tach ? ' + tách dòng ¤' : '')}</button>`) : '';
-        return `<tr class="${c ? 'cho' : ''}" data-key="${rvE(r.key)}"><td>${r.nhom ? `<span class="mu">${rvE(r.nhom)} ›</span> ` : ''}${rvE(r.ten)}${c && g ? `<div class="mu">${rvE(g.why)}</div>` : ''}${c && !g ? '<div class="mu">Tool chưa đủ căn cứ để gợi ý</div>' : ''}</td>
+          : `<button class="p" data-a="note" data-v="${rvE(g.to + (g.tach ? '!' : ''))}">${g.to === 'NEW' ? 'Thêm dòng mới' : 'Ghi vào: ' + rvE(rvLabelOf('CĐKT', g.to)) + (g.tach ? ', tách dòng riêng' : '')}</button>`) : '';
+        return `<tr class="${c ? 'cho' : ''}" data-key="${rvE(r.key)}" ${at(r)}><td>${r.nhom && rvN(r.nhom) !== rvN(N.G.ten) ? `<span class="mu">${rvE(r.nhom)} ›</span> ` : ''}${rvE(r.ten)}${c ? `<div class="mu">${g ? rvE(g.why) : 'Tool chưa đủ căn cứ để gợi ý'}</div>` : ''}</td>
           ${N.pids.map(p => `<td class="n"><input type="text" data-c="nv" data-p="${p}" value="${f(r.v[p])}" aria-label="${rvE(r.ten)} ${rvE(L(p))}"></td>`).join('')}
-          <td style="min-width:230px"><select data-c="note">${rvNoteOpts(N, cur)}</select>${bt ? `<div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">${bt}</div>` : ''}</td>
-          <td class="mu">${c ? 'Chờ duyệt' : r.st === 'chac' ? 'Khớp tên' : r.st === 'nho' ? 'Theo lần duyệt trước' : 'Đã duyệt'}</td></tr>`; };
-      const act = N.rows.filter(r => !r.bo), wait = act.filter(r => r.st === 'cho'), rest = act.filter(r => r.st !== 'cho');
-      const head = `<tr><th>Dòng trên thuyết minh</th>${N.pids.map(p => `<th class="n">${rvE(L(p))}</th>`).join('')}<th>Xếp vào</th><th></th></tr>`;
-      const ss = m.sums.filter(s => s.N === N);
-      H.push(`<h4>${rvE(N.G.ten)} <span class="mu">${rvE(N.tieu_de)}</span> <span class="mu">${rvE(N.file || '')}${N.doiDv ? ' · đã tự chỉnh đơn vị cho khớp bảng chính' : ''}</span></h4>
-        ${ss.map(s => `<div data-sum="${rvE(s.id)}" class="${s.ok ? 'good' : 'bad'}">${rvE(s.ky)}: các dòng cộng ra ${f(s.S)}${has(s.T) ? `, dòng tổng in ${f(s.T)}` : ''}${has(s.f) ? `, bảng chính ${f(s.f)}` : ''}${s.dpBad !== null ? `; dự phòng ${f(s.DP)} khác bảng chính ${f(s.dpBad)}` : ''} ${s.ok ? '✓' : `, lệch ${f(s.d)} ${s.ack ? '(bạn đã xem)' : '<button data-a="ack">Đã xem, vẫn dùng</button>'}`}</div>`).join('')}
-        ${wait.length ? `<div class="sc"><table>${head}${wait.map(row).join('')}</table></div>` : ''}
-        <details data-d="${tt + N.id}"><summary>${rest.length} dòng đã xếp${N.rows.some(r => r.bo) ? `, bỏ qua ${N.rows.filter(r => r.bo).length} dòng tổng/trống` : ''}</summary><div class="sc"><table>${head}${rest.map(row).join('')}${N.rows.filter(r => r.bo).map(r => `<tr><td class="mu">${rvE(r.ten)}</td>${N.pids.map(p => `<td class="n mu">${f(r.v[p])}</td>`).join('')}<td class="mu">Không cộng (dòng ${r.bo})</td><td></td></tr>`).join('')}</table></div></details>`);
+          <td style="min-width:190px"><select data-c="note" aria-label="Nơi ghi ${rvE(r.ten)}">${rvNoteOpts(N, cur)}</select>${bt ? `<div class="rw" style="margin-top:5px">${bt}</div>` : ''}</td></tr>`; };
+      const act = N.rows.filter(r => !r.bo), wait = act.filter(r => r.st === 'cho'), rest = act.filter(r => r.st !== 'cho'), bo = N.rows.filter(r => r.bo), ss = m.sums.filter(s => s.N === N), lech = ss.some(s => !s.ok && !s.ack);
+      const head = `<tr><th>Dòng trên thuyết minh</th>${N.pids.map(p => `<th class="n">${rvE(L(p))}</th>`).join('')}<th>Ghi vào dòng nào của form</th></tr>`;
+      const goi = wait.length > 1 ? wait.map(r => r.goi && r.goi.to).reduce((a, b) => a === b ? a : null) : null;
+      const gop = wait.length > 2 ? `<div class="card" style="background:#F6F9FD;margin:8px 0" data-gop="${rvE(N.id)}"><div class="gp"><b>Ghi chung cả ${wait.length} dòng vào một chỗ</b> (cộng lại: ${N.pids.map(p => `${rvE(L(p))} ${rvTy(wait.reduce((t, r) => t + (r.v[p] || 0), 0))}`).join(', ')})</div>
+        <div class="rw"><select data-gs aria-label="Nơi ghi chung">${rvOpt('', '— chọn nơi ghi —', goi || '')}${N.G.parts.map(c => rvOpt(c, `${c} ${rvLabelOf('CĐKT', c)}`, goi)).join('')}${N.G.tach ? '' : rvOpt('NEW', 'Một dòng mới, tên ở ô bên', goi)}</select>${N.G.tach ? '' : '<input type="text" class="tx" data-gt placeholder="Tên dòng mới (nếu thêm)" aria-label="Tên dòng mới">'}<button class="p" data-a="gop">Ghi chung</button></div></div>` : '';
+      const tua = `<h3>${rvE(N.G.ten)}${wait.length ? `: ${wait.length} dòng cần bạn chọn nơi ghi` : lech ? ': cộng chưa khớp' : ''}</h3><div class="mu" style="margin-bottom:4px">${rvE(N.tieu_de)}${N.goc.doiDv ? ' · đã tự chỉnh đơn vị cho khớp bảng cân đối' : ''}${N.goc.docLai === 'khop' ? ' · AI đọc lại bảng này, nay đã khớp' : ''}</div>`;
+      const than = `${tua}${ss.map(rvSumTxt).join('')}${gop}${wait.length ? `<div class="sc"><table>${head}${wait.map(row).join('')}</table></div>` : ''}
+        <details data-d="${tt + N.id}" ${lech ? 'open' : ''}><summary>${rest.length} dòng đã xếp xong${bo.length ? `, ${bo.length} dòng không cộng` : ''}</summary><div class="sc"><table>${head}${rest.map(row).join('')}${bo.map(r => `<tr ${at(r)} data-kb="${rvE(r.key)}"><td class="mu">${rvE(r.ten)}</td>${N.pids.map(p => `<td class="n mu">${f(r.v[p])}</td>`).join('')}<td class="mu">Không cộng (${r.bo === 'bạn bỏ' ? 'bạn đã bỏ' : 'dòng ' + r.bo})${r.bo === 'bạn bỏ' ? ' <button data-a="bo">Cộng lại</button>' : ''}</td></tr>`).join('')}</table></div></details>`;
+      (wait.length || lech ? H : X).push(`<div class="card ${wait.length || lech ? 'cho' : ''}">${than}</div>`);
     });
+    const vt = i => pvAttr(i.vt && i.vt.file, i.vt && [i.vt.tr, i.vt.y], Object.values(i.values || {}).map(v => has(v) ? v / sc : null));
     const lo = m.lost.filter(l => l.st), au = m.lost.filter(l => l.auto);
-    if (lo.length) H.push(`<h3>Dòng trên báo cáo mà form không có chỗ nhận</h3><div class="sc"><table><tr><th>Dòng trên báo cáo</th>${ed.periods.map(p => `<th class="n">${rvE(p.label)}</th>`).join('')}<th>Cộng vào</th><th></th></tr>${lo.map(l => {
+    if (lo.length) (lo.some(l => l.st === 'cho') ? H : X).push(`<div class="card ${lo.some(l => l.st === 'cho') ? 'cho' : ''}"><h3>Báo cáo có dòng mà form không có</h3><div class="gp">Chọn dòng của form để cộng vào. Nếu số này đã nằm trong dòng khác thì chọn “Không cộng”.</div><div class="sc"><table><tr><th>Dòng trên báo cáo</th>${ed.periods.map(p => `<th class="n">${rvE(p.label)}</th>`).join('')}<th>Cộng vào</th></tr>${lo.map(l => {
       const g = GROUP[l.nm], M = window.CVT_META.order[g].filter(x => (!x.f || x.stored) && !/^T/.test(x.ms) && !/^\d{3}[a-g]$/.test(x.ms) && rvUsable(l.rep, tt, x.ms));
-      return `<tr class="${l.st === 'cho' ? 'cho' : ''}" data-face="${rvE(l.key)}"><td>${rvE((l.it._goc !== undefined ? l.it._goc : l.it.ma_so) + ' ' + l.it.ten)}<div class="mu">${l.it._dup ? 'Trùng mã với dòng khác. ' : ''}${l.goi ? rvE(l.goi.why) : ''}</div></td>${ed.periods.map(p => `<td class="n">${f((l.it.values || {})[p.id])}</td>`).join('')}
-        <td style="min-width:230px"><select data-c="face">${rvOpt('', '— chọn dòng —', l.to || '')}${rvOpt('SKIP', 'Không cộng (đã nằm trong dòng khác)', l.to || '')}${M.map(x => rvOpt(x.ms, x.ms + ' ' + rvLabelOf(g, x.ms), l.to || '')).join('')}</select>${l.st === 'cho' && l.goi ? `<div style="margin-top:5px"><button class="p" data-a="face" data-v="${l.goi.to}">Duyệt: ${rvE(rvLabelOf(g, l.goi.to))}</button></div>` : ''}</td><td class="mu">${l.st === 'cho' ? 'Chờ duyệt' : 'Đã duyệt'}</td></tr>`; }).join('')}</table></div>`);
-    if (au.length) H.push(`<details data-d="${tt}au"><summary>${au.length} dòng máy tự xử lý nhờ khớp dòng tổng</summary>${au.map(l => `<div class="mu">${rvE((l.it._goc !== undefined ? l.it._goc : l.it.ma_so) + ' ' + l.it.ten)}: ${l.auto === 'cong' ? 'trùng mã, cộng vào thì khớp dòng tổng' : l.auto === 'bo' ? 'trùng mã, không cộng vì dòng tổng đã khớp' : 'các tổng đã khớp mà không cần dòng này, không cộng'}</div>`).join('')}</details>`);
-    if (m.checks.length) H.push(`<h3>Dòng tổng chưa khớp các dòng con</h3><div class="sc"><table><tr><th>Dòng tổng</th><th>Kỳ</th><th class="n">In trên báo cáo</th><th class="n">Các dòng con cộng ra</th><th class="n">Lệch</th><th></th></tr>${m.checks.map(c => `<tr class="${c.ack ? '' : 'cho'}" data-chk="${rvE(c.id)}"><td>${rvE(c.ms + ' ' + c.label)}<div class="mu">${c.thieuCon ? 'Báo cáo chỉ in dòng tổng, form cần dòng con để cộng' : 'Có thể AI đọc sót hoặc sai một dòng con'}</div></td><td>${rvE(c.ky)}</td><td class="n">${f(c.pr)}</td><td class="n">${f(c.calc)}</td><td class="n bad">${f(c.d)}</td>
-      <td style="min-width:210px">${c.thieuCon && c.leaves.length ? `<select data-c="fill">${c.leaves.map(x => rvOpt(x, x + ' ' + rvLabelOf(GROUP[c.nm], x), c.leaves[0])).join('')}</select><div style="margin-top:5px"><button class="p" data-a="fill">Ghi vào dòng này</button> ${c.ack ? '<span class="mu">Bạn đã xem</span>' : '<button data-a="ack">Đã xem, bỏ qua</button>'}</div>` : c.ack ? '<span class="mu">Bạn đã xem</span>' : '<button data-a="ack">Đã xem, vẫn dùng</button>'}</td></tr>`).join('')}</table></div>`);
-    if (m.ai.length) H.push(`<h3>AI đọc lại PDF và đề xuất sửa</h3><div class="sc"><table><tr><th>Dòng</th><th>Kỳ</th><th class="n">Đang có</th><th class="n">AI đọc lại</th><th></th></tr>${m.ai.map(a => { const e = a.st ? 0 : rvAiEffect(ed, a, tt); return `<tr class="${a.st ? '' : 'cho'}" data-ai="${rvE(a.id)}"><td>${rvE((a.ma ? a.ma + ' ' : '') + a.ten)}<div class="mu">${rvE(a.ly)}${e < 0 ? ' · Sửa theo thì cộng dồn khớp hơn' : e > 0 ? ' · <b class="bad">Sửa theo thì cộng dồn lệch thêm</b>' : ''}</div></td><td>${rvE(L(a.pid))}</td><td class="n">${f(a.cu)}</td><td class="n">${f(a.moi)}</td><td>${a.st ? `<span class="mu">${a.st === 'nhan' ? 'Đã sửa' : 'Giữ số cũ'}</span>` : '<button class="p" data-a="aiy">Sửa theo</button> <button data-a="ain">Giữ số cũ</button>'}</td></tr>`; }).join('')}</table></div>`);
-    if (m.diffs.length) H.push(`<h3>Khác với form cũ ở kỳ trùng nhau</h3><div class="mu">Tick = thay số trong form cũ bằng số mới. Dòng chi tiết đổi cách xếp mà tổng không đổi thì tick sẵn.</div><div class="sc"><table><tr><th>Thay</th><th>Dòng</th><th>Kỳ</th><th class="n">Form cũ</th><th class="n">BCTC mới</th><th class="n">Chênh</th></tr>${m.diffs.map(d => `<tr data-sync="${rvE(d.id)}"><td><input type="checkbox" data-c="sync" ${d.on ? 'checked' : ''} aria-label="Thay ${rvE(d.label)}"></td><td>${rvE((/\+/.test(d.ma) ? '' : d.ma + ' ') + d.label)}</td><td>${rvE(d.ky)}</td><td class="n">${f(d.old)}</td><td class="n">${f(d.moi)}</td><td class="n">${f(d.moi - (d.old || 0))}</td></tr>`).join('')}</table></div>`);
-    if (m.blanks.length) H.push(`<details data-d="${tt}bl"><summary>${m.blanks.length} dòng form cũ có số mà kỳ mới đang trống</summary><div class="mu">Có thể kỳ này hết số dư, hoặc thiếu trang thuyết minh. Gõ số nếu cần bổ sung.</div><div class="sc"><table><tr><th>Dòng</th><th class="n">Form cũ (${rvE(m.blanks[0].ky)})</th><th class="n">${rvE(L(m.blanks[0].pid))}</th></tr>${m.blanks.map(b => `<tr data-man="${rvE(b.id)}" data-ten="${rvE(rvLabelOf(GROUP[b.nm], b.ms))}"><td>${rvE(b.ms + ' ' + b.label)}</td><td class="n">${f(b.cu)}</td><td class="n"><input type="text" data-c="man" aria-label="${rvE(b.label)}"></td></tr>`).join('')}</table></div></details>`);
+      return `<tr class="${l.st === 'cho' ? 'cho' : ''}" data-face="${rvE(l.key)}" ${vt(l.it)}><td>${rvE((l.it._goc !== undefined ? l.it._goc : l.it.ma_so) + ' ' + l.it.ten)}<div class="mu">${l.it._dup ? 'Trùng mã với dòng khác. ' : ''}${l.goi ? rvE(l.goi.why) : ''}</div></td>${ed.periods.map(p => `<td class="n">${f((l.it.values || {})[p.id])}</td>`).join('')}
+        <td style="min-width:230px"><select data-c="face">${rvOpt('', '— chọn dòng —', l.to || '')}${rvOpt('SKIP', 'Không cộng (đã nằm trong dòng khác)', l.to || '')}${M.map(x => rvOpt(x.ms, x.ms + ' ' + rvLabelOf(g, x.ms), l.to || '')).join('')}</select>${l.st === 'cho' && l.goi ? `<div style="margin-top:5px"><button class="p" data-a="face" data-v="${l.goi.to}">Ghi vào: ${rvE(rvLabelOf(g, l.goi.to))}</button></div>` : ''}</td></tr>`; }).join('')}</table></div></div>`);
+    if (m.checks.length) { const c1 = m.checks.some(c => !c.ack); (c1 ? H : X).push(`<div class="card ${c1 ? 'cho' : ''}"><h3>Dòng tổng chưa bằng các dòng con</h3><div class="gp">Hoặc AI đọc sai một dòng con, hoặc báo cáo chỉ in dòng tổng. So với PDF; số sai thì sửa ở tab “Chi tiết”.</div><div class="sc"><table><tr><th>Dòng tổng</th><th>Kỳ</th><th class="n">Báo cáo in</th><th class="n">Cộng dòng con</th><th class="n">Chênh</th><th></th></tr>${m.checks.map(c => { const it = (ed.reports[RV_REP[c.nm]].items || []).find(i => String(i.ma_so) === rvCode(RV_REP[c.nm], tt, c.nm === 'F4' ? c.ms.replace(/^T/, '') : c.ms)) || {};
+      return `<tr class="${c.ack ? '' : 'cho'}" data-chk="${rvE(c.id)}" ${vt(it)}><td>${rvE(c.ms + ' ' + c.label)}${c.thieuCon ? '<div class="mu">Báo cáo chỉ in dòng tổng. Chọn dòng con để ghi số này, không thì form sẽ tính ra 0.</div>' : ''}</td><td>${rvE(c.ky)}</td><td class="n">${f(c.pr)}</td><td class="n">${f(c.calc)}</td><td class="n bad">${f(c.d)}</td>
+      <td style="min-width:210px">${c.thieuCon && c.leaves.length ? `<select data-c="fill">${c.leaves.map(x => rvOpt(x, x + ' ' + rvLabelOf(GROUP[c.nm], x), c.leaves[0])).join('')}</select><div class="rw" style="margin-top:5px"><button class="p" data-a="fill">Ghi vào dòng này</button> ${c.ack ? '<span class="mu">Bạn đã bỏ qua</span>' : '<button data-a="ack">Bỏ qua</button>'}</div>` : c.ack ? '<span class="mu">Bạn đã chấp nhận</span>' : '<button data-a="ack">Chấp nhận chênh lệch</button>'}</td></tr>`; }).join('')}</table></div></div>`); }
+    if (m.ai.length) { const a1 = m.ai.some(a => !a.st); (a1 ? H : X).push(`<div class="card ${a1 ? 'cho' : ''}"><h3>AI đọc lại PDF và thấy số khác</h3><div class="gp">Nhìn PDF bên cạnh rồi chọn số đúng.</div><div class="sc"><table><tr><th>Dòng</th><th>Kỳ</th><th class="n">Lần đầu đọc</th><th class="n">Đọc lại</th><th></th></tr>${m.ai.map(a => { const e = a.st ? 0 : rvAiEffect(ed, a, tt), i = a.nkey ? null : ed.reports[a.k].items.find(x => rvFaceKey(a.k, x) === a.goc), nr = a.nkey ? m.notes.flatMap(N => N.rows.map(r => ({ N, r }))).find(z => z.r.key === a.nkey) : null, u = nr ? nr.N.scale : sc;
+      return `<tr class="${a.st ? '' : 'cho'}" data-ai="${rvE(a.id)}" ${pvAttr(nr ? nr.N.file : i && i.vt && i.vt.file, nr ? nr.r.vt : i && i.vt && [i.vt.tr, i.vt.y], [a.moi / u, has(a.cu) ? a.cu / u : null])}><td>${rvE((a.ma ? a.ma + ' ' : '') + a.ten)}<div class="mu">${a.k === 'KQKD' && B && B.mode === 'CONG' && a.pid === B.pid ? 'Số riêng quý in trên giấy. ' : ''}${rvE(a.ly)}${e < 0 ? ' · Sửa theo thì cộng dồn khớp hơn' : e > 0 ? ' · <b class="bad">Sửa theo thì cộng dồn lệch thêm</b>' : ''}</div></td><td>${rvE(L(a.pid))}</td><td class="n">${f(a.cu)}</td><td class="n">${f(a.moi)}</td><td>${a.st ? `<span class="mu">${a.st === 'nhan' ? 'Đã sửa' : 'Giữ số cũ'}</span>` : '<div class="rw"><button class="p" data-a="aiy">Lấy số đọc lại</button><button data-a="ain">Giữ số đầu</button></div>'}</td></tr>`; }).join('')}</table></div></div>`); }
+    if (H.length === 1) H.push('<div class="card"><h3 class="good">Không còn việc gì cần bạn</h3></div>');
+    if (m.diffs.length) H.push(`<div class="card"><h3>Số khác với form cũ</h3><div class="gp">Cùng một kỳ nhưng form cũ và báo cáo mới ghi khác nhau. Tick những số muốn thay bằng số mới. Dòng chỉ đổi cách chia, tổng không đổi, đã tick sẵn.</div><div class="sc"><table><tr><th>Thay</th><th>Dòng</th><th>Kỳ</th><th class="n">Form cũ</th><th class="n">Báo cáo mới</th><th class="n">Chênh</th></tr>${m.diffs.map(d => `<tr data-sync="${rvE(d.id)}"><td><input type="checkbox" data-c="sync" ${d.on ? 'checked' : ''} aria-label="Thay ${rvE(d.label)}"></td><td>${rvE((/\+/.test(d.ma) ? '' : d.ma + ' ') + d.label)}</td><td>${rvE(d.ky)}</td><td class="n">${f(d.old)}</td><td class="n">${f(d.moi)}</td><td class="n">${f(d.moi - (d.old || 0))}</td></tr>`).join('')}</table></div></div>`);
+    if (m.blanks.length) H.push(`<div class="card"><details data-d="${tt}bl"><summary>${m.blanks.length} dòng form cũ có số mà kỳ này trống</summary><div class="mu">Có thể kỳ này hết số dư, hoặc thiếu trang thuyết minh. Gõ số nếu cần bổ sung.</div><div class="sc"><table><tr><th>Dòng</th><th class="n">Form cũ (${rvE(m.blanks[0].ky)})</th><th class="n">${rvE(L(m.blanks[0].pid))}</th></tr>${m.blanks.map(b => `<tr data-man="${rvE(b.id)}" data-ten="${rvE(rvLabelOf(GROUP[b.nm], b.ms))}"><td>${rvE(b.ms + ' ' + b.label)}</td><td class="n">${f(b.cu)}</td><td class="n"><input type="text" data-c="man" aria-label="${rvE(b.label)}"></td></tr>`).join('')}</table></div></details></div>`);
+    if (au.length) X.push(`<div class="card"><h3>${au.length} dòng máy tự xử lý nhờ khớp dòng tổng</h3>${au.map(l => `<div class="mu">${rvE((l.it._goc !== undefined ? l.it._goc : l.it.ma_so) + ' ' + l.it.ten)}: ${l.auto === 'cong' ? 'trùng mã, cộng vào thì khớp dòng tổng' : l.auto === 'bo' ? 'trùng mã, không cộng vì dòng tổng đã khớp' : 'các tổng đã khớp mà không cần dòng này, không cộng'}</div>`).join('')}</div>`);
+    if (X.length) H.push(`<details data-d="${tt}ok"><summary class="good">${X.length} mục đã khớp, không cần làm gì</summary>${X.join('')}</details>`);
     return H.join('') + '</div>';
   }
-// số kiểu Việt Nam: chấm = hàng nghìn, phẩy = thập phân; viết khác đi thì báo lỗi chứ không đoán
+  // số kiểu Việt Nam: chấm = hàng nghìn, phẩy = thập phân; viết khác đi thì báo lỗi chứ không đoán
   const rvParse = (s, sc) => { s = String(s).trim(); if (!s || s === '-') return null; const am = /^\(.*\)$|^[-−]/.test(s); s = s.replace(/[()\s−-]/g, '');
     if (!/^(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/.test(s)) return undefined; const n = Number(s.replace(/\./g, '').replace(',', '.')); return Math.round((am ? -n : n) * sc); };
   function rvCtx(t) { const w = t.closest('[data-lane]'); if (!w) return {}; const tt = w.dataset.lane, ed = lanes[tt].extractedData; return { tt, ed, st: rvSt(ed) }; }
+  const rvDec = v => { const [to, ten] = v.split('~'); return { to: to.replace('!', ''), tach: to.endsWith('!'), ...(ten ? { ten } : {}) }; };   // "NEW~Tên" = dòng mới gộp chung tên
   // đổi cách xếp một dòng: chỉ bỏ số sửa tay ở ĐÚNG các dòng chi tiết bị đổi, không đụng dòng khác
   function rvDecide(c, key, v) {
     const G = RV_G[key.split('|')[0]], tt = c.tt || c.ed._tt;
@@ -11811,7 +12053,7 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
       return [...(r.to === 'NEW' || ['112', '135', '215'].includes(r.to) ? [] : [rvCode('CDKT', tt, r.to)]), ...(r.to === 'NEW' || r.tach ? [G.cha + '+' + rvSlug(r.nhan)] : [])]; };
     const old = codes(), ten = key.split('|')[2];
     if (!v) { delete c.st.dec[key]; rvRemember(c.ed.company, key, null); }
-    else { const d = { to: v.replace('!', ''), tach: v.endsWith('!') }; c.st.dec[key] = d; if (ten) rvRemember(c.ed.company, key, d); }
+    else { const d = rvDec(v); c.st.dec[key] = d; if (ten) rvRemember(c.ed.company, key, d); }
     const now = codes(); if (old.join() === now.join()) return;
     const hit = new Set([...old, ...now]); let n = 0;
     Object.keys(c.st.man).forEach(k => { const [rp, ma] = k.split('|'); if (rp !== 'CDKT' || !hit.has(ma)) return; delete c.st.man[k]; if (c.st.manTen) delete c.st.manTen[k]; n++;
@@ -11820,11 +12062,20 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
   }
   function rvFace(c, key, v) { if (v) c.st.face[key] = { to: v }; else delete c.st.face[key]; rvRemember(c.ed.company, 'FACE|' + key, v ? { to: v } : null); }
   function rvClick(e) {
-    const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, c = rvCtx(b), D = (s, k) => { const x = b.closest('[data-' + s + ']'); return x && x.dataset[k || s]; };
+    const b = e.target.closest('[data-a]'); if (!b) { if (!/INPUT|SELECT|OPTION|SUMMARY|LABEL/.test(e.target.tagName)) pvFrom(e.target); return; } if (b.disabled) return; const a = b.dataset.a, c = rvCtx(b), D = (s, k) => { const x = b.closest('[data-' + s + ']'); return x && x.dataset[k || s]; };
     if (a === 'x') return rvClose();
-    if (a === 'done') { rvModels().forEach(m => { rvSt(m.ed).seen = rvSig(m, rvIds); }); const f = rvDone; rvClose(); if (f) f(); return; }
+    if (a === 'done') { rvModels().forEach(m => { rvSt(m.ed).seen = rvSig(m, rvIds); Object.values(rvSt(m.ed).ky).forEach(d => { if (d) delete d.doi; }); }); const f = rvDone; rvClose(); if (f) f(); return; }
     if (a === 'auto') { try { localStorage.setItem(RV_AUTO, b.checked ? '1' : '0'); } catch (x) { /* bỏ qua */ } return; }
     if (a === 'ai') { rvRecheck(); return; }
+    if (a === 'tgpdf') { document.getElementById('rv-modal').classList.toggle('nopdf'); rvPaint(); pvShow(PV.file, PV.page, null, [], true); return; }
+    if (/^pv[pnio]$/.test(a)) { if (a === 'pvi' || a === 'pvo') { PV.zoom = Math.min(3, Math.max(.6, PV.zoom * (a === 'pvi' ? 1.25 : .8))); pvShow(PV.file, PV.page, null, [], true); } else { PV.y = null; pvShow(PV.file, PV.page + (a === 'pvn' ? 1 : -1), null, []); } return; }
+    if (a === 'rr') { rvRereadOne(c, b.dataset.id); return; }
+    if (a === 'ky') { const B = c.ed._basis, v = b.dataset.v; c.st.ky[B.pid] = v === 'CONG' ? rvCongChup(c.ed, c.tt, rvBase, B) : { m: v }; }
+    if (a === 'lc') { const B = c.ed._basis; (c.st.lc = c.st.lc || {})[B.pid] = { k: B.lcLech, v: b.dataset.v }; }
+    if (a === 'am') { const k = b.dataset.k, p = b.dataset.p, r = rvNoteRows(c.ed, rvBase).flatMap(N => N.rows).find(x => x.key === k); if (r) c.st.nv[k + '|' + p] = -r.v[p]; }
+    if (a === 'bo') { const k = b.dataset.k || b.closest('[data-kb]').dataset.kb; if (c.st.bo[k]) delete c.st.bo[k]; else c.st.bo[k] = 1; }
+    if (a === 'gop') { const g = b.closest('[data-gop]'), v = g.querySelector('[data-gs]').value, t = g.querySelector('[data-gt]'), ten = t ? t.value.replace(/[|~]/g, ' ').trim() : ''; if (!v && !ten) { showToast('Chọn nơi ghi trước', 'error'); return; } if (ten && v !== 'NEW') { showToast('Bạn đã gõ tên dòng mới: chọn “Một dòng mới”, hoặc xoá tên đó', 'error'); return; } if (v === 'NEW' && !ten) { showToast('Gõ tên dòng mới trước', 'error'); t.focus(); return; }
+      rvNoteRows(c.ed, rvBase).filter(N => N.id === g.dataset.gop).flatMap(N => N.rows).filter(r => r.st === 'cho').map(r => r.key).forEach(k => rvDecide(c, k, v === 'NEW' ? 'NEW~' + ten : v)); }
     if (a === 'all') rvModels().forEach(m => { const q = { tt: m.tt, ed: m.ed, st: rvSt(m.ed) }; rvBulk(m).forEach(x => x.k === 'note' ? rvDecide(q, x.key, x.d.to + (x.d.tach ? '!' : '')) : rvFace(q, x.key, x.d.to)); });
     if (a === 'note') rvDecide(c, D('key'), b.dataset.v);
     if (a === 'face') rvFace(c, D('face'), b.dataset.v);
@@ -11834,7 +12085,11 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
     rvChanged();
   }
   function rvChange(e) {
-    const t = e.target, k = t.dataset.c; if (!k) return; const c = rvCtx(t), sc = c.ed ? rvUnit(c.ed) : 1, up = s => { const x = t.closest('[data-' + s + ']'); return x && x.dataset[s]; };
+    const t = e.target, k = t.dataset.c;
+    if (t.matches('[data-gs]')) t.closest('[data-gop]').dataset.sua = 1;
+    if (!k) return;
+    if (k === 'pvf') { PV.page = 0; PV.y = null; pvShow(t.value, 0, null, []); return; }
+    if (k === 'pdf') { const fl = t.files[0]; if (!fl) return; fl.arrayBuffer().then(ab => pdfjsLib.getDocument({ data: ab }).promise).then(doc => { const fs = lanesAvailable().flatMap(x => lanes[x].fileNames || []), ten = fs.includes(fl.name) ? fl.name : PV.want || fs[0] || fl.name; if (ten !== fl.name) showToast(`Đang dùng “${fl.name}” thay cho “${ten}”.`, 'info'); PV.extra[ten] = { doc, sel: Array.from({ length: Math.min(60, doc.numPages) }, (_, i) => i + 1) }; PV.txt.clear(); const x = document.querySelector('#rv-modal tr.xem, #rv-modal [data-vt]'); x ? pvFrom(x) : pvShow(ten); }).catch(er => showToast('Không đọc được PDF: ' + er.message, 'error')); return; } const c = rvCtx(t), sc = c.ed ? rvUnit(c.ed) : 1, up = s => { const x = t.closest('[data-' + s + ']'); return x && x.dataset[s]; };
     if (k === 'note') rvDecide(c, up('key'), t.value);
     else if (k === 'face') rvFace(c, up('face'), t.value);
     else if (k === 'sync') c.st.sync[up('sync')] = t.checked;
@@ -11845,10 +12100,15 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
     rvChanged();
   }
   const rvSig = (m, ids) => m.diffs.filter(d => !(ids || []).includes(d.pid)).map(d => d.id + d.moi).join();   // các chỗ khác form cũ mà người dùng đã xem
+  async function rvRereadOne(c, id) {
+    const n = (c.ed._notes || []).find(x => x.id === id), e = n && rvFiles().find(x => x.name === n.file); if (!e || rvBusy) return;
+    const run = rvRun; rvBusy = 1; rvPaint(); const ok = await rvReread(e, c.ed, c.tt, id); if (run !== rvRun) return; rvBusy = 0; rvChanged();
+    showToast(ok ? 'AI đọc lại, bảng đã cộng khớp.' : 'AI đọc lại nhưng vẫn chưa khớp. Bạn xem trực tiếp trên PDF.', ok ? 'success' : 'info');
+  }
   // chốt chặn của "Tạo file": trả true nếu phải mở bảng rà soát trước
   function rvGate(bk, ids) {
     const ms = lanesAvailable().map(t => rvModel(t, bk)).filter(Boolean);
-    const need = ms.some(m => m.nCho || (rvSig(m, ids) && rvSt(m.ed).seen !== rvSig(m, ids))) || rvBusy > 0;
+    const need = ms.some(m => m.nCho || Object.values(rvSt(m.ed).ky).some(d => d && d.doi) || (rvSig(m, ids) && rvSt(m.ed).seen !== rvSig(m, ids))) || rvBusy > 0;
     return need;
   }
   window.TTReview = {
@@ -11856,7 +12116,7 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
     paint: rvPaint, open: rvOpen, loadBase: rvLoadBase, recheck: rvRecheck, auto: rvAuto,
     // sau khi trích xuất xong: đối chiếu form cũ, mở bảng nếu có chỗ chờ duyệt, cho AI đọc lại PDF
     // phiên khác (lịch sử): bỏ lượt AI đang chạy dở
-    reset() { rvRun++; rvBusy = 0; rvErr = ''; },
+    reset() { rvRun++; rvBusy = 0; rvErr = ''; PV.gen++; PV.want = ''; Object.assign(PV, { file: '', page: 0, y: null, key: '', extra: {} }); PV.txt.clear(); },
     async start() { this.reset(); fileQueue.forEach(e => { e._ed = lanes[e.tt] && lanes[e.tt].extractedData; }); await rvLoadBase(); rvChanged(); const n = rvPaint().reduce((s, m) => s + m.nCho, 0); if (n) { rvOpen(); showToast(`Có ${n} chỗ cần bạn duyệt trước khi ghi vào form.`, 'info'); } if (rvAuto()) rvRecheck(); },
   };
 
@@ -12126,7 +12386,7 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
       box.querySelector('#tt-ho-use').onclick = () => { const rec = all[+box.querySelector('#tt-ho-sel').value]; if (!rec) return; renderHo(rec); useFiles([hoFile(rec)]); };
     }
     let rvSkip = false, dangCho = false;
-    const hoMatch = hoFind(curCompany());
+    const hoMatch = hoFind(curCompany(), curLoai());
     if (hoMatch) { renderHo(hoMatch); useFiles([hoFile(hoMatch)]); } else renderHo(null);
 
 
@@ -12188,15 +12448,16 @@ Trả JSON: {"sai":[{"id":12,"cot":"ky_nay","so_dung":123456,"ly_do":"ngắn g�
           if (d.length) dup += `<br><span style="color:#b45309">⚠ Cột ${d.join(', ')} đang lặp ở 2 chỗ — kiểm tra lại việc gán kỳ.</span>`;
         }
         const nameKH = curCompany();
-        if (nameKH) setStr(_bk.sheet.F1.doc, getRow(_bk.sheet.F1.data, 5), 'C5', nameKH);
+        const c5 = readStrCell(getCell(getRow(_bk.sheet.F1.data, 5), 'C5'), _bk.sst).trim();   // tên trong form cũ có ghi thêm (vd "- BCTC HỢP NHẤT") thì giữ nguyên
+        if (nameKH && !(c5 && hoKey(c5) === hoKey(nameKH))) setStr(_bk.sheet.F1.doc, getRow(_bk.sheet.F1.data, 5), 'C5', nameKH);
         let fname = ($$('tt-fname').value || '').trim();
         if (!fname) fname = suggestName(_bk, nameKH);
         fname = fname.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim() || 'BCTC';
         const blob = await ttSave(_bk, fname + '.xlsx');
         // [v4.3] form đã lưu của công ty này (đang dùng làm nền, hoặc đã gửi từ tool Chuyển form) → thay bằng bản vừa tạo
-        const hoRec = _hoRec || hoFind(nameKH);
+        const hoRec = _hoRec || hoFind(nameKH, curLoai());
         if (hoRec && _bk.kho) {
-          try { const rec = hoPut({ bytes: await blob.arrayBuffer(), name: fname + '.xlsx', company: hoRec.company || nameKH, periods: _bk.kho.periods.map(p => String(p.label)) });
+          try { if (hoKey(hoRec.company) === hoKey(nameKH)) hoRemove(hoRec.key); const rec = hoPut({ loai: hoRec.loai || curLoai(), bytes: await blob.arrayBuffer(), name: fname + '.xlsx', company: hoRec.company || nameKH, periods: _bk.kho.periods.map(p => String(p.label)) });
             log.push(rec.persisted ? 'đã cập nhật form lưu trong tool (năm sau dùng tiếp)' : 'bộ nhớ trình duyệt đầy — chưa cập nhật được form lưu trong tool');
             _file = hoFile(rec); _oldFiles = [];   // tạo tiếp lần nữa thì nền đã gồm kỳ và dòng vừa thêm
             renderHo(rec); rvLoadBase().then(rvPaint); try { window.renderHandoffNoteExt(); } catch (e) {} } catch (e) { console.warn('cập nhật form lưu', e); }
@@ -12271,7 +12532,9 @@ function analyze(ws){
 }
 function detectRole(info){ if(!info||info.hr<0) return null; const t=info.title;
   if(t.includes('can doi ke toan')) return 'CĐKT'; if(t.includes('ket qua')&&t.includes('kinh doanh')) return 'KQKD'; if(t.includes('luu chuyen tien')) return 'LCTT'; return null;}
-function monthsOf(label){const s=String(label).toUpperCase(); let m=s.match(/LK\s*(\d{1,2})/); if(m) return +m[1]; m=s.match(/(\d{1,2})\s*T/); if(m&&+m[1]<=12) return +m[1]; m=s.match(/Q\s*([1-4])/); if(m) return +m[1]*3; return 12;}
+// nhãn kỳ ghi bằng ngày ("30/06/2026"): cuối tháng 12 = cả năm, còn lại = quý kết thúc tháng đó
+function dateLb(t){const m=String(t??'').match(/(?:^|\D)(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/); if(!m||+m[2]>12||+m[2]<1) return null; const th=+m[2]; return {id:th===12?'FY-'+m[3]:'Q'+Math.ceil(th/3)+'-'+m[3], months:th};}
+function monthsOf(label){const _d=dateLb(label); if(_d) return _d.months; const s=String(label).toUpperCase(); let m=s.match(/LK\s*(\d{1,2})/); if(m) return +m[1]; m=s.match(/(\d{1,2})\s*T/); if(m&&+m[1]<=12) return +m[1]; m=s.match(/Q\s*([1-4])/); if(m) return +m[1]*3; return 12;}
 function findName(wb,fname){
   for(const sn of wb.SheetNames){const ws=wb.Sheets[sn]; if(!ws['!ref'])continue; const R=XLSX.utils.decode_range(ws['!ref']);
     for(let r=0;r<=Math.min(R.e.r,30);r++)for(let c=0;c<=4;c++){const v=cellV(ws,r,c); if(typeof v==='string'&&norm(v).includes('ten khach hang')){for(let k=c+1;k<=c+4;k++){const x=cellV(ws,r,k); if(x&&String(x).trim()) return String(x).trim();}}}}
@@ -12663,7 +12926,7 @@ class SheetXml{
   toString(){return new XMLSerializer().serializeToString(this.doc);}
 }
 function periodId(lb){ // cùng quy tắc với AI FinLens: FY-2025, Q2-2026
-  const t=String(lb??'').trim(); let m=t.match(/^Q?([1-4])\s*[\/.\-]\s*(\d{4})/i); if(m) return 'Q'+m[1]+'-'+m[2];
+  const t=String(lb??'').trim(), d=dateLb(t); if(d) return d.id; let m=t.match(/^Q?([1-4])\s*[\/.\-]\s*(\d{4})/i); if(m) return 'Q'+m[1]+'-'+m[2];
   m=t.match(/(\d{4})/); return m?'FY-'+m[1]:t; }
 function b64buf(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;}
 async function sheetPaths(zip){
