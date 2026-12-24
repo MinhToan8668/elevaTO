@@ -13160,7 +13160,7 @@ async function blankByRule(scope, rule, N, inclLast){
   say('Đã chèn ' + total + ' trang trắng' + (rule === 'every' ? ' (sau mỗi ' + N + ' trang)' : rule === 'before' ? ' (trước mỗi ' + N + ' trang)' : rule === 'file' ? ' giữa các file' : ' để mỗi file có số trang chẵn') + '. Ctrl+Z để hoàn tác.', 'ok');
 }
 /* xoay theo quy tắc */
-var ROTR = { ang:180, rule:'odd', n:2, from:2, pat:'0,180', list:'', perFile:false };
+var ROTR = { ang:180, rule:'all', n:2, from:2, pat:'0,180', list:'', perFile:false };
 function rotMenu(anchor){
   if(!M.pages.length){ say('Chưa có trang nào.', 'bad'); return; }
   var m = ruleMenu(anchor, 'Xoay theo quy tắc'); if(!m) return;
@@ -13173,6 +13173,7 @@ function rotMenu(anchor){
   });
   var rr = document.createElement('div');
   rr.innerHTML =
+    '<div class="rrow"><label><input type="radio" name="rtRule" value="all"> <b>Mọi trang</b> trong phạm vi trên</label></div>' +
     '<div class="rrow"><label><input type="radio" name="rtRule" value="odd"> Trang lẻ (1, 3, 5…)</label><label style="margin-left:10px"><input type="radio" name="rtRule" value="even"> Trang chẵn (2, 4, 6…)</label></div>' +
     '<div class="rrow"><label><input type="radio" name="rtRule" value="every"> Mỗi</label><input type="number" id="rtN" min="1" max="999"> trang, bắt đầu từ trang <input type="number" id="rtFrom" min="1" max="9999"></div>' +
     '<div class="rrow"><label><input type="radio" name="rtRule" value="pat"> Theo mẫu lặp</label><input type="text" id="rtPat" placeholder="vd 0,0,180,180" title="Góc xoay thêm cho từng trang trong một chu kỳ, lặp lại tới hết. 0 = giữ nguyên. Ví dụ: 0,180 = lật trang chẵn; 0,0,180,180 = cứ 2 trang thường rồi 2 trang lật."></div>' +
@@ -13230,7 +13231,8 @@ function rotByRule(scope, R){
   scope.forEach(function(p){
     if(p.s.kind || !p.on) return;
     var idx = num[p.k], ang = 0;
-    if(R.rule === 'odd') ang = idx % 2 === 1 ? R.ang : 0;
+    if(R.rule === 'all') ang = R.ang;
+    else if(R.rule === 'odd') ang = idx % 2 === 1 ? R.ang : 0;
     else if(R.rule === 'even') ang = idx % 2 === 0 ? R.ang : 0;
     else if(R.rule === 'every') ang = (idx >= R.from && (idx - R.from) % R.n === 0) ? R.ang : 0;
     else if(R.rule === 'pat') ang = pat[(idx - 1) % pat.length];
@@ -13241,7 +13243,7 @@ function rotByRule(scope, R){
   mEdit('Xoay ' + hits.length + ' trang theo quy tắc', function(){
     hits.forEach(function(h){ h.p.r = (((h.p.r || 0) + h.a) % 360 + 360) % 360; h.p.chk = false; });
   });
-  var what = R.rule === 'odd' ? 'trang lẻ' : R.rule === 'even' ? 'trang chẵn' : R.rule === 'every' ? ('mỗi ' + R.n + ' trang từ trang ' + R.from) : R.rule === 'pat' ? ('theo mẫu ' + R.pat) : 'theo danh sách';
+  var what = R.rule === 'all' ? 'mọi trang trong phạm vi' : R.rule === 'odd' ? 'trang lẻ' : R.rule === 'even' ? 'trang chẵn' : R.rule === 'every' ? ('mỗi ' + R.n + ' trang từ trang ' + R.from) : R.rule === 'pat' ? ('theo mẫu ' + R.pat) : 'theo danh sách';
   say('Đã xoay ' + hits.length + ' trang (' + what + (R.perFile ? ', đếm lại ở mỗi file' : '') + '). Ctrl+Z để hoàn tác.', 'ok');
   return hits.length;
 }
