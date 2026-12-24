@@ -2032,6 +2032,7 @@ html:not(.dockmin) .dockfab.find{right:148px;bottom:calc(var(--dockh,120px) + 24
 .scut:hover i{opacity:1}
 .scut.on i{opacity:1;background:var(--accent);border-color:var(--accent);color:#fff}
 .scut:focus-visible i{opacity:1;outline:2px solid var(--accent);outline-offset:1px}
+.rulemenu [data-range]{max-width:170px}
 </style>
 </head>
 <body>
@@ -13058,17 +13059,40 @@ function rulePlace(m){
   m.style.top = top + 'px';
   m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, r.left)) + 'px';
 }
+var RULE_RANGE = '';
 function ruleScopeRow(m, picked){
   var scope = picked.length ? 'pick' : 'all';
+  var onN = M.pages.filter(function(p){ return p.on; }).length;
   var row = document.createElement('div'); row.className = 'rrow';
   row.innerHTML = '<span class="uvh" style="margin:0">Áp dụng cho:</span><span class="seg">' +
     '<button type="button" data-sc="all"' + (scope === 'all' ? ' class="on"' : '') + '>Toàn bộ (' + M.pages.length + ' trang)</button>' +
-    (picked.length ? '<button type="button" data-sc="pick"' + (scope === 'pick' ? ' class="on"' : '') + '>Trang đang chọn (' + picked.length + ')</button>' : '') + '</span>';
+    (picked.length ? '<button type="button" data-sc="pick"' + (scope === 'pick' ? ' class="on"' : '') + '>Trang đang chọn (' + picked.length + ')</button>' : '') +
+    '<button type="button" data-sc="range">Khoảng trang</button></span>';
+  var rr = document.createElement('div'); rr.className = 'rrow'; rr.hidden = true;
+  rr.innerHTML = '<span class="uvh" style="margin:0">Trang số:</span><input type="text" data-range placeholder="vd 5-20, 30" title="Số thứ tự trang trong bản gộp (số ghi trên góc mỗi trang), tối đa ' + onN + '"><span class="uvhint" style="margin:0">/ ' + onN + ' trang</span>';
+  var inp = rr.querySelector('[data-range]'); inp.value = RULE_RANGE;
   Array.prototype.forEach.call(row.querySelectorAll('[data-sc]'), function(b){
-    b.addEventListener('click', function(){ scope = b.dataset.sc; Array.prototype.forEach.call(row.querySelectorAll('[data-sc]'), function(x){ x.classList.toggle('on', x === b); }); });
+    b.addEventListener('click', function(){
+      scope = b.dataset.sc;
+      Array.prototype.forEach.call(row.querySelectorAll('[data-sc]'), function(x){ x.classList.toggle('on', x === b); });
+      rr.hidden = scope !== 'range';
+      if(scope === 'range'){ setTimeout(function(){ inp.focus(); inp.select(); }, 0); if(typeof rulePlace === 'function' && m.offsetParent) rulePlace(m); }
+    });
   });
-  m.appendChild(row);
-  return function(){ return scope === 'pick' ? picked : M.pages.slice(); };
+  inp.addEventListener('focus', function(){ scope = 'range'; Array.prototype.forEach.call(row.querySelectorAll('[data-sc]'), function(x){ x.classList.toggle('on', x.dataset.sc === 'range'); }); });
+  m.appendChild(row); m.appendChild(rr);
+  /* trả về danh sách trang trong phạm vi; null = người dùng nhập sai, đã báo lỗi */
+  return function(){
+    if(scope === 'pick') return picked;
+    if(scope !== 'range') return M.pages.slice();
+    RULE_RANGE = inp.value.trim();
+    var set = parsePageList(RULE_RANGE, 999999);
+    if(!set.size){ say('Nhập khoảng trang, ví dụ 5-20 hoặc 3, 7, 12-15 (theo số ghi trên góc mỗi trang).', 'bad'); inp.focus(); return null; }
+    var pos = 0, out = [];
+    M.pages.forEach(function(p){ if(!p.on) return; pos++; if(set.has(pos)) out.push(p); });
+    if(!out.length){ say('Không có trang nào trong khoảng đó (bản gộp đang có ' + onN + ' trang).', 'bad'); inp.focus(); return null; }
+    return out;
+  };
 }
 /* chèn trang trắng theo quy tắc */
 function blankMenu(anchor){
@@ -13092,7 +13116,8 @@ function blankMenu(anchor){
     var rule = m.querySelector('[name=bkRule]:checked').value;
     var N = Math.max(1, parseInt(m.querySelector('#bkN').value, 10) || 1), Nb = Math.max(1, parseInt(m.querySelector('#bkNb').value, 10) || 1);
     var inclLast = m.querySelector('#bkLast').checked;
-    blankByRule(getScope(), rule, rule === 'before' ? Nb : N, inclLast);
+    var sc = getScope(); if(!sc) return;
+    blankByRule(sc, rule, rule === 'before' ? Nb : N, inclLast);
     m.remove();
   });
   row.appendChild(ok);
@@ -13160,7 +13185,7 @@ function rotMenu(anchor){
     m.querySelector(a[0]).addEventListener('focus', function(){ m.querySelector('[name=rtRule][value=' + a[1] + ']').checked = true; });
   });
   var hint = document.createElement('p'); hint.className = 'uvhint';
-  hint.textContent = 'Góc được cộng thêm vào góc hiện có của trang (trang đã xoay 90° mà lật 180° thành 270°). Ctrl+Z để hoàn tác.';
+  hint.textContent = 'Số trang tính theo số ghi trên góc mỗi trang trong bản gộp. Góc được cộng thêm vào góc hiện có (trang đã xoay 90° mà lật 180° thành 270°). Ctrl+Z để hoàn tác.';
   var row = document.createElement('div'); row.className = 'uvrow';
   var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'zb on'; ok.textContent = 'Xoay';
   ok.addEventListener('click', function(){
@@ -13168,7 +13193,8 @@ function rotMenu(anchor){
     ROTR.n = Math.max(1, parseInt(m.querySelector('#rtN').value, 10) || 1);
     ROTR.from = Math.max(1, parseInt(m.querySelector('#rtFrom').value, 10) || 1);
     ROTR.pat = m.querySelector('#rtPat').value.trim(); ROTR.list = m.querySelector('#rtList').value.trim(); ROTR.perFile = m.querySelector('#rtPerFile').checked;
-    var n = rotByRule(getScope(), ROTR);
+    var sc = getScope(); if(!sc) return;
+    var n = rotByRule(sc, ROTR);
     if(n > 0) m.remove();
   });
   row.appendChild(ok); m.appendChild(hint); m.appendChild(row);
@@ -13192,13 +13218,18 @@ function rotByRule(scope, R){
   }
   var list = R.rule === 'list' ? parsePageList(R.list, 99999) : null;
   if(list && !list.size){ say('Nhập danh sách trang, ví dụ 2,4,7-9.', 'bad'); return 0; }
-  /* đánh số thứ tự trong phạm vi (bỏ qua trang trắng / tờ ngăn), có thể đếm lại ở mỗi file */
-  var hits = [], idx = 0, prevS = null;
+  /* số trang = số ghi trên góc mỗi trang trong bản gộp (chỉ đếm trang đang bật);
+     "đếm lại ở mỗi file" thì số bắt đầu lại từ 1 ở mỗi cụm file */
+  var num = {}, pos = 0, fpos = 0, prevS = null;
+  M.pages.forEach(function(p){
+    if(!p.on) return;
+    pos++; if(p.s !== prevS) fpos = 0; prevS = p.s; fpos++;
+    num[p.k] = R.perFile ? fpos : pos;
+  });
+  var hits = [];
   scope.forEach(function(p){
-    if(p.s.kind) return;
-    if(R.perFile && p.s !== prevS) idx = 0;
-    prevS = p.s; idx++;
-    var ang = 0;
+    if(p.s.kind || !p.on) return;
+    var idx = num[p.k], ang = 0;
     if(R.rule === 'odd') ang = idx % 2 === 1 ? R.ang : 0;
     else if(R.rule === 'even') ang = idx % 2 === 0 ? R.ang : 0;
     else if(R.rule === 'every') ang = (idx >= R.from && (idx - R.from) % R.n === 0) ? R.ang : 0;
