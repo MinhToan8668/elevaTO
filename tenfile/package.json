@@ -1,0 +1,10 @@
+{
+  "name": "elevato-tenfile",
+  "private": true,
+  "type": "commonjs",
+  "description": "Đọc số tờ khai trong PDF scan và đặt tên file TKHQ + số tờ khai",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "e2e": "node --test --test-concurrency=1 \"tests/e2e/*.e2e.js\""
+  }
+}
