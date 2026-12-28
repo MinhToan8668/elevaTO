@@ -17,6 +17,11 @@ Ngày sửa file (Date modified) sẽ thành lúc đổi tên.
 
 Mặc định dừng ở tờ khai đầu tiên tìm được; file gộp nhiều tờ khai thì tích ô "Một file gộp nhiều tờ khai".
 
+## Bản 1 file (mở bằng cách bấm đúp, không cần mạng)
+```bash
+cd tenfile && node build.mjs /đường/dẫn/DatTen_TKHQ.html
+```
+
 ## Test
 ```bash
 cd tenfile && npm test      # hàm thuần
