@@ -92,7 +92,7 @@ const xong = (page) => page.waitForFunction(() => rows.length && !dangChay, null
 const ds = (names) => names.map((name) => ({ name, mimeType: 'application/pdf', buffer: F[name] }));
 const THUONG = () => Object.keys(F).filter((n) => /^\d/.test(n));
 
-describe('đặt tên file', { concurrency: 3 }, () => {
+describe('đặt tên file', { concurrency: 4 }, () => {
 test('đổi tên trong thư mục: đọc đúng, file chưa chắc không bị đụng, nội dung giữ nguyên', { timeout: 300000 }, async () => {
   const { ctx, page, ngoai } = await mo();
   await page.evaluate(async (fs) => {
@@ -151,5 +151,30 @@ test('chọn file → tải ZIP; file gộp nhiều tờ khai; đổi mẫu tên
   const z = await require('../../vendor/jszip.min.js').loadAsync(fs.readFileSync(await dl.path()));
   assert.deepEqual(Object.keys(z.files).sort(), ['TKHQ_101234567890, 309876543210.pdf', 'TKHQ_101234567890.pdf']);
   await ctx.close();
+});
+
+test('bản 1 file mở bằng file://, không mạng: đổi tên hàng loạt 40 file', { timeout: 200000 }, async () => {
+  const tam = fs.mkdtempSync(join(require('node:os').tmpdir(), 'tenfile-')), out = join(tam, 'DatTen_TKHQ.html');
+  require('node:child_process').execFileSync(process.execPath, [join(ROOT, 'build.mjs'), out]);
+  const ctx = await browser.newContext({ offline: true }), page = await ctx.newPage(), ngoai = [];
+  page.on('request', (r) => { if (/^http/.test(r.url())) ngoai.push(r.url()); });
+  page.on('console', (m) => { if (/fake worker/.test(m.text())) ngoai.push(m.text()); });
+  await page.goto('file://' + out);
+  assert.equal(await page.evaluate(() => typeof showDirectoryPicker), 'function');
+  // file:// không có OPFS → thư mục giả trong bộ nhớ, cùng giao diện
+  await page.evaluate((fs) => {
+    const M = new Map(), H = (n) => ({ kind: 'file', name: n, getFile: async () => new File([M.get(n)], n), createWritable: async () => { let d; return { write: async (x) => { d = await x.arrayBuffer(); }, close: async () => { M.set(n, d); } }; } });
+    for (let i = 0; i < 40; i++) M.set(`scan${String(i).padStart(2, '0')}.pdf`, Uint8Array.from(atob(fs[i % fs.length]), (c) => c.charCodeAt(0)));
+    window.M = M;
+    window.showDirectoryPicker = async () => ({ async *values() { for (const n of [...M.keys()]) yield H(n); }, removeEntry: async (n) => { M.delete(n); },
+      getFileHandle: async (n, o) => { if (!M.has(n)) { if (!o?.create) throw new DOMException('', 'NotFoundError'); M.set(n, new Uint8Array()); } return H(n); } });
+  }, ['06 trung.pdf', '03 ngang.pdf', '07 chu.pdf'].map((n) => F[n].toString('base64')));
+  await page.click('#chonTM'); await xong(page);
+  await page.click('#doi'); await page.waitForSelector('#bao:not([hidden])');
+  assert.match(await page.textContent('#bao'), /Đã đổi tên 40\/40 file/);
+  const ten = await page.evaluate(() => [...M.keys()]);
+  assert.equal(ten.length, 40); assert.ok(ten.every((n) => /^TKHQ \d{12}( \(\d+\))?\.pdf$/.test(n)), ten.join());
+  assert.deepEqual(ngoai, []);
+  await ctx.close(); fs.rmSync(tam, { recursive: true });
 });
 });

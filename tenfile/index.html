@@ -83,7 +83,10 @@ dialog::backdrop{background:rgba(0,20,45,.6)}
 'use strict';
 const $ = (id) => document.getElementById(id);
 const V = new URL('vendor/', location.href).href;
-pdfjsLib.GlobalWorkerOptions.workerSrc = V + 'pdf.worker.min.js';
+// Bản 1 file (build.mjs) nhúng sẵn các tệp vendor dạng base64 trong window.GOI
+const giaiMa = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+const tep = (...t) => window.GOI ? URL.createObjectURL(new Blob(t.flatMap((x) => [GOI[x] ? giaiMa(GOI[x]) : x, '\n;']), { type: 'text/javascript' })) : V + t.at(-1);
+const mayPdf = new pdfjsLib.PDFWorker({ port: new Worker(tep('pdf.worker.min.js')) });   // dùng chung cho mọi file
 const DUOI = /\.(pdf|jpe?g|png)$/i;
 const RONG = 1700;                       // bề ngang trang khi OCR (~200 dpi khổ A4)
 let rows = [], thuMuc = null, tenTM = new Set(), chay = 0, dangChay = false, dangGhi = false;
@@ -92,9 +95,12 @@ let rows = [], thuMuc = null, tenTM = new Set(), chay = 0, dangChay = false, dan
 let may = null;                          // danh sách máy đọc, tạo 1 lần
 function taoMay() {
   if (!may) {
+    const loi = 'tesseract-core-simd-lstm.wasm.js', corePath = V + loi;
+    // bản 1 file: gộp lõi vào đầu worker, worker thấy TesseractCore có sẵn thì không tải nữa; dữ liệu chữ cũng nhúng luôn
+    const workerPath = tep(loi, 'self.TesseractCore = self.TesseractCore || self.TesseractCoreWASM;', window.GOI ? `self.fetch = async () => new Response(Uint8Array.from(atob('${GOI['eng.traineddata.gz']}'), (c) => c.charCodeAt(0)));` : '', 'worker.min.js');
     const n = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
     may = Promise.all(Array.from({ length: n }, async () => {
-      const w = await Tesseract.createWorker('eng', 1, { workerPath: V + 'worker.min.js', corePath: V + 'tesseract-core-simd-lstm.wasm.js', langPath: V.replace(/\/$/, ''), workerBlobURL: false });
+      const w = await new Promise((ok, hong) => Tesseract.createWorker('eng', 1, { workerPath, corePath, langPath: window.GOI ? 'https://goi' : V.replace(/\/$/, ''), cacheMethod: window.GOI ? 'none' : 'write', workerBlobURL: false, errorHandler: (e) => hong(e) }).then(ok, hong));
       await w.setParameters({ tessedit_pageseg_mode: '6', user_defined_dpi: '200' });
       return w;
     })).catch((e) => { may = null; throw e; });
@@ -129,7 +135,7 @@ async function moFile(file) {
       c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return c;
     } };
   }
-  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, worker: mayPdf }).promise;
   return {
     soTrang: doc.numPages, dong: () => doc.destroy(),
     chu: async (n) => {                  // PDF có sẵn chữ (in từ phần mềm) thì khỏi OCR
