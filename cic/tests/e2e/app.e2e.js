@@ -132,6 +132,48 @@ test('gửi sang CIC Analyzer: trang CIC mở từ Analyzer -> gửi thẳng, đ
   await ctx.close();
 });
 
+const doneEv = async (an, id) => { for (let i = 0; i < 160; i++) { const e = await an.evaluate(x => EV.find(d => d.type === 'cic-tool-done' && d.job === x), id); if (e) return e; await sleep(250); } throw new Error('không thấy done ' + id); };
+const JOBL = [{ name: 'CÔNG TY CỔ PHẦN ALPHA GIẢ LẬP', mst: '0100000001' }];
+async function openWithJob(ctx, job, accept) {
+  const an = await ctx.newPage(); await an.goto(base + 'an.html');
+  const [rep] = await Promise.all([ctx.waitForEvent('page'), an.evaluate(j => { JOB = j; openCis(); }, job)]);
+  await rep.waitForLoadState();
+  const asked = []; rep.on('dialog', d => { asked.push(d.message()); accept ? d.accept() : d.dismiss(); });
+  await rep.evaluate(d => { localStorage.clear(); window.DATA = d; }, DATA);
+  await rep.evaluate(TOOL);
+  return { an, rep, asked };
+}
+
+test('Analyzer giao việc: bấm ⚡ là tự lấy + tự gửi; giao lần 2 không cần bấm lại, chỉ hỏi cho phép 1 lần', async () => {
+  const ctx = await browser.newContext();
+  const { an, rep, asked } = await openWithJob(ctx, { type: 'cic-tool-job', id: 'j1', key: 'k1', group: 'Nhóm AN', list: JOBL, from: '', to: '', s10: true, r20: true }, true);
+  const d1 = await doneEv(an, 'j1');
+  assert.deepEqual([d1.sent, d1.miss, d1.err], [2, [], '']);
+  assert.deepEqual(await an.evaluate(() => GOT.map(g => [g.job, g.period, g.reports.map(r => r.ma).join()])), [['j1', '', '501,502']]);
+  // lần 2: cùng tên nhóm + thêm công ty, theo tháng; tool đang mở sẵn
+  await an.evaluate(l => giveJob({ type: 'cic-tool-job', id: 'j2', key: 'k1', group: 'nhóm an', list: l, from: '2026-10', to: '2026-11', s10: true, r20: false }), JOBL.concat({ name: 'CÔNG TY TNHH BETA GIẢ LẬP', mst: '0100000003' }));
+  const d2 = await doneEv(an, 'j2');
+  assert.equal(d2.sent, 1); assert.equal(d2.miss.length, 3, d2.miss.join('|'));
+  assert.equal(asked.length, 1);
+  const S = await st(rep);
+  assert.equal(Object.keys(S.groups).length, 1, 'dùng lại nhóm trùng tên');
+  assert.deepEqual(S.groups[S.cur].list.map(c => c.mst), ['0100000001', '0100000003']);
+  assert.deepEqual([S.cfg.month, S.cfg.r20, S.cfg.doPrint], ['', true, true], 'cài đặt của bạn giữ nguyên');
+  await ctx.close();
+});
+
+test('Analyzer giao việc: từ chối thì không lấy, không gửi gì; cửa sổ khác không giao được việc', async () => {
+  const ctx = await browser.newContext();
+  const { an, rep } = await openWithJob(ctx, { type: 'cic-tool-job', id: 'j1', key: 'la', group: 'X', list: JOBL }, false);
+  assert.match((await doneEv(an, 'j1')).err, /từ chối/);
+  await rep.evaluate(l => window.postMessage({ type: 'cic-tool-job', id: 'j9', key: 'la', group: 'Y', list: l }, '*'), JOBL);
+  await sleep(800);
+  assert.deepEqual(await rep.evaluate(() => OPENED), []);
+  assert.equal(await an.evaluate(() => GOT.length), 0);
+  assert.deepEqual(Object.keys((await st(rep)).groups), []);
+  await ctx.close();
+});
+
 test('gửi sang CIC Analyzer: không mở từ Analyzer -> tải file gói', async () => {
   const ctx = await browser.newContext({ acceptDownloads: true });
   const page = await ctx.newPage();
