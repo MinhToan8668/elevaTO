@@ -71,7 +71,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <li>Mở trang <b>Tra cứu theo khách hàng</b>, chọn nhóm, tick <b>S10A / R20</b>, bấm <b>▶ Lấy báo cáo</b>.</li>
 <li>Với mỗi báo cáo, tool tự nhập MST, Tra cứu, chọn bản mới nhất <b>“Đã trả gói tin”</b>, bấm Xác nhận cam kết rồi <b>mở cửa sổ báo cáo</b>. Tool lưu nội dung và <b>đặt sẵn tên file</b> làm tiêu đề cửa sổ.</li>
 <li>Lấy xong bản nào, tool tự đóng cửa sổ bản đó và chạy tiếp tới hết nhóm. <b>Không phải nhấn Ctrl + P.</b></li>
-<li>Lấy xong bấm <b>⬇ Tải PDF</b>: tool tự tạo PDF cho cả nhóm, mỗi báo cáo 1 file, <b>tên đặt sẵn</b>. Lần đầu Edge hỏi cho tải nhiều file thì bấm <b>Allow</b>. Muốn gom vào một chỗ: bấm <b>📁 Lưu PDF vào thư mục…</b> rồi chọn thư mục. Ghi xong mỗi file tool đọc lại để chắc đủ dung lượng; file nào máy không cho ghi thì tool tự tải về Downloads và báo tên.</li>
+<li>Lấy xong bấm <b>🗂 Tải ZIP cả nhóm</b>: tool tạo PDF cho cả nhóm (mỗi báo cáo 1 file, <b>tên đặt sẵn</b>) rồi gom vào <b>1 file ZIP</b>, Edge chỉ hỏi <b>Save</b> 1 lần. Mở Downloads, chuột phải file ZIP → <b>Extract All</b> là có thư mục đủ PDF. Muốn tải rời thì bấm <b>⬇ Tải từng file</b>. Edge hỏi từng file thì tắt ở Edge → <b>Settings → Downloads → Ask me what to do with each download</b>.</li>
 <li>Báo cáo lưu trong trình duyệt nên tải PDF lúc nào cũng được, kể cả bản đã lấy từ trước. Tải riêng 1 công ty: bấm vào công ty đó, chọn <b>⬇ PDF cty này</b>. Tải theo từng kỳ: mục <b>⬇ Xuất Word / PDF / Excel</b>.</li>
 <li>PDF do tool dựng lại từ nội dung báo cáo (chữ tìm và copy được), tool tự đếm chữ để chắc không thiếu. Cách ngắt trang có thể khác bản tự in bằng Ctrl + P.</li>
 <li>Mỗi công ty có nhãn theo từng loại báo cáo:
@@ -138,7 +138,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <script type="text/plain" id="src">(function () {
   'use strict';
   if (window.__cicAll) { window.__cicAll.show(); return; }
-  var VER = 'bản 29/12e';
+  var VER = 'bản 29/12g';
 
   /* ================= tiện ích chung ================= */
   var running = '', stopFlag = false, skipFlag = false;
@@ -1012,7 +1012,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
         var miss = missing();
         msg('✅ Xong lượt lấy báo cáo (' + got + ' bản mới).' +
           (miss.length ? '\nCòn thiếu ' + miss.length + ' bản:\n' + miss.slice(0, 8).join('\n') + (miss.length > 8 ? '\n…' : '') + '\nKhi CIC trả xong, bấm lại "▶ Lấy báo cáo" – tool chỉ lấy các bản còn thiếu.' : '\nĐã đủ hết.') +
-          '\nCần file PDF: bấm "⬇ Tải PDF". Cần Word gộp: mở mục "⬇ Xuất Word / PDF / Excel".', !!miss.length);
+          '\nCần file PDF: bấm "🗂 Tải ZIP cả nhóm". Cần Word gộp: mở mục "⬇ Xuất Word / PDF / Excel".', !!miss.length);
       }
       refreshPrint();
     } catch (e) {
@@ -1620,48 +1620,47 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     return { blob: new Blob(parts, { type: 'application/pdf' }), pages: pages.length, lost: o.lost };
   }
 
-  /* --- tải PDF: từng file (Downloads) hoặc ghi thẳng vào 1 thư mục bạn chọn --- */
+  /* --- tải PDF: gom cả nhóm vào 1 file ZIP (Edge chỉ hỏi Save 1 lần) hoặc tải từng file --- */
   function pdfPeriods() { return C.month ? (C.mto && C.mto !== C.month ? monthsBetween(C.month, C.mto) : [C.month]) : ['']; }
   function saveBlob(name, blob) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
   }
-  // Ghi 1 file vào thư mục rồi ĐỌC LẠI kiểm tra đủ dung lượng. Trên Windows, diệt virus / trình xem PDF / cửa sổ thư mục có thể giữ
-  // file vừa tạo làm Edge ghi hỏng, để lại file 0 KB -> đợi rồi thử lại; hết lượt thì dọn file rỗng và báo lỗi.
-  async function writeToDir(dir, name, blob, tries) {
-    var u8 = new Uint8Array(await blob.arrayBuffer()), err = null, h = null;
-    for (var k = 0; k < tries; k++) {
-      if (k) { msg('📄 ' + name + '\nMáy đang giữ file, thử ghi lại lần ' + (k + 1) + '/' + tries + '…'); await sleep(400 * k); }
-      var w = null;
-      try {
-        h = await dir.getFileHandle(name, { create: true });
-        w = await h.createWritable(); await w.write(u8);
-        await sleep(300 + 1200 * k);   // Edge ghi ra file tạm rồi mới đổi tên: để diệt virus quét xong file tạm rồi hãy chốt, lần sau chờ lâu hơn
-        await w.close(); w = null;
-        var z = (await h.getFile()).size;
-        if (z === u8.length) return;
-        err = new Error('ghi được ' + z + '/' + u8.length + ' byte');
-      } catch (e) { err = e; if (w) try { await w.abort(); } catch (x) {} }
-    }
-    try { if (h && !(await h.getFile()).size) await dir.removeEntry(name); } catch (e) {}
-    throw err;
+  // Đóng gói ZIP (không nén thêm vì PDF đã nén sẵn). files: [{ name, u8 }]; tên UTF-8 để Windows hiện đúng tiếng Việt
+  var CRC = null;
+  function crc32(u8) {
+    if (!CRC) { CRC = new Uint32Array(256); for (var i = 0; i < 256; i++) { var c = i; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[i] = c >>> 0; } }
+    var r = 0xFFFFFFFF; for (var j = 0; j < u8.length; j++) r = CRC[(r ^ u8[j]) & 255] ^ (r >>> 8);
+    return (r ^ 0xFFFFFFFF) >>> 0;
   }
-  // o: { pers: [kỳ], code: loại, mst: 1 công ty, dir: true = chọn thư mục }
+  function makeZip(files) {
+    var d = new Date(), tm = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, dt = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+    var parts = [], cen = [], at = 0, cz = 0;
+    function rec(fields) {   // [số byte, giá trị]…
+      var n = fields.reduce(function (t, f) { return t + f[0]; }, 0), u = new Uint8Array(n), v = new DataView(u.buffer), p = 0;
+      fields.forEach(function (f) { if (f[0] === 4) v.setUint32(p, f[1], true); else v.setUint16(p, f[1], true); p += f[0]; });
+      return u;
+    }
+    files.forEach(function (f) {
+      var nm = new TextEncoder().encode(f.name.normalize('NFC')), crc = crc32(f.u8), z = f.u8.length;
+      var same = [[2, 20], [2, 0x800], [2, 0], [2, tm], [2, dt], [4, crc], [4, z], [4, z], [2, nm.length], [2, 0]];
+      var c = rec([[4, 0x02014b50], [2, 20]].concat(same, [[2, 0], [2, 0], [2, 0], [4, 0], [4, at]]));
+      parts.push(rec([[4, 0x04034b50]].concat(same)), nm, f.u8); cen.push(c, nm);
+      at += 30 + nm.length + z; cz += c.length + nm.length;
+    });
+    return new Blob(parts.concat(cen, [rec([[4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, cz], [4, at], [2, 0]])]), { type: 'application/zip' });
+  }
+  // o: { pers: [kỳ], code: loại, mst: 1 công ty, zip: true = gom vào 1 file ZIP }
   async function savePdfs(o) {
     if (running || job) { msg('Tool đang chạy, đợi chạy xong hoặc bấm Dừng.', true); return; }
     if (!G()) { msg('Chưa chọn nhóm.', true); return; }
-    var dir = null, pers = o.pers || pdfPeriods();
-    if (o.dir) {
-      if (!window.showDirectoryPicker) { msg('Trình duyệt này không cho ghi thẳng vào thư mục. Dùng nút "⬇ Tải PDF".', true); return; }
-      try { dir = await window.showDirectoryPicker({ id: 'cicpdf', mode: 'readwrite' }); }
-      catch (e) { msg(e.name === 'AbortError' ? 'Chưa chọn thư mục nên chưa lưu PDF nào.' : 'Máy không cho ghi vào thư mục (' + e.message + '). Dùng nút "⬇ Tải PDF".', true); return; }
-    }
+    var pers = o.pers || pdfPeriods(), zip = null, zname = '';
     running = 'pdf'; stopFlag = skipFlag = false; render();
-    var g = G(), ok = 0, bad = [], alt = [], lost = [], seen = {}, n = 0, tot = 0, all = [];
+    var g = G(), ok = 0, bad = [], lost = [], done = [], seen = {}, n = 0, tot = 0, all = [];
     try {
       for (var p = 0; p < pers.length; p++) (await groupRecs(o.code, pers[p])).forEach(function (r) { if (r.html && (!o.mst || r.mst === o.mst)) all.push(r); });
-      tot = all.length;
+      tot = all.length; if (o.zip && tot > 1) zip = [];
       for (; n < tot && !stopFlag; n++) {
         var r = all[n], nm = safeName(r.fname);
         if (seen[nm.toUpperCase()]) nm += r.per ? ' T' + r.per.slice(5, 7) + '.' + r.per.slice(0, 4) : ' ' + r.ma;   // cùng tên giữa các tháng (mẫu tên không có ngày)
@@ -1670,21 +1669,26 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
         try {
           var pdf = await makePdf(r, nm);
           if (stopFlag) break;
-          if (dir) {
-            try { await writeToDir(dir, nm + '.pdf', pdf.blob, alt.length > 1 ? 2 : 5); ok++; }
-            catch (e) { alt.push(nm + ' (' + (e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || e) + ')'); saveBlob(nm + '.pdf', pdf.blob); await sleep(400); }
-          } else { saveBlob(nm + '.pdf', pdf.blob); await sleep(400); ok++; }
+          if (zip) zip.push({ name: nm + '.pdf', u8: new Uint8Array(await pdf.blob.arrayBuffer()) });
+          else { saveBlob(nm + '.pdf', pdf.blob); await sleep(400); }
+          ok++; done.push(r);
           if (pdf.lost) lost.push(nm);
-          g.rep.printed[r.k] = r.ma; save();
         } catch (e) { bad.push(nm + ': ' + (e.message || e)); }
       }
     } catch (e) { bad.push(String(e.message || e)); }
+    try {
+      if (zip && zip.length) {
+        var pt = function (x) { return 'T' + x.slice(5, 7) + '.' + x.slice(0, 4); }, now = new Date();
+        zname = safeName(g.name + ' - CIC ' + (o.code ? (C.lbl[o.code] || o.code) + ' ' : '') + (pers[0] ? pt(pers[0]) + (pers.length > 1 ? '-' + pt(pers[pers.length - 1]) : '') : ('0' + now.getDate()).slice(-2) + '.' + ('0' + (now.getMonth() + 1)).slice(-2) + '.' + now.getFullYear())) + '.zip';
+        saveBlob(zname, makeZip(zip));
+      }
+      done.forEach(function (r) { g.rep.printed[r.k] = r.ma; }); save();
+    } catch (e) { bad.push('File ZIP: ' + (e.message || e)); ok = 0; }
     running = ''; render();
     if (!tot && !bad.length) { msg('Chưa có báo cáo nào (' + pers.map(function (x) { return perText(x); }).join(', ') + ') để tạo PDF. Bấm "▶ Lấy báo cáo" trước.', true); return; }
-    msg((stopFlag ? '⏸ Đã dừng. ' : '✅ ') + (dir ? 'Đã lưu ' + ok + '/' + tot + ' file PDF vào thư mục "' + dir.name + '".' : 'Đã tải ' + ok + '/' + tot + ' file PDF, tên đặt sẵn.' + (tot > 1 ? '\nThiếu file? Edge hỏi "tải nhiều file" thì bấm Allow rồi bấm tải lại.' : '')) +
-      (alt.length ? '\n⚠ ' + alt.length + ' file máy không cho ghi vào thư mục nên đã tải về Downloads:\n' + alt.join('\n') : '') +
+    msg((stopFlag ? '⏸ Đã dừng. ' : '✅ ') + (zip ? 'Đã gom ' + ok + '/' + tot + ' file PDF vào 1 file ZIP' + (ok ? ': ' + zname + '\nEdge hỏi thì bấm Save 1 lần. Mở thư mục Downloads, chuột phải file ZIP → Extract All.' : '.') : 'Đã tải ' + ok + '/' + tot + ' file PDF, tên đặt sẵn.' + (tot > 1 ? '\nThiếu file? Edge hỏi "tải nhiều file" thì bấm Allow rồi bấm tải lại.' : '')) +
       (lost.length ? '\n⚠ Có hình không đọc được (vd logo), chữ vẫn đủ: ' + lost.join(', ') : '') +
-      (bad.length ? '\n⚠ Không tạo được ' + bad.length + ' file:\n' + bad.join('\n') : ''), !!(bad.length || alt.length || lost.length || stopFlag));
+      (bad.length ? '\n⚠ Không tạo được ' + bad.length + ' file:\n' + bad.join('\n') : ''), !!(bad.length || lost.length || stopFlag));
   }
   function copyText(t) {
     var ta = document.createElement('textarea'); ta.value = t; root.appendChild(ta); ta.select();
@@ -1774,7 +1778,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     '<div class="row" id="xdBox">Ngày tra thêm (khi tra cả tháng không ra): <input type="text" id="xdays" style="flex:1;min-width:150px" placeholder="vd 18/05/2026, 20/06/2026"></div>' +
         '<div class="row"><label><input type="checkbox" id="autoGrab"> Tôi tự bấm mở báo cáo cũng được: tool lưu đúng vị trí rồi đóng</label></div>' +
     '<div class="row"><button class="btn go" id="rRun">▶ Lấy báo cáo (các bản còn thiếu)</button><button class="btn stop act-stop">⏸ Dừng</button><button class="btn" id="rSkip">Bỏ qua cty</button></div>' +
-    '<div class="row"><button class="btn dl" id="pdfAll">⬇ Tải PDF</button><button class="btn" id="pdfDir" title="Chọn 1 thư mục, tool ghi hết PDF vào đó">📁 Lưu PDF vào thư mục…</button></div>' +
+    '<div class="row"><button class="btn dl" id="pdfZip" title="Gom PDF cả nhóm vào 1 file, Edge chỉ hỏi Save 1 lần">🗂 Tải ZIP cả nhóm</button><button class="btn" id="pdfAll">⬇ Tải từng file</button></div>' +
     '<div class="small">Bấm vào 1 công ty để lấy lại, tải PDF riêng cty đó, hoặc từ cty đó đến hết. ✓ đã lấy · 🖨 đã tải PDF · ⏳ CIC chưa trả · ✗ không có bản tin.</div>' +
     '<details class="nm" id="nmBox"><summary><b>📝 Đặt tên file PDF</b> <span class="small" id="fcur"></span></summary>' +
     '<div class="row" style="margin:3px 0">Kiểu: <select id="fpre" style="flex:1">' + PRESETS.map(function (p) { return '<option value="' + p.id + '">' + esc(p.t) + '</option>'; }).join('') + '<option value="custom">Tự đặt theo mẫu bên dưới</option></select></div>' +
@@ -1850,9 +1854,9 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     $('aRun').textContent = running === 'ask' ? '… Đang chạy' : (A && A.idx > 0 && A.idx < g.list.length ? '▶ Tiếp tục' : '▶ Bắt đầu');
     var nmo = C.month && C.mto && C.mto !== C.month ? monthsBetween(C.month, C.mto) : null;
     $('rRun').textContent = running === 'rep' ? '… Đang lấy' : nmo ? '▶ Lấy ' + nmo.length + ' tháng (' + perText(nmo[0]).replace('tháng ', '') + ' → ' + perText(nmo[nmo.length - 1]).replace('tháng ', '') + ')' : '▶ Lấy báo cáo (các bản còn thiếu)';
-    ['aRun', 'rRun', 'pdfAll', 'pdfDir'].forEach(function (id) { $(id).disabled = !!running; });
+    ['aRun', 'rRun', 'pdfAll', 'pdfZip'].forEach(function (id) { $(id).disabled = !!running; });
     var npdf = 0; if (g) { var p0 = C.month; pdfPeriods().forEach(function (m) { C.month = m; g.list.forEach(function (c) { codesFor(c).forEach(function (cd) { if (isOk(stOf(c.mst, cd))) npdf++; }); }); }); C.month = p0; }
-    $('pdfAll').textContent = '⬇ Tải PDF' + (npdf ? ' (' + npdf + ' file)' : '');
+    $('pdfZip').textContent = '🗂 Tải ZIP cả nhóm' + (npdf ? ' (' + npdf + ' file)' : '');
     if (!g) { $('q').innerHTML = '<div class="small" style="cursor:default">Chưa có nhóm nào.</div>'; return; }
     var html = '';
     $('gedit').textContent = editMode ? '✓ Xong sửa danh sách' : '✏️ Sửa danh sách (đổi tên cty, MST, sắp xếp, bớt)';
@@ -1962,7 +1966,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   };
   $('month').onchange = function () { if (/^\d{4}-\d{2}$/.test(this.value)) setMonth(this.value); };
   $('pdfAll').onclick = function () { savePdfs({}); };
-  $('pdfDir').onclick = function () { savePdfs({ dir: true }); };
+  $('pdfZip').onclick = function () { savePdfs({ zip: true }); };
   $('dfmt').onchange = function () { C.dfmt = this.value; save(); render(); refreshPrint(); };
   function namePreview() {
     var g = G(), c = g && g.list[0];
@@ -2174,7 +2178,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   $('expList').onclick = function (e) {
     var b = e.target.closest('button[data-x]'); if (!b) return;
     var code = b.getAttribute('data-sp'), pp = b.getAttribute('data-p');
-    if (b.getAttribute('data-x') === 'a') sendToAnalyzer(pp); else if (b.getAttribute('data-x') === 'p') savePdfs({ code: code, pers: [pp] }); else if (b.getAttribute('data-x') === 'c') copyRich(code, pp); else download(code, pp);
+    if (b.getAttribute('data-x') === 'a') sendToAnalyzer(pp); else if (b.getAttribute('data-x') === 'p') savePdfs({ code: code, pers: [pp], zip: true }); else if (b.getAttribute('data-x') === 'c') copyRich(code, pp); else download(code, pp);
   };
   $('dEach').onclick = downloadEach;
   $('rCopy').onclick = function () { msg(copyText(repTable()) ? 'Đã copy bảng tổng hợp (đúng thứ tự nhóm). Dán vào Excel.' : 'Không copy được.'); };
