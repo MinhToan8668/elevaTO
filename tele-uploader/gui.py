@@ -17,6 +17,7 @@ import threading
 import time
 import traceback
 from collections import defaultdict
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime
 from pathlib import Path
 
@@ -914,37 +915,54 @@ def api_find():
 
     async def go():
         c = await ensure_client()
-        entity = await core.resolve_target(c, runtime_cfg()["target"])
-        groups = await core.search_files(c, entity, q)
         out = []
-        for name, msgs in sorted(groups.items()):
-            first = msgs[0]
-            _, _, total = core.caption_info(first)
-            folder = next((l[2:].strip() for l in (first.message or "").splitlines() if l.startswith("📁")), "")
-            out.append({"id": first.id, "name": name, "folder": folder, "size": sum(m.file.size or 0 for m in msgs),
-                        "parts": len(msgs), "total": total, "date": first.date.astimezone().strftime("%d/%m/%Y"),
-                        "link": core.message_link(entity, first.id)})
-        return out
+        found, more = await core.search_files(c, await find_scope(c), q)
+        for f in found[:300]:
+            first = f.msgs[0]
+            out.append({"key": f.key, "name": f.name, "chat": core.chat_title(first), "folder": core.caption_folder(first),
+                        "size": f.size, "parts": len(f.parts), "total": f.total,
+                        "date": first.date.astimezone().strftime("%d/%m/%Y"),
+                        "link": core.message_link(first.chat, first.id)})
+        return out, more or len(found) > 300
     try:
-        return ok(items=run_tg(go(), timeout=60))
+        items, more = run_tg(go(), timeout=180)
+        return ok(items=items, more=more)
+    except (TimeoutError, FutureTimeout):
+        return err("Telegram trả lời quá lâu — thử lại, hoặc gõ tên file cụ thể hơn.")
     except Exception as e:  # noqa: BLE001
         return err(e)
 
 
+async def find_scope(c):
+    """Nơi lưu đã chọn trong Cài đặt. Điền sai thì vẫn tìm được trong các cuộc trò chuyện khác."""
+    try:
+        return await core.resolve_target(c, runtime_cfg()["target"])
+    except Exception as e:  # noqa: BLE001
+        S.add_log(f"Không mở được nơi lưu trong Cài đặt: {e}", "warn")
+        return None
+
+
+GETTING: set[str] = set()   # mã đang tải, tránh bấm 2 lần ghi đè lên nhau
+
+
 @web.post("/api/get")
 def api_get():
-    key = str(body().get("id", ""))
+    key = str(body().get("key", ""))
+    if key in GETTING:
+        return err("File này đang tải rồi.")
+    GETTING.add(key)
     out_dir = Path(os.path.expanduser(body().get("to") or "~/Downloads/MediaHub"))
 
     async def go():
         try:
             c = await ensure_client()
-            entity = await core.resolve_target(c, runtime_cfg()["target"])
-            dest = await core.fetch_file(c, entity, key, out_dir, GuiProgress("download"))
+            dest = await core.fetch_file(c, await find_scope(c), key, out_dir, GuiProgress("download"))
             S.notify("Tải xong", f"{dest.name} ({core.human(dest.stat().st_size)})", "success")
             open_in_finder(dest)
         except Exception as e:  # noqa: BLE001
-            S.notify("Tải lỗi", str(e), "error")
+            S.notify("Tải lỗi", str(e) or type(e).__name__, "error")
+        finally:
+            GETTING.discard(key)
     asyncio.run_coroutine_threadsafe(go(), LOOP)
     return ok()
 

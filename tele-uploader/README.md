@@ -31,7 +31,7 @@ Trong app → **Cài đặt**:
   - *Gộp video*: chọn nhiều video, sắp thứ tự bằng ↑↓. Video khác máy quay/độ phân giải thì bật *Chuyển đổi cho khớp* (nén lại H.264, dùng chip đồ hoạ của Mac).
   - *Chia / ghép file*: chia file bất kỳ thành `.part001`… và ghép lại (chọn 1 phần, app tự tìm đủ các phần).
 - **Ổ cứng**: *Quét các folder đã chọn* → file nên dọn, file trùng → tick chọn → *Đưa lên Telegram & dọn* hoặc *Thùng rác*. *Quét toàn bộ máy* → quét cả thư mục cá nhân (gồm Library, folder ẩn) và Ứng dụng, bấm vào từng folder để xem cái gì chiếm chỗ; file hệ thống/ứng dụng chỉ để xem, app không cho xoá. Muốn quét đủ mọi folder: cấp *Full Disk Access* cho Media Hub.
-- **Tìm & tải**: tìm file đã up, bấm Tải về (tự ghép file đã split).
+- **Tìm & tải**: tìm file trong mọi cuộc trò chuyện, kênh, nhóm (kể cả file do bot tải lên của web gửi, dạng `tên.001`), bấm Tải về, tự ghép file bị chia phần.
 - **🔔 Thông báo**: mọi việc xong/lỗi đều báo trong app và thông báo của macOS.
 
 Muốn app tự mở khi bật máy: System Settings → General → Login Items → thêm Media Hub.
@@ -52,7 +52,7 @@ Tất cả tính năng vẫn chạy được bằng lệnh như dưới đây.
 | `./run.sh watch` | Chạy liên tục, cứ thả file vào folder là tự up |
 | `./run.sh history` | Lịch sử đã up |
 | `./run.sh find "từ khoá"` | Tìm file trên Telegram theo tên, folder, `#hashtag` |
-| `./run.sh get <ID or tên>` | Tải về `~/Downloads/TeleUploader`, tự ghép file đã split |
+| `./run.sh get "tên file"` | Tải về `~/Downloads/TeleUploader`, tự ghép file đã split |
 | `./autostart.sh on` / `off` | Tự chạy `watch` khi mở Mac |
 
 ## Logic sắp xếp trên Telegram

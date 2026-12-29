@@ -481,7 +481,7 @@ textarea{resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospa
             <input type="text" id="q" placeholder="Tên file, tên folder, #hashtag…" style="flex:1;font-size:15px;padding:9px 12px">
             <button class="btn pri" id="findBtn">Tìm trên Telegram</button>
           </div>
-          <div class="mut small" style="margin-top:6px">File đã bị split sẽ được tải đủ các phần và tự ghép lại. Lưu vào <span id="dlDir">~/Downloads/MediaHub</span>.</div>
+          <div class="mut small" style="margin-top:6px">Tìm trong mọi cuộc trò chuyện, kênh và nhóm của bạn. File bị chia nhiều phần sẽ được tải đủ và tự ghép lại. Lưu vào <span id="dlDir">~/Downloads/MediaHub</span>.</div>
         </div>
         <div class="card hide" id="dlCard" style="margin-bottom:14px"><h3>Đang tải</h3><div id="xferDl"></div></div>
         <div class="card"><div id="findOut"><div class="empty">Nhập từ khoá để tìm.</div></div></div>
@@ -1076,13 +1076,14 @@ async function doFind() {
   const q = $("#q").value.trim(); if (!q) return;
   $("#findOut").innerHTML = `<div class="empty"><span class="spin" style="display:inline-block"></span> Đang tìm…</div>`;
   let r; try { r = await api("find", {q}); } catch (e) { $("#findOut").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-  $("#findOut").innerHTML = r.items.length ? `<div class="tbl"><table><tr><th>File</th><th>Folder</th><th class="n">Dung lượng</th><th>Phần</th><th>Ngày up</th><th></th></tr>` +
-    r.items.map(x => `<tr><td class="path"><b>${esc(x.name)}</b></td><td class="small mut">${esc(x.folder)}</td><td class="n">${human(x.size)}</td>
+  $("#findOut").innerHTML = r.items.length ? `<div class="tbl"><table><tr><th>File</th><th>Nơi lưu</th><th class="n">Dung lượng</th><th>Phần</th><th>Ngày up</th><th></th></tr>` +
+    r.items.map(x => `<tr><td class="path"><b>${esc(x.name)}</b></td><td class="small">${esc(x.chat)}${x.folder ? `<div class="mut">📁 ${esc(x.folder)}</div>` : ""}</td><td class="n">${human(x.size)}</td>
       <td>${x.total > 1 ? `<span class="tag ${x.parts < x.total ? "bad" : "acc"}">${x.parts}/${x.total}</span>` : ""}</td><td class="small">${esc(x.date)}</td>
-      <td style="white-space:nowrap"><button class="btn sm pri" data-dl="${x.id}" ${x.parts < x.total ? "disabled title='Thiếu phần'" : ""}>⬇ Tải về</button>
-      ${x.link ? `<button class="btn sm" data-link="${esc(x.link)}">Mở Telegram</button>` : ""}</td></tr>`).join("") + `</table></div>`
+      <td style="white-space:nowrap"><button class="btn sm pri" data-dl="${esc(x.key)}" ${x.parts < x.total ? "disabled" : ""}>⬇ ${x.parts < x.total ? "Chưa đủ phần" : "Tải về"}</button>
+      ${x.link ? `<button class="btn sm" data-link="${esc(x.link)}">Mở Telegram</button>` : ""}</td></tr>`).join("") + `</table></div>` +
+    (r.more ? `<div class="mut small" style="margin-top:8px">Còn kết quả chưa hiện — gõ tên cụ thể hơn để thấy đủ.</div>` : "")
     : `<div class="empty">Không tìm thấy “${esc(q)}”.</div>`;
-  $$("[data-dl]").forEach(b => b.onclick = () => api("get", {id: b.dataset.dl}).then(() => toast("Bắt đầu tải", "", "info")).catch(() => {}));
+  $$("[data-dl]").forEach(b => b.onclick = () => api("get", {key: b.dataset.dl}).then(() => toast("Bắt đầu tải", "", "info")).catch(() => {}));
   $$("[data-link]").forEach(b => b.onclick = () => api("open_url", {url: b.dataset.link}));
 }
 

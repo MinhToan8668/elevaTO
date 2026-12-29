@@ -25,6 +25,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
@@ -387,6 +388,8 @@ async def upload_one(client, entity, it: Item, cfg: dict, limit: int, conn, prog
 
 
 def message_link(entity, msg_id: int) -> str | None:
+    if entity is None or entity.__class__.__name__ == "User":
+        return None  # chat riêng / bot / Saved Messages không có link tới từng tin
     username = getattr(entity, "username", None)
     if username:
         return f"https://t.me/{username}/{msg_id}"
@@ -471,102 +474,330 @@ def notify_mac(title: str, text: str) -> None:
 
 
 # ---------------------------------------------------------------- tìm & tải lại
-PART_RE = re.compile(r"phần (\d+)/(\d+)")
+APP_PART_RE = re.compile(r"🧩 phần (\d+)/(\d+)")
+# Bot tải lên của web elevaTO ghi "tên file — phần 2/34", file đặt tên "tên file.002"
+BOT_PART_RE = re.compile(r"^(.+) — phần (\d+)/(\d+)$")
+PART_SUFFIX_RE = re.compile(r"\.(?:part)?(\d{3})$")
+SEARCH_MSGS = 1000      # số tin nhắn tối đa đọc cho mỗi lượt tìm (1 file 650MB của bot đã là 34 tin)
+SEARCH_SPLIT = 40       # số file bị chia phần tối đa được dò đủ phần trong một lượt tìm
 
 
 def caption_info(msg) -> tuple[str, int, int]:
-    """(tên file gốc, phần, tổng số phần) đọc từ caption do app tạo."""
-    text = msg.message or ""
-    name = next((l[2:].strip() for l in text.splitlines() if l.startswith("📄")), None)
-    if not name and msg.file and msg.file.name:
-        name = re.sub(r"\.part\d{3}$", "", msg.file.name)
-    m = PART_RE.search(text)
-    return name or f"file_{msg.id}", int(m.group(1)) if m else 1, int(m.group(2)) if m else 1
+    """(tên file gốc, phần, tổng số phần) — đọc được file do app này up, do bot web up, và file thường.
+    Chỉ coi là file bị chia khi ghi chú đúng mẫu VÀ đuôi file (.002 / .part002) khớp số phần: video bài giảng
+    ghi "phần 1/5" là file trọn vẹn, không được đem ghép."""
+    lines = (msg.message or "").splitlines()
+    fname = (msg.file.name if msg.file else None) or ""
+    name = next((l[2:].strip() for l in lines if l.startswith("📄")), None)
+    suffix, part, total = PART_SUFFIX_RE.search(fname), 1, 1
+    if suffix and lines:
+        bot = BOT_PART_RE.match(lines[0].strip())
+        mine = APP_PART_RE.search(msg.message) if name else None
+        got = (name, int(mine[1]), int(mine[2])) if mine else (bot[1], int(bot[2]), int(bot[3])) if bot else None
+        if got and got[2] > 1 and 1 <= got[1] <= got[2] and got[1] % 1000 == int(suffix[1]):
+            name, part, total = got
+    name = name or fname or f"file_{msg.id}{(msg.file.ext if msg.file else '') or ''}"
+    return unicodedata.normalize("NFC", name), part, total
 
 
-async def search_files(client, entity, query: str, limit: int = 100) -> dict[str, list]:
-    """Gom kết quả theo file gốc: {tên: [msg phần 1, phần 2, ...]}."""
-    groups: dict[str, dict[int, object]] = defaultdict(dict)
-    async for msg in client.iter_messages(entity, search=query, limit=limit):
-        if not msg.file:
+def caption_folder(msg) -> str:
+    return next((l[2:].strip() for l in (msg.message or "").splitlines() if l.startswith("📁")), "")
+
+
+def split_sig(msg) -> tuple:
+    """Dấu nhận dạng file bị chia: cùng tên nhưng khác folder / dung lượng / ngày (app có ghi) là file khác nhau."""
+    name, _, total = caption_info(msg)
+    meta = next((l.split(" · 🧩")[0] for l in (msg.message or "").splitlines() if l.startswith("💾")), "")
+    return msg.chat_id, name, total, caption_folder(msg), meta
+
+
+@dataclass
+class Found:
+    """Một lần upload của một file: các phần nằm trong cùng một cuộc trò chuyện."""
+    chat_id: int
+    name: str
+    total: int
+    parts: dict   # số phần → tin nhắn
+    ids: set      # mọi tin nhắn thuộc lần upload này, kể cả phần bị gửi lặp
+
+    @property
+    def msgs(self) -> list:
+        return [self.parts[i] for i in sorted(self.parts)]
+
+    @property
+    def key(self) -> str:
+        """Mã để tải: ID tin nhắn chỉ duy nhất trong một cuộc trò chuyện nên phải kèm ID cuộc trò chuyện."""
+        return f"{self.chat_id}:{self.msgs[0].id}"
+
+    @property
+    def size(self) -> int:
+        return sum(m.file.size or 0 for m in self.msgs)
+
+    @property
+    def date(self):
+        return max(m.date for m in self.msgs)
+
+
+def split_uploads(msgs) -> list[Found]:
+    """Tách các phần cùng tên thành từng lần upload, để không ghép phần của lần này vào lần khác.
+    Trong một lần, các phần có thể lộn xộn (2, 1, 3…) hoặc bị bot gửi lặp khi mạng lỗi."""
+    runs: list[Found] = []
+    last = None
+    for m in sorted(msgs, key=lambda m: m.id):
+        name, part, total = caption_info(m)
+        run = runs[-1] if runs else None
+        new = run is None or (m.date - last).total_seconds() > 24 * 3600   # vé tải của bot chỉ sống 24 giờ
+        if not new and part in run.parts:
+            # Gửi lặp thì lặp phần vừa gửi; quay về phần đầu, hoặc đã đủ bộ, là bắt đầu lần upload mới
+            new = len(run.parts) == total or part < max(run.parts) - 3
+        if new:
+            run = Found(m.chat_id, name, total, {}, set())
+            runs.append(run)
+        run.parts[part] = m
+        run.ids.add(m.id)
+        last = m.date
+    out: list[Found] = []
+    for r in runs:
+        prev = out[-1] if out else None
+        if (prev and len(prev.parts) == prev.total and len(r.parts) <= 3 and len(r.parts) < r.total
+                and min(r.parts) > max(1, r.total - 4) and all(m.file.size == prev.parts[i].file.size for i, m in r.parts.items())):
+            prev.ids |= r.ids   # vài phần cuối bị gửi lặp sau khi đã đủ bộ
             continue
-        name, part, _ = caption_info(msg)
-        groups[name].setdefault(part, msg)
-    return {k: [v[i] for i in sorted(v)] for k, v in groups.items()}
+        out.append(r)
+    return out
+
+
+async def find_uploads(client, chat, hits: list) -> list[Found]:
+    """Từ vài phần đã thấy (cùng split_sig) → đủ các phần của mọi lần upload. Kết quả tìm kiếm của Telegram hay
+    thiếu, nên ngoài tìm theo tên còn đọc các tin nhắn xung quanh (các phần được gửi gần nhau)."""
+    sig = split_sig(hits[0])
+    _, name, total, *_ = sig
+    seen = {m.id: m for m in hits}
+
+    async def read(**kw):
+        async for m in client.iter_messages(chat, **kw):
+            if m.file and split_sig(m) == sig:
+                seen[m.id] = m
+
+    await read(search=name, limit=max(500, min(total * 10, 5000)))
+    near = min(total * 2 + 200, 3000)
+    done: set[int] = set()
+    for _ in range(5):   # mỗi vòng đọc quanh những lần upload còn thiếu phần
+        todo = {i for r in split_uploads(seen.values()) if len(r.parts) < r.total for i in (min(r.ids), max(r.ids))} - done
+        if not todo:
+            break
+        for i in sorted(todo):
+            done.add(i)
+            await read(max_id=i, limit=near)
+            await read(min_id=i, limit=near, reverse=True)
+    return split_uploads(seen.values())
+
+
+async def search_everywhere(client, query: str, flt, limit: int) -> tuple[list, bool]:
+    """Tìm trong mọi cuộc trò chuyện. Trả (tin nhắn, còn nữa không). Tự lật trang vì iter_messages(None) của
+    Telethon hỏng khi Telegram không gửi next_rate, và dừng sớm khi gặp kênh ít tin nhắn."""
+    from telethon import utils
+    from telethon.errors import RPCError
+    from telethon.tl.functions.messages import SearchGlobalRequest
+    from telethon.tl.types import InputPeerEmpty, MessageEmpty
+    from telethon.tl.types.messages import Messages
+    out, seen = [], set()
+    rate, peer, last_id = 0, InputPeerEmpty(), 0
+    while len(out) < limit:
+        try:
+            r = await client(SearchGlobalRequest(q=query, filter=flt, min_date=None, max_date=None, offset_rate=rate,
+                                                 offset_peer=peer, offset_id=last_id, limit=100))
+        except (RPCError, ConnectionError) as e:
+            if not out:
+                raise
+            console.print(f"[yellow]Tìm được một phần rồi Telegram báo lỗi: {e}[/]")
+            return out, True
+        ents = {utils.get_peer_id(x): x for x in [*r.users, *r.chats]}
+        batch = [m for m in r.messages if not isinstance(m, MessageEmpty)]
+        fresh = 0
+        for m in batch:
+            m._finish_init(client, ents, None)
+            if (m.chat_id, m.id) not in seen:
+                seen.add((m.chat_id, m.id))
+                out.append(m)
+                fresh += 1
+        if not fresh or isinstance(r, Messages) or batch[-1].chat_id not in ents:
+            return out, False
+        rate = getattr(r, "next_rate", None) or int(batch[-1].date.timestamp())
+        peer, last_id = utils.get_input_peer(ents[batch[-1].chat_id]), batch[-1].id
+    return out, True
+
+
+async def search_files(client, entity, query: str) -> tuple[list[Found], bool]:
+    """Tìm file trong nơi lưu đã chọn (entity) và mọi cuộc trò chuyện. Trả (mới nhất trước, còn nữa không)."""
+    from telethon.tl.types import InputMessagesFilterDocument, InputMessagesFilterVideo
+    hits: dict[tuple, object] = {}
+    more = False
+    if entity is not None:
+        n = 0
+        async for m in client.iter_messages(entity, search=query, limit=SEARCH_MSGS):
+            hits[(m.chat_id, m.id)] = m
+            n += 1
+        more = n >= SEARCH_MSGS
+    for flt in (InputMessagesFilterDocument(), InputMessagesFilterVideo()):
+        found, left = await search_everywhere(client, query, flt, SEARCH_MSGS)
+        more = more or left
+        for m in found:
+            hits.setdefault((m.chat_id, m.id), m)
+
+    out, split = [], defaultdict(list)
+    for m in hits.values():
+        if not m.file:
+            continue
+        name, part, total = caption_info(m)
+        if total == 1:   # mỗi tin nhắn là một file riêng, kể cả khi trùng tên
+            out.append(Found(m.chat_id, name, 1, {1: m}, {m.id}))
+        else:
+            split[split_sig(m)].append(m)
+    groups = sorted(split.values(), key=lambda g: max(m.date for m in g), reverse=True)
+    more = more or len(groups) > SEARCH_SPLIT
+    for g in groups[:SEARCH_SPLIT]:
+        out += await find_uploads(client, await g[0].get_input_chat(), g)
+    return sorted(out, key=lambda f: f.date, reverse=True), more
+
+
+def chat_title(msg) -> str:
+    """Tên cuộc trò chuyện chứa tin nhắn, để biết file nằm ở đâu."""
+    chat = msg.chat
+    if chat is None:
+        return ""
+    if getattr(chat, "is_self", False):
+        return "Saved Messages"
+    return getattr(chat, "title", None) or " ".join(
+        filter(None, [getattr(chat, "first_name", None), getattr(chat, "last_name", None)])) or "Không tên"
+
+
+def safe_name(name: str) -> str:
+    """Tên file lấy từ tin nhắn (có thể do người khác gửi) → bỏ đường dẫn, ký tự lạ, tên quá dài."""
+    name = re.sub(r"[\x00-\x1f\x7f]", "", name).replace("/", "_").replace("\\", "_").replace(":", "_").strip()
+    name = name.lstrip(".") or "file"
+    stem, ext = os.path.splitext(name)
+    if len(ext.encode()) > 20:   # "Bài 1. Giới thiệu…" không phải đuôi file
+        stem, ext = name, ""
+    while len((stem + ext).encode()) > 200:
+        stem = stem[:-1]
+    return stem + ext
 
 
 async def run_find(cfg: dict, query: str) -> None:
     client = await get_client(cfg)
     try:
         entity = await resolve_target(client, cfg["target"])
-        groups = await search_files(client, entity, query)
-        if not groups:
+        found, more = await search_files(client, entity, query)
+        if not found:
             console.print(f"Không tìm thấy “{query}” trên Telegram.")
             return
-        t = Table(title=f"Kết quả “{query}” trong {cfg['target']}")
-        for col in ("ID", "File", "Folder", "Size", "Phần", "Ngày up", "Link"):
+        t = Table(title=f"Kết quả “{query}” trên Telegram")
+        for col in ("Mã", "File", "Nơi lưu", "Size", "Phần", "Ngày up", "Link"):
             t.add_column(col, overflow="fold")
-        for name, msgs in sorted(groups.items()):
-            first = msgs[0]
-            _, _, total = caption_info(first)
-            folder = next((l[2:].strip() for l in (first.message or "").splitlines() if l.startswith("📁")), "")
-            size = sum(m.file.size or 0 for m in msgs)
-            parts = f"{len(msgs)}/{total}" + (" [red]thiếu[/]" if len(msgs) < total else "")
-            t.add_row(str(first.id), name, folder, human(size), parts,
-                      f"{first.date.astimezone():%d/%m/%Y}", message_link(entity, first.id) or "")
+        for f in found:
+            first = f.msgs[0]
+            parts = f"{len(f.parts)}/{f.total}" + (" [red]thiếu[/]" if len(f.parts) < f.total else "")
+            where = " · ".join(filter(None, [chat_title(first), caption_folder(first)]))
+            t.add_row(f.key, f.name, where, human(f.size), parts,
+                      f"{first.date.astimezone():%d/%m/%Y}", message_link(first.chat, first.id) or "")
         console.print(t)
-        console.print("Tải về: [cyan]./run.sh get <ID>[/] hoặc [cyan]./run.sh get \"tên file\"[/]")
+        if more:
+            console.print("[yellow]Còn kết quả chưa hiện — gõ tên cụ thể hơn.[/]")
+        console.print("Tải về: [cyan]./run.sh get -- <Mã>[/] hoặc [cyan]./run.sh get \"tên file\"[/]")
     finally:
         await client.disconnect()
 
 
 async def fetch_file(client, entity, key: str, out_dir: Path, progress) -> Path:
-    """Tải 1 file (theo ID tin nhắn hoặc tên), tự ghép nếu bị split. Lỗi → ValueError."""
-    if key.isdigit():
-        msg = await client.get_messages(entity, ids=int(key))
+    """Tải 1 file theo mã "<chat>:<tin nhắn>", ID tin nhắn trong nơi lưu, hoặc tên. Tự ghép nếu bị split.
+    Lỗi → ValueError."""
+    m = re.fullmatch(r"(?:(-?\d+):)?(\d+)", key)
+    if m:
+        chat = await client.get_input_entity(int(m[1])) if m[1] else entity
+        msg = await client.get_messages(chat, ids=int(m[2]))
         if not msg or not msg.file:
-            raise ValueError(f"Tin nhắn {key} không có file.")
+            raise ValueError(f"Tin nhắn {key} không có file (có thể đã bị xoá).")
         name, _, total = caption_info(msg)
-        msgs = [msg] if total == 1 else (await search_files(client, entity, name)).get(name, [])
+        found = Found(msg.chat_id, name, 1, {1: msg}, {msg.id})
+        if total > 1:
+            found = next(f for f in await find_uploads(client, chat, [msg]) if msg.id in f.ids)
     else:
-        groups = await search_files(client, entity, key)
-        exact = {k: v for k, v in groups.items() if k.lower() == key.lower()}
-        groups = exact or groups
-        if len(groups) != 1:
-            raise ValueError(f"Có {len(groups)} file khớp — hãy tìm rồi tải theo ID.")
-        (name, msgs), = groups.items()
-        total = caption_info(msgs[0])[2]
-    if len(msgs) < total:
-        raise ValueError(f"Chỉ tìm thấy {len(msgs)}/{total} phần của {name}.")
+        hits, _ = await search_files(client, entity, key)
+        hits = [f for f in hits if f.name.lower() == unicodedata.normalize("NFC", key).lower()] or hits
+        if len(hits) != 1:
+            raise ValueError(f"Có {len(hits)} file khớp — hãy tìm rồi tải theo mã.")
+        found = hits[0]
+    msgs, name = found.msgs, found.name
+    if len(msgs) < found.total:
+        missing = [str(i) for i in range(1, found.total + 1) if i not in found.parts]
+        raise ValueError(f"{name}: mới có {len(msgs)}/{found.total} phần, thiếu phần {', '.join(missing[:10])}"
+                         + ("…" if len(missing) > 10 else "") + ". Có thể đang gửi dở — đợi gửi xong rồi tải lại.")
+    sizes = [x.file.size or 0 for x in msgs]
+    if len(set(sizes[:-1])) > 1 or sizes[-1] > sizes[0]:
+        raise ValueError(f"{name}: các phần không cùng một lần chia (dung lượng lệch nhau) nên không ghép để tránh hỏng file.")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    dest = out_dir / name
-    i = 1
-    while dest.exists():
-        dest = out_dir / f"{Path(name).stem} ({i}){Path(name).suffix}"
-        i += 1
-    tmp = SPLIT_DIR / f"dl_{msgs[0].id}"
+    tmp = SPLIT_DIR / f"dl_{found.chat_id}_{msgs[0].id}"
     tmp.mkdir(parents=True, exist_ok=True)
+    need = sum(sizes) * (2 if len(msgs) > 1 else 1) - sum(f.stat().st_size for f in tmp.iterdir())
+    if shutil.disk_usage(tmp).free < need + 256 * MiB:
+        raise ValueError(f"Ổ đĩa không đủ chỗ: cần trống khoảng {human(need)} để tải và ghép {name}.")
     paths = []
-    for n, m in enumerate(msgs, 1):
-        task = progress.add_task(f"{name[:40]} ({n}/{len(msgs)})", total=m.file.size)
-        target = tmp / f"part{n:03d}"
-        if not (target.exists() and target.stat().st_size == m.file.size):  # tải tiếp nếu bị ngắt
-            await client.download_media(m, file=str(target),
-                                        progress_callback=lambda d, t_, k=task: progress.update(k, completed=d, total=t_))
-        progress.update(task, completed=m.file.size)
-        progress.remove_task(task)
+    for n, x in enumerate(msgs, 1):
+        target = tmp / f"{x.id}.bin"
+        if not (target.exists() and target.stat().st_size == x.file.size):  # phần tải xong rồi thì khỏi tải lại
+            label = f"{name[:40]} ({n}/{len(msgs)})" if len(msgs) > 1 else name[:50]
+            task = progress.add_task(label, total=x.file.size)
+            part_f = target.with_suffix(".tmp")
+            try:
+                # Đưa file đã mở sẵn: nếu đưa đường dẫn, Telethon tự gắn thêm đuôi (.mp4, .001…) làm lạc mất file
+                with open(part_f, "wb") as fh:
+                    await client.download_media(x, file=fh, progress_callback=lambda d, t_, k=task: progress.update(
+                        k, completed=d, total=t_))
+            finally:
+                progress.remove_task(task)
+            got = part_f.stat().st_size
+            if x.file.size and got != x.file.size:
+                raise ValueError(f"{name}: phần {n} tải thiếu ({human(got)}/{human(x.file.size)}). Bấm Tải về lần nữa để tải tiếp.")
+            part_f.replace(target)
         paths.append(target)
+
+    dest = _reserve(out_dir, safe_name(name))
+    try:
+        await asyncio.to_thread(_join_parts, paths, dest, f"{found.chat_id}_{msgs[0].id}")
+    except BaseException:
+        dest.unlink(missing_ok=True)
+        raise
+    shutil.rmtree(tmp, ignore_errors=True)
+    return dest
+
+
+def _reserve(out_dir: Path, name: str) -> Path:
+    """Giữ chỗ một tên file chưa ai dùng (2 file trùng tên tải cùng lúc không ghi đè nhau)."""
+    p, i = Path(name), 0
+    while True:
+        dest = out_dir / (f"{p.stem} ({i}){p.suffix}" if i else name)
+        try:
+            dest.open("xb").close()
+            return dest
+        except FileExistsError:
+            i += 1
+
+
+def _join_parts(paths: list[Path], dest: Path, tag: str) -> None:
     if len(paths) == 1:
-        shutil.move(paths[0], dest)
-    else:
-        console.print(f"Ghép {len(paths)} phần…")
-        with open(dest, "wb") as out:
+        shutil.move(str(paths[0]), str(dest))
+        return
+    half = dest.with_name(f".dang-ghep-{tag}")  # ghép xong mới đổi tên → không để lại file cụt
+    try:
+        with open(half, "wb") as out:
             for p in paths:
                 with open(p, "rb") as src:
                     shutil.copyfileobj(src, out, 8 * MiB)
-    shutil.rmtree(tmp, ignore_errors=True)
-    return dest
+        half.replace(dest)
+    finally:
+        half.unlink(missing_ok=True)
 
 
 async def run_get(cfg: dict, key: str, out_dir: Path) -> None:
@@ -612,7 +843,7 @@ def main() -> None:
     fd = sub.add_parser("find", help="tìm file đã up trên Telegram")
     fd.add_argument("query")
     gt = sub.add_parser("get", help="tải file về (tự ghép nếu bị split)")
-    gt.add_argument("key", help="ID tin nhắn hoặc tên file")
+    gt.add_argument("key", help="mã file (từ lệnh find) hoặc tên file")
     gt.add_argument("--to", type=Path, default=Path("~/Downloads/MediaHub").expanduser())
     args = ap.parse_args()
 
