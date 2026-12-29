@@ -1,4 +1,4 @@
-// Hàm thuần: tìm số tờ khai trong chữ OCR, chốt số cho cả file, đặt tên. Dùng chung cho trang và test.
+// Hàm thuần: tìm số tờ khai trong chữ OCR và chốt số cho cả file. Dùng chung cho trang và test.
 (function (root) {
   'use strict';
   const boDau = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
@@ -73,19 +73,6 @@
     return { so: [], trang: 0, tt: 'khong', ly: 'Không tìm thấy số tờ khai, nhập tay' };
   }
 
-  const tachDuoi = (name) => { const m = /^(.*?)(\.[^.]+)?$/.exec(name); return [m[1], m[2] || '']; };
-  const sach = (s) => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.+$/, '');
-
-  /** Tên mới theo mẫu, thêm (2), (3)… nếu trùng. `daCo`: Set tên viết thường đã bị chiếm. */
-  function tenMoi(mau, so, tenCu, daCo) {
-    const duoi = tachDuoi(tenCu)[1].toLowerCase();
-    const m = String(mau || '').includes('{so}') ? mau : `${mau || 'TKHQ'} {so}`;
-    const goc = sach(m.replace(/\{so\}/g, so));
-    let ten = goc + duoi;
-    for (let i = 2; daCo.has(ten.toLowerCase()) && ten.toLowerCase() !== tenCu.toLowerCase(); i++) ten = `${goc} (${i})${duoi}`;
-    return ten;
-  }
-
-  const api = { boDau, docTrang, chotFile, tenMoi };
+  const api = { boDau, docTrang, chotFile };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TK = api;
 })(this);
