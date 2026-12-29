@@ -62,7 +62,6 @@ async function fetchAll(page, n) {
   await page.evaluate(TOOL);
   await newGroup(page, LIST.split('\n').slice(0, n || 2).join('\n'));
   await page.click(T + '.tabs button[data-t=rep]');
-  await page.uncheck(T + '#doPrint');
   await page.click(T + '#rRun');
   await waitIdle(page);
 }
@@ -102,18 +101,25 @@ test('lấy báo cáo: bỏ dòng "Lỗi hỏi tin trong 24H"; cá nhân lấy m
   await page.close();
 });
 
-test('cá nhân: chỉ lấy loại báo cáo được nhập', async () => {
-  const page = await browser.newPage();
+test('cá nhân trong danh sách tự lấy đủ loại, không cần chọn gì; cài đặt cũ (gõ loại, in Ctrl+P) không còn tác dụng', async () => {
+  const ctx = await browser.newContext(), page = await ctx.newPage(), pops = [];
   await page.goto(base + 'rep.html');
-  await page.evaluate(d => { localStorage.clear(); window.DATA = d; }, DATA);
+  await page.evaluate(d => { localStorage.setItem('cicAll_v1', JSON.stringify({ groups: {}, cur: '', cfg: { v: 5, tnc: 'S11A', doPrint: true } })); window.DATA = d; }, DATA);
   await page.evaluate(TOOL);
-  await newGroup(page, LIST.split('\n')[1]);
+  assert.equal(await page.$(T + '#tnc'), null); assert.equal(await page.$(T + '#doPrint'), null);
+  await newGroup(page, LIST.split('\n').slice(0, 2).join('\n'));
   await page.click(T + '.tabs button[data-t=rep]');
-  await page.uncheck(T + '#doPrint');
-  await page.fill(T + '#tnc', 'S11A'); await page.press(T + '#tnc', 'Tab');
+  ctx.on('page', p => pops.push(p));
   await page.click(T + '#rRun'); await waitIdle(page);
-  assert.deepEqual(await page.evaluate(() => OPENED), ['601']);
-  await page.close();
+  assert.deepEqual(await page.evaluate(() => OPENED), ['501', '502', '602', '601']);
+  assert.ok(pops.length === 4 && pops.every(p => p.isClosed()), 'cửa sổ báo cáo tự đóng');
+  // tự bấm mở báo cáo cá nhân trên trang: tool cũng lưu
+  await page.fill('#kw', '001090000001'); await page.click('#fnd'); await sleep(500);
+  await page.evaluate(() => [...document.querySelectorAll('#res tr')].find(r => r.textContent.includes('599')).querySelector('.view').click());
+  await page.click('#ok');
+  for (let i = 0; i < 60 && !/Đã lưu|không phải|Không lấy/.test(await msgT(page)); i++) await sleep(200);
+  assert.doesNotMatch(await msgT(page), /không phải báo cáo/);
+  await ctx.close();
 });
 
 test('gửi sang CIC Analyzer: trang CIC mở từ Analyzer -> gửi thẳng, đúng thứ tự', async () => {
@@ -159,7 +165,7 @@ test('Analyzer giao việc: bấm ⚡ là tự lấy + tự gửi; giao lần 2 
   const S = await st(rep);
   assert.equal(Object.keys(S.groups).length, 1, 'dùng lại nhóm trùng tên');
   assert.deepEqual(S.groups[S.cur].list.map(c => c.mst), ['0100000001', '0100000003']);
-  assert.deepEqual([S.cfg.month, S.cfg.r20, S.cfg.doPrint], ['', true, false], 'cài đặt của bạn giữ nguyên');
+  assert.deepEqual([S.cfg.month, S.cfg.r20], ['', true], 'cài đặt của bạn giữ nguyên');
   await ctx.close();
 });
 
@@ -209,31 +215,6 @@ test('hỏi tin: cá nhân điền Số CMND/Hộ chiếu, tự đổi Loại kh
     { kind: 'TN', name: 'NGUYỄN VĂN GIẢ', id: '001090000001', dk: '', addr: 'Việt Nam' }
   ]);
   await page.close();
-});
-
-test('in PDF trong cửa sổ báo cáo: tên file đặt sẵn, Ctrl+P → Save xong cửa sổ tự đóng (cả cá nhân)', async () => {
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
-  const titles = [], pops = [];
-  ctx.on('page', async p => {   // giả lập người dùng: đợi dải vàng sẵn sàng rồi Ctrl+P → Save
-    pops.push(p);
-    try {
-      await p.waitForFunction(() => { const h = document.getElementById('cic-hint'); return h && !h.classList.contains('wait'); }, null, { timeout: 30000, polling: 250 });
-      await p.evaluate(() => dispatchEvent(new Event('beforeprint')));
-      titles.push(await p.title());
-      await p.evaluate(() => dispatchEvent(new Event('afterprint')));
-    } catch (e) {}
-  });
-  await page.goto(base + 'rep.html');
-  await page.evaluate(d => { localStorage.clear(); window.DATA = d; }, DATA);
-  await page.evaluate(TOOL);
-  await newGroup(page, LIST.split('\n').slice(0, 2).join('\n'));
-  await page.click(T + '.tabs button[data-t=rep]');
-  await page.check(T + '#doPrint');
-  await page.click(T + '#rRun'); await waitIdle(page);
-  assert.deepEqual(titles, ['ALPHA GIẢ LẬP S10A 01.11.26', 'ALPHA GIẢ LẬP R20 01.11.26', 'NGUYỄN VĂN GIẢ R21 02.11.26', 'NGUYỄN VĂN GIẢ S11A 02.11.26']);
-  assert.ok(pops.length === 4 && pops.every(p => p.isClosed()), 'in xong tự đóng từng cửa sổ báo cáo');
-  await ctx.close();
 });
 
 // đọc lại chữ trong PDF do tool dựng: giải nén nội dung trang, đổi mã glyph -> chữ theo bảng ToUnicode của từng font
