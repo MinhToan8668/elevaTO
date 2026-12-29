@@ -7,6 +7,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import { execSync } from 'node:child_process';
+import { inflateSync } from 'node:zlib';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -27,7 +28,7 @@ before(async () => {
     catch (e) { res.writeHead(404); res.end(); }
   }).listen(0);
   base = 'http://127.0.0.1:' + server.address().port + '/';
-  browser = await (await loadPlaywright()).chromium.launch();
+  browser = await (await loadPlaywright()).chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });   // tên file tải về có dấu
 });
 after(async () => { await browser?.close(); server?.close(); });
 
@@ -158,7 +159,7 @@ test('Analyzer giao việc: bấm ⚡ là tự lấy + tự gửi; giao lần 2 
   const S = await st(rep);
   assert.equal(Object.keys(S.groups).length, 1, 'dùng lại nhóm trùng tên');
   assert.deepEqual(S.groups[S.cur].list.map(c => c.mst), ['0100000001', '0100000003']);
-  assert.deepEqual([S.cfg.month, S.cfg.r20, S.cfg.doPrint], ['', true, true], 'cài đặt của bạn giữ nguyên');
+  assert.deepEqual([S.cfg.month, S.cfg.r20, S.cfg.doPrint], ['', true, false], 'cài đặt của bạn giữ nguyên');
   await ctx.close();
 });
 
@@ -228,8 +229,63 @@ test('in PDF trong cửa sổ báo cáo: tên file đặt sẵn, Ctrl+P → Save
   await page.evaluate(TOOL);
   await newGroup(page, LIST.split('\n').slice(0, 2).join('\n'));
   await page.click(T + '.tabs button[data-t=rep]');
+  await page.check(T + '#doPrint');
   await page.click(T + '#rRun'); await waitIdle(page);
   assert.deepEqual(titles, ['ALPHA GIẢ LẬP S10A 01.11.26', 'ALPHA GIẢ LẬP R20 01.11.26', 'NGUYỄN VĂN GIẢ R21 02.11.26', 'NGUYỄN VĂN GIẢ S11A 02.11.26']);
   assert.ok(pops.length === 4 && pops.every(p => p.isClosed()), 'in xong tự đóng từng cửa sổ báo cáo');
+  await ctx.close();
+});
+
+// đọc lại chữ trong PDF do tool dựng: giải nén nội dung trang, đổi mã glyph -> chữ theo bảng ToUnicode của từng font
+function readPdf(buf) {
+  const raw = buf.toString('latin1'), obj = {};
+  for (const m of raw.matchAll(/(\d+) 0 obj\n([\s\S]*?)\nendobj/g)) obj[m[1]] = m[2];
+  const inf = id => { const b = obj[id], i = b.indexOf('stream\n') + 7; return inflateSync(Buffer.from(b.slice(i, b.lastIndexOf('\nendstream')), 'latin1')).toString('latin1'); };
+  const xref = +raw.match(/startxref\n(\d+)/)[1]; assert.equal(raw.slice(xref, xref + 4), 'xref');
+  raw.slice(xref).match(/\d{10} 00000 n/g).forEach((l, i) => assert.ok(raw.startsWith((i + 1) + ' 0 obj', +l.slice(0, 10)), 'xref đúng vị trí'));
+  const pages = Object.values(obj).filter(o => /\/Type\/Page\//.test(o)), cm = {};
+  for (const [, n, id] of pages[0] && obj[pages[0].match(/\/Resources (\d+)/)[1]].matchAll(/\/F(\w) (\d+) 0 R/g)) {
+    cm[n] = {}; for (const x of inf(obj[id].match(/ToUnicode (\d+)/)[1]).matchAll(/<(\w{4})> <(\w{4})>/g)) cm[n][x[1]] = String.fromCharCode(parseInt(x[2], 16));
+  }
+  const text = pages.map(p => { let f = ''; return [...inf(p.match(/Contents (\d+)/)[1]).matchAll(/\/F(\w) [\d.]+ Tf|<(\w+)> Tj/g)].map(m => { if (m[1]) { f = m[1]; return ''; } return m[2].match(/.{4}/g).map(g => cm[f][g]).join('') + '\n'; }).join(''); });
+  return { pages: pages.length, text, title: Buffer.from(raw.match(/\/Title <feff(\w+)>/)[1], 'hex').swap16().toString('utf16le') };
+}
+
+test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ chữ, không cắt ngang dòng bảng; lưu vào thư mục', async () => {
+  const ctx = await browser.newContext({ acceptDownloads: true });
+  const page = await ctx.newPage(), dl = [];
+  page.on('download', d => dl.push(d));
+  await page.goto(base + 'rep.html');
+  await page.evaluate(d => {
+    localStorage.clear(); window.DATA = d;
+    // báo cáo dài nhiều trang, có đường kẻ, chữ đậm / nghiêng, kiểu riêng khi in
+    ok.onclick = function () {
+      modal.style.display = 'none'; const q = pending, w = window.open('', '_blank'); OPENED.push(q.r.ma);
+      const rows = Array.from({ length: 90 }, (_, i) => '<tr><td>' + (i + 1) + '</td><td>Dư nợ cho vay ngắn hạn dòng-' + (i + 1) + '<br>ghi chú-' + (i + 1) + '</td><td align=right>1,234,' + (100 + i) + '</td></tr>').join('');
+      setTimeout(() => w.document.write('<html><head><style>table{border-collapse:collapse;width:100%}td{border:1px solid #000;padding:6px}@media print{.no{display:none}}</style></head><body><p class=no>CHỈ HIỆN TRÊN MÀN HÌNH</p><h2>BÁO CÁO TIẾNG VIỆT ĐẦY ĐỦ DẤU: ỡ ữ ặ ệ</h2><p>Số: ' + q.r.loai + '</p><p>Mã số phiếu: ' + q.r.ma + '</p><p><b>Tên:</b> <i>KH ' + q.m + '</i></p><table>' + rows + '</table></body></html>'), 150);
+    };
+  }, DATA);
+  await page.evaluate(TOOL);
+  await newGroup(page, LIST.split('\n')[0]);
+  await page.click(T + '.tabs button[data-t=rep]');
+  await page.click(T + '#rRun'); await waitIdle(page);   // Ctrl+P tắt sẵn: chạy một mạch
+  assert.match(await page.$eval(T + '#pdfAll', e => e.textContent), /2 file/);
+  await page.click(T + '#pdfAll'); await waitIdle(page);
+  assert.deepEqual(dl.map(d => d.suggestedFilename()), ['ALPHA GIẢ LẬP S10A 01.11.26.pdf', 'ALPHA GIẢ LẬP R20 01.11.26.pdf']);
+  const pdf = readPdf(await readFile(await dl[0].path())), all = pdf.text.join('');
+  assert.equal(pdf.title, 'ALPHA GIẢ LẬP S10A 01.11.26');
+  assert.ok(pdf.pages >= 4, 'nhiều trang: ' + pdf.pages);
+  assert.match(all, /BÁO CÁO TIẾNG VIỆT ĐẦY ĐỦ DẤU: ỡ ữ ặ ệ/); assert.match(all, /Mã số phiếu: 501/);
+  assert.doesNotMatch(all, /MÀN HÌNH/);
+  for (let i = 1; i <= 90; i++) {
+    const at = pdf.text.map((t, p) => (t.includes('dòng-' + i + '\n') ? 'd' + p : '') + (t.includes('ghi chú-' + i + '\n') ? 'g' + p : '')).join('');
+    assert.match(at, /^d(\d+)g\1$/, 'dòng ' + i + ' đủ và nằm trọn 1 trang: ' + at);
+  }
+  // lưu thẳng vào thư mục (dùng thư mục riêng của trình duyệt thay hộp chọn thư mục)
+  await page.evaluate(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); });
+  await page.click(T + '#pdfDir'); await waitIdle(page);
+  assert.deepEqual(await page.evaluate(async () => { const o = []; for await (const [n, h] of (await navigator.storage.getDirectory()).entries()) o.push([n, (await h.getFile()).size > 20000]); return o.sort(); }),
+    [['ALPHA GIẢ LẬP R20 01.11.26.pdf', true], ['ALPHA GIẢ LẬP S10A 01.11.26.pdf', true]]);
+  assert.equal(dl.length, 2, 'không tải trùng vào Downloads');
   await ctx.close();
 });
