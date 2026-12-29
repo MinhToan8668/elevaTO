@@ -1069,7 +1069,9 @@ async function loadMedia() {
 }
 
 /* ---------- tìm & tải ---------- */
-$("#findBtn").onclick = doFind; $("#q").onkeydown = e => e.key === "Enter" && doFind();
+$("#findBtn").onclick = doFind; 
+// isComposing: đang gõ dở dấu tiếng Việt thì Enter chỉ chốt chữ, chưa tìm
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) doFind(); });
 async function doFind() {
   const q = $("#q").value.trim(); if (!q) return;
   $("#findOut").innerHTML = `<div class="empty"><span class="spin" style="display:inline-block"></span> Đang tìm…</div>`;
