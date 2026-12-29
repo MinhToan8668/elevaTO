@@ -41,10 +41,10 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 
 <div class="card"><h2>Gửi báo cáo sang CIC Analyzer</h2>
 <ol>
-<li>Trong <b>CIC Analyzer</b> (bản có nút <b>📥 Tool CIC</b>) bấm <b>📥 Tool CIC → Mở trang CIC</b>. Ở tab CIC vừa mở, chạy <b>⚡ Tool CIC</b> và lấy báo cáo như bình thường.</li>
-<li>Lấy xong bấm <b>📊 Gửi sang CIC Analyzer</b> (hoặc tick <b>Lấy xong tự gửi</b>). Trong mục <b>⬇ Xuất Word / Excel</b>, mỗi tháng có nút <b>📊 Analyzer</b> để gửi riêng tháng đó.</li>
-<li>Analyzer hỏi làm <b>nhóm mới</b> hay <b>thêm vào nhóm</b>, rồi tự dán S10A / R20 đúng thứ tự và chạy Xử lý hàng loạt. Không phải copy / dán tay.</li>
-<li>Mở trang CIC không qua Analyzer thì nút gửi <b>tải về 1 file</b> <code>…cicpack.json</code>; trong Analyzer bấm <b>📥 Tool CIC → Nhập file gói</b>.</li>
+<li>Trong <b>CIC Analyzer</b> bấm <b>📥 Tool CIC → Mở trang CIC &amp; lấy báo cáo</b>, chọn nhóm công ty và kỳ (bản mới nhất hoặc từ tháng … đến tháng …).</li>
+<li>Ở tab CIC vừa mở, bấm <b>⚡ Tool CIC</b> <b>1 lần</b>. Tool tự nhận danh sách, tự lấy báo cáo, tự gửi về; Analyzer tự nạp và phân tích. Lần đầu tool hỏi cho phép, bấm OK.</li>
+<li>Cứ để tab CIC mở: lần lấy sau tool chạy luôn, <b>không cần bấm ⚡ nữa</b> (trang CIC tải lại thì bấm lại 1 lần).</li>
+<li>Vẫn gửi tay được: lấy xong bấm <b>📊 Gửi sang CIC Analyzer</b>. Nếu tab CIC không mở từ Analyzer, nút này <b>tải về 1 file</b> <code>…cicpack.json</code>; trong Analyzer bấm <b>📥 Tool CIC → Nhập file gói</b>.</li>
 </ol></div>
 
 <div class="card"><h2>Bước 2: Lưu danh sách công ty theo nhóm</h2>
@@ -138,7 +138,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <script type="text/plain" id="src">(function () {
   'use strict';
   if (window.__cicAll) { window.__cicAll.show(); return; }
-  var VER = 'bản 18/12';
+  var VER = 'bản 29/12';
 
   /* ================= tiện ích chung ================= */
   var running = '', stopFlag = false, skipFlag = false;
@@ -936,9 +936,10 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       for (var i = 0; i < g.list.length && !stopFlag; i++) {
         if (opt && opt.only !== undefined && i !== opt.only) continue;
         if (opt && opt.from !== undefined && i < opt.from) continue;
+        if (opt && opt.msts && opt.msts.indexOf(g.list[i].mst) < 0) continue;
         var c = g.list[i];
         skipFlag = false;
-        var force = !!(opt && !opt.miss && !opt.day);
+        var force = !!(opt && !opt.miss && !opt.day && !opt.keep);
         // 1 lần tra (cả tháng / 1 ngày) ra mọi loại báo cáo -> dùng lại, không tra lại cho loại thứ 2
         var cache = { key: null, rows: null };
         var srch = async function (k) {
@@ -967,7 +968,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
           found.forEach(function (cd) { if (codes.indexOf(cd) < 0) codes.push(cd); });
           render();
         }
-        var todo = codes.filter(function (cd) { return force || !isOk(stOf(c.mst, cd)); }).map(function (cd) { return { code: cd }; });
+        var todo = codes.filter(function (cd) { var s0 = stOf(c.mst, cd); return !isOk(s0) || (force && !(opt.jid && s0.jid === opt.jid)); }).map(function (cd) { return { code: cd }; });
         if (!todo.length) continue;
         g.rep.cur = i; render();
         for (var j = 0; j < todo.length && !stopFlag && !skipFlag; j++) {
@@ -1029,7 +1030,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
           var fname = makeName({ abbr: c.abbr || autoAbbr(c.name), sp: p.code, dt: dt, mst: c.mst, stt: i + 1 });
           var k = key(c.mst, p.code);
           await dbPut(k, { g: S.cur, mst: c.mst, sp: p.code, name: c.name, ma: row.ma, css: ex.css, links: ex.links, html: ex.html, fname: fname, dt: dt, per: per(), t: Date.now() });
-          setSt(c.mst, p.code, { ma: row.ma, f: fname, dt: dt, hoi: row.hoi });
+          setSt(c.mst, p.code, { ma: row.ma, f: fname, dt: dt, hoi: row.hoi, jid: opt && opt.jid });
           got++; save(); render();
           if (C.doPrint) {
             var pr = await printInPopup(w, fname, tag + '(' + (i + 1) + '/' + g.list.length + ') ');
@@ -1263,14 +1264,19 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   function spOrder(c) { return Object.keys(c).sort(function (a, b) { var o = { S10A: 0, R20: 1 }; return ((a in o) ? o[a] : 9) - ((b in o) ? o[b] : 9) || (a < b ? 1 : -1); }); }
   /* ---------- GỬI SANG CIC ANALYZER ----------
      Trang CIC mở từ Analyzer (nút "📥 Tool CIC → Mở trang CIC") thì gửi thẳng về Analyzer; không thì tải 1 file gói. */
-  async function sendToAnalyzer(pp) {
+  async function sendToAnalyzer(pp, job) {
     if (pp === undefined) pp = per();
     var g = G(), recs = (await groupRecs(undefined, pp)).filter(function (r) { return r.html; });
+    if (job) recs = recs.filter(function (r) {   // việc do Analyzer giao: đúng công ty, đúng loại, và không gửi bản CŨ khi lượt này lấy không được
+      var s0 = stOf(r.mst, r.sp), ix0 = idxOf(r.mst);
+      return ix0 >= 0 && job.msts.indexOf(r.mst) >= 0 && codesFor(g.list[ix0]).indexOf(r.sp) >= 0 && (job.keep || (s0 && s0.jid === job.id));
+    });
+    if (job && !recs.length) return 0;
     if (!recs.length) { msg('Chưa có báo cáo nào (' + perText(pp) + ') để gửi.', true); return; }
     msg('Đang chuẩn bị ' + recs.length + ' báo cáo (' + perText(pp) + ') để gửi sang CIC Analyzer…');
     var texts = [];
     for (var i = 0; i < recs.length; i++) texts.push(await plainText([recs[i]]));
-    var pack = { type: 'cic-tool-reports', v: 1, id: String(Date.now()), at: new Date().toISOString(), group: g.name, period: pp,
+    var pack = { type: 'cic-tool-reports', v: 1, job: job ? job.id : undefined, id: String(Date.now()), at: new Date().toISOString(), group: g.name, period: pp,
       reports: recs.map(function (r, k) { var ix = idxOf(r.mst), c = ix >= 0 ? g.list[ix] : null; return { sp: r.sp, mst: r.mst, name: c ? c.name : r.name, kind: c ? (c.kind || 'pn') : '', ma: r.ma, stt: ix >= 0 ? ix + 1 : null, text: texts[k] }; }) };
     var nTn = pack.reports.filter(function (r) { return r.kind === 'tn'; }).length;
     var what = pack.reports.length + ' báo cáo' + (nTn ? ' (có ' + nTn + ' báo cáo cá nhân)' : '') + ' – ' + perText(pp);
@@ -1279,8 +1285,9 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       var acked = false, h = function (ev) { if (ev.data && ev.data.type === 'cic-tool-ack' && ev.data.id === pack.id) acked = true; };
       window.addEventListener('message', h);
       try { op.postMessage(pack, '*'); } catch (e) {}
-      for (var w = 0; w < 20 && !acked; w++) await sleep(150);
+      for (var w = 0; w < (job ? 200 : 20) && !acked; w++) await sleep(150);
       window.removeEventListener('message', h);
+      if (acked && job) return recs.length;
       if (acked) { msg('✅ Đã gửi ' + what + ' sang CIC Analyzer.\nChuyển sang cửa sổ Analyzer: bấm OK ở hộp hỏi để xử lý.'); return; }
     }
     var blob = new Blob([JSON.stringify(pack)], { type: 'application/json' });
@@ -1289,7 +1296,86 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     a.download = safeName('CIC cho Analyzer ' + g.name + (pp ? ' T' + pp.slice(5, 7) + '.' + pp.slice(0, 4) : '') + ' ' + recs.length + 'bc ' + today()) + '.cicpack.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-    msg('Đã tải file gói ' + what + ' (' + a.download + ').\nMở CIC Analyzer → nút "📥 Tool CIC" → "Nhập file gói", chọn file này.\n(Muốn gửi thẳng không cần file: mở trang CIC từ nút "📥 Tool CIC → Mở trang CIC" trong Analyzer.)');
+    msg('Đã tải file gói ' + what + ' (' + a.download + ').\nMở CIC Analyzer → nút "📥 Tool CIC" → "Nhập file gói", chọn file này.\n(Muốn gửi thẳng không cần file: bấm "📥 Tool CIC → Mở trang CIC & lấy báo cáo" trong Analyzer.)');
+    return -1;
+  }
+
+  /* ================= VIỆC DO CIC ANALYZER GIAO =================
+     Analyzer mở trang CIC này -> bấm ⚡ -> tool chào Analyzer ('cic-tool-hello'), nhận danh sách + kỳ ('cic-tool-job'),
+     tự lấy báo cáo rồi tự gửi về. Tab còn mở, tool còn chạy thì Analyzer giao việc tiếp thẳng, không cần bấm ⚡ nữa.
+     Chỉ nhận việc từ đúng cửa sổ đã mở tab này; mỗi Analyzer (khóa riêng) phải được bạn đồng ý 1 lần. */
+  var job = null;
+  function toAnalyzer(o) { try { if (window.opener && !window.opener.closed) window.opener.postMessage(o, '*'); } catch (e) {} }
+  function onJob(ev) {
+    var d = ev.data;
+    if (!d || d.type !== 'cic-tool-job' || !window.opener || ev.source !== window.opener) return;
+    var busy = job || running ? 'Tool đang chạy việc khác' : editMode ? 'Tool đang mở phần sửa danh sách' : '';
+    toAnalyzer({ type: 'cic-tool-job-ack', job: d.id, busy: job && job.id === d.id ? '' : busy });
+    if (!busy) setTimeout(function () { runJob(d); }, 30);
+  }
+  async function runJob(d) {
+    if (job || running) return;
+    var isM = function (m) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(m || ''); };
+    var list = parse((Array.isArray(d.list) ? d.list : []).slice(0, 300).map(function (c) {
+      return String(c && c.name || '').replace(/\s+/g, ' ') + '\t' + String(c && c.mst || '').replace(/[^\d-]/g, '');
+    }).join('\n'));
+    var name = safeName(String(d.group || '')).slice(0, 80) || 'Từ CIC Analyzer', id = String(d.id || ''), k = String(d.key || '');
+    if (!list.length || !id || !k) { toAnalyzer({ type: 'cic-tool-done', job: id, err: 'Danh sách không có công ty nào đọc được.' }); return; }
+    var months = isM(d.from) ? monthsBetween(d.from, isM(d.to) ? d.to : d.from) : [''];
+    C.trust = C.trust || [];
+    if (C.trust.indexOf(k) < 0) {
+      if (!confirm('CIC Analyzer yêu cầu lấy báo cáo CIC của ' + list.length + ' khách hàng (nhóm "' + name + '") và gửi về Analyzer.\n\nBạn vừa bấm yêu cầu này trong CIC Analyzer? Bấm OK để cho phép (chỉ hỏi 1 lần cho Analyzer này).')) {
+        toAnalyzer({ type: 'cic-tool-done', job: id, err: 'Bạn đã từ chối trên trang CIC.' }); return;
+      }
+      C.trust = C.trust.concat(k).slice(-10); save();
+    }
+    job = { id: id, msts: list.map(function (c) { return c.mst; }) };
+    var old = { month: C.month, mto: C.mto, s10: C.s10, r20: C.r20, doPrint: C.doPrint }, sent = 0, miss = [], err = '', viaFile = false;
+    try {
+      // nhóm trùng tên -> dùng lại, chỉ THÊM công ty còn thiếu (không xóa ai); chưa có -> tạo mới
+      var gkey = Object.keys(S.groups).filter(function (x) { return norm(S.groups[x].name) === norm(name); })[0];
+      if (!gkey) { gkey = gid(); S.groups[gkey] = newGroup(name, list); }
+      else {
+        var has = S.groups[gkey].list.map(function (c) { return c.mst; });
+        var add = list.filter(function (c) { return has.indexOf(c.mst) < 0; });
+        if (add.length) S.groups[gkey].list = fillAbbr(S.groups[gkey].list.concat(add));
+      }
+      S.cur = gkey; S.groups[gkey].used = Date.now();
+      C.tab = 'rep'; C.s10 = d.s10 !== false; C.r20 = d.r20 !== false; C.doPrint = !!d.print; C.mto = '';
+      if (!C.s10 && !C.r20) C.s10 = true;
+      stopFlag = skipFlag = false;
+      host.style.display = ''; save(); render();
+      if (!(IN('r_kw') && B('r_find'))) {
+        msg('📊 Đã nhận ' + list.length + ' khách hàng từ CIC Analyzer.\nMở mục "Tra cứu theo khách hàng" – tool tự chạy khi thấy ô Từ khóa. (Nếu trang tải lại làm mất bảng này: bấm ⚡ thêm 1 lần, tool tự chạy tiếp.)', true);
+        await waitFor(function () { return IN('r_kw') && B('r_find'); }, 0, 700);
+      }
+      var now = new Date(), curM = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
+      for (var i = 0; i < months.length && !stopFlag; i++) {
+        C.month = months[i]; save();
+        job.keep = !!months[i] && months[i] < curM;   // tháng đã qua: dùng bản đã lưu; tháng này / bản mới nhất: tra lại cho mới
+        var r = await runRep({ msts: job.msts, jid: id, keep: job.keep }, '📊 ' + (months[i] ? perText() + (months.length > 1 ? ' (' + (i + 1) + '/' + months.length + ')' : '') + ' · ' : ''));
+        if (!r || r.err) { err = ($('st').textContent || 'Tool dừng giữa chừng').split('\nSửa xong')[0]; break; }
+        var n = await sendToAnalyzer(months[i], job);
+        if (n < 0) { viaFile = true; } else sent += n;
+        S.groups[gkey].list.forEach(function (c) {
+          if (job.msts.indexOf(c.mst) < 0) return;
+          var cds = codesFor(c);
+          if (!cds.length) miss.push((c.abbr || c.name) + (months[i] ? ' ' + perText() : '') + (stOf(c.mst, '*') === 'none' ? ': không có báo cáo' : ': chưa lấy'));
+          cds.forEach(function (cd) {
+            var s0 = stOf(c.mst, cd);
+            if (isOk(s0) && (job.keep || s0.jid === id)) return;
+            miss.push((c.abbr || c.name) + ' – ' + cd + (months[i] ? ' ' + perText() : '') + ': ' + (s0 && s0.wait ? 'CIC chưa trả' : s0 && s0.err ? 'lỗi tra cứu' : isOk(s0) ? 'lần này không lấy được bản mới' : s0 === 'none' ? 'không có bản tin' : 'chưa lấy'));
+          });
+        });
+      }
+      if (!err && stopFlag) err = 'Bạn đã bấm Dừng.';
+    } catch (e) { err = String(e.message || e); }
+    ['month', 'mto', 's10', 'r20', 'doPrint'].forEach(function (x) { C[x] = old[x]; });
+    job = null; save(); render();
+    toAnalyzer({ type: 'cic-tool-done', job: id, sent: sent, miss: miss.slice(0, 200), err: err });
+    msg((err ? '⏸ ' + err + '\n' : '✅ Xong. ') + 'Đã gửi ' + sent + ' báo cáo về CIC Analyzer.' + (viaFile ? '\nCó gói không gửi thẳng được (Analyzer đã đóng?) nên đã tải thành file .cicpack.json.' : '') +
+      (miss.length ? '\nCòn thiếu ' + miss.length + ':\n' + miss.slice(0, 8).join('\n') + (miss.length > 8 ? '\n…' : '') : '') +
+      '\n' + (err ? 'Muốn lấy tiếp: bấm "Lấy tiếp" trong Analyzer.' : 'Chuyển sang cửa sổ Analyzer để xem. Cứ để tab này mở – lần sau khỏi bấm ⚡.'), !!(err || miss.length));
   }
   async function plainText(recs) {
     var fr = document.createElement('iframe');
@@ -1449,7 +1535,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     '<div class="st" id="st">Sẵn sàng.</div><div class="q" id="q"></div>' +
     '</div></div>';
   function $(id) { return root.getElementById(id); }
-  function msg(t, warn) { if (!root) return; $('st').textContent = t; $('st').className = 'st' + (warn ? ' warn' : ''); }
+  function msg(t, warn) { if (!root) return; if (job) toAnalyzer({ type: 'cic-tool-progress', job: job.id, text: t }); $('st').textContent = t; $('st').className = 'st' + (warn ? ' warn' : ''); }
   function place() { host.style.cssText = 'position:fixed;bottom:12px;z-index:2147483647;' + (C.left ? 'left:12px;' : 'right:12px;'); }
   place();
 
@@ -1918,7 +2004,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   $('side').onclick = function () { C.left = !C.left; save(); place(); };
   $('min').onclick = function () { var b = $('body'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
   $('x').onclick = function () {
-    stopFlag = true; clearInterval(patchTimer);
+    stopFlag = true; clearInterval(patchTimer); window.removeEventListener('message', onJob);
     patched.forEach(function (w) { try { w.open = w.__cicOrigOpen; } catch (e) {} });
     host.remove(); delete window.__cicAll;
   };
@@ -1945,6 +2031,9 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     } else if (A0.running && A0.idx < g0.list.length && askState()) { msg('Tiếp tục phiên hỏi tin trước...'); setTimeout(runAsk, 800); }
     else msg('Nhóm đang chọn: "' + g0.name + '" (' + g0.list.length + ' công ty).');
   } else msg('Chưa có nhóm. Mở "📋 Dán danh sách", dán Tên công ty + MST rồi bấm "Lưu thành nhóm mới".');
+  // mở từ CIC Analyzer -> báo "tool đã sẵn sàng" để nhận việc
+  window.addEventListener('message', onJob);
+  toAnalyzer({ type: 'cic-tool-hello', ver: VER });
 })();
 </script>
 <script>
