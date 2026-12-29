@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đặt tên hồ sơ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%2316C291'/%3E%3Cpath d='M20 22h24M32 22v24' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="kinh.css?v=4">
+<link rel="stylesheet" href="kinh.css?v=6">
 <script>try{const t=localStorage.getItem('tenfile_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
 <header>
 <svg class="logo" viewBox="0 0 52 52" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2EDDAB"/><stop offset="1" stop-color="#0C9871"/></linearGradient></defs><rect width="52" height="52" rx="15" fill="url(#lg1)"/><rect x="10" y="16" width="14" height="25" rx="4" fill="#fff" opacity=".42"/><path d="M21 11h12l8 8v20a4 4 0 0 1-4 4H21a4 4 0 0 1-4-4V15a4 4 0 0 1 4-4z" fill="#fff"/><path d="M33 11l8 8h-6a2 2 0 0 1-2-2z" fill="#F7C65B"/><path d="M22 28h14M22 34h9" stroke="#12A67D" stroke-width="3" stroke-linecap="round"/></svg>
 <h1>Đặt tên <span>Hồ sơ</span></h1>
-<p class="ky"><b>Toàn đẹp trai</b><i>•</i>Chạy hoàn toàn trên máy bạn</p>
-<p class="mota">Đọc tiêu đề, số, ngày, số LC và số tiền trong bản scan rồi đặt tên cả loạt theo cú pháp của bạn. Không có gì được gửi lên mạng.</p>
+<p class="ky"><b>Toàn đẹp trai</b><i>•</i>Đọc ngay trên máy bạn</p>
+<p class="mota">Đọc tiêu đề, số, ngày, số LC và số tiền trong bản scan rồi đặt tên cả loạt theo cú pháp của bạn. Hồ sơ không rời máy, trừ khi bạn bấm nhờ AI đọc.</p>
 <button class="btn" id="nen" type="button" aria-label="Đổi nền sáng, tối" title="Đổi nền sáng, tối"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.500v2M4.6 4.600l1.500 1.500M17.900 17.900l1.500 1.500M2.500 12h2M19.500 12h2M4.600 19.400l1.500-1.500M17.900 6.100l1.500-1.500"/></svg></button>
 </header>
 <main>
@@ -36,10 +36,16 @@
     <div class="wrap"><table id="bang"><thead><tr><th><input type="checkbox" id="all" aria-label="Chọn tất cả"></th><th>Đầu trang</th><th>File cũ</th><th>Loại</th><th>Số, LC, số tiền</th><th>Tên mới</th><th>Kết quả</th></tr></thead></table></div>
     <div class="thanh"><span id="tien" role="status"></span><progress id="pg" max="1" value="0" aria-label="Tiến độ đọc"></progress><button class="btn sm" id="dung">Dừng</button>
       <button class="btn" id="moi" title="Xóa danh sách trên màn hình để làm hồ sơ khác, file trong máy giữ nguyên">Làm bộ mới</button><button class="btn" id="docLai" hidden>Đọc lại thư mục</button>
-      <button class="btn" id="copy">Copy danh sách</button><button class="btn" id="zip">Tải ZIP</button><button class="btn pri" id="doi" hidden>Đổi tên</button></div>
+      <button class="btn" id="ai" hidden>Nhờ AI đọc</button><button class="btn" id="copy">Copy danh sách</button><button class="btn" id="zip">Tải ZIP</button><button class="btn pri" id="doi" hidden>Đổi tên</button></div>
   </div>
 </section>
 <section id="p2" role="tabpanel" hidden>
+  <h2>AI đọc giúp (Gemini)</h2>
+  <p class="nho">Dùng cho báo cáo máy chưa chắc: chữ viết tay, dấu đè, mẫu lạ. AI đọc xong, số nào máy cũng thấy trên trang thì mới tự tích, còn lại vẫn chờ bạn xem. Key chỉ lưu trong trình duyệt này, dùng chung với FinLens và e-Invoice.</p>
+  <p class="nho" style="color:var(--warn);margin-top:4px"><b>Trang cần đọc sẽ gửi sang Google.</b> Với key miễn phí, Google được dùng nội dung đó để cải thiện sản phẩm và có thể cho người duyệt đọc. Hồ sơ khách hàng nên dùng key trả phí (project đã bật thanh toán) và theo quy định của ngân hàng.</p>
+  <div class="bar"><input type="password" id="aiKey" size="42" placeholder="Dán Gemini API key" aria-label="Gemini API key" autocomplete="new-password" spellcheck="false"><button class="btn pri" id="aiLuu">Lưu key</button><button class="btn" id="aiThu">Thử key</button><button class="btn" id="aiXoa">Xóa key</button><label>Model <select id="aiModel"></select></label></div>
+  <label><input type="checkbox" id="aiTuDong"> Đọc xong thì tự nhờ AI với các báo cáo chưa chắc</label>
+  <p class="nho" id="aiTT" role="status" style="margin-top:6px"></p>
   <h2>Cú pháp hay dùng</h2>
   <p class="nho">Chọn ở ô "Cú pháp" để áp một kiểu cho mọi loại, hoặc bấm khi sửa từng loại. <code>[...]</code> là phần tự bỏ khi không đọc được giá trị.</p>
   <div class="cpl" id="cpl"></div>
@@ -55,7 +61,7 @@
 <dialog id="dlg" aria-label="Xem và đặt tên"><div class="pn">
   <div class="xem"><div class="nav"><button class="btn sm" id="trTruoc">Trang trước</button><span id="trSo"></span><button class="btn sm" id="trSau">Trang sau</button><span class="sp"></span><button class="btn sm" id="xoay" title="Trang bị ngược hoặc nằm ngang: xoay rồi đọc lại">Xoay và đọc lại</button><button class="btn sm" id="docKy">Đọc kỹ lại trang này</button><button class="btn sm" id="phong">Phóng to</button></div><p class="nho" style="padding:7px 14px">Kéo chuột khoanh một vùng trên trang để đọc riêng chỗ đó.</p><div class="khung"><div class="giay" id="giay"><img id="trAnh" alt="Trang đang xem"><div class="vung" id="vung" hidden></div><div class="kqv" id="kqv" hidden></div></div></div></div>
   <div class="dat">
-    <div class="bar" style="margin:0"><h2 id="fTieuDe" style="flex:1;overflow-wrap:anywhere"></h2><button class="btn sm" id="dong">Đóng</button></div>
+    <div class="bar" style="margin:0"><h2 id="fTieuDe" style="flex:1;overflow-wrap:anywhere"></h2><button class="btn sm" id="aiMot">Nhờ AI đọc</button><button class="btn sm" id="dong">Đóng</button></div>
     <div id="fPhan"></div>
     <div><h3>1. Đây là báo cáo gì?</h3><div class="f"><label for="fLoai">Loại</label><select id="fLoai"></select><label for="fTen">Tên loại</label><input type="text" id="fTen"><label for="fMa">Viết tắt</label><input type="text" id="fMa"><label for="fDong">Nhận diện bằng tiêu đề</label><input type="text" id="fDong"></div>
       <div id="oDong"><p class="nho" style="margin:6px 0">Bấm dòng tiêu đề đọc được trên trang:</p><div class="chips" id="cDong"></div></div></div>
@@ -71,10 +77,11 @@
 <script src="vendor/tesseract.min.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
-<script src="core.js?v=4"></script>
-<script src="mau.js?v=4"></script>
-<script src="loai.js?v=4"></script>
-<script src="doc.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="core.js?v=6"></script>
+<script src="mau.js?v=6"></script>
+<script src="loai.js?v=6"></script>
+<script src="doc.js?v=6"></script>
+<script src="ai.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

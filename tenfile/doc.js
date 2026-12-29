@@ -78,7 +78,7 @@ async function moFile(file) {
     soTrang: doc.numPages, dong: () => doc.destroy(),
     // Trang in từ phần mềm có sẵn chữ → khỏi OCR. Trang scan mà máy scan nhúng sẵn chữ thì không tin, vẫn OCR lại.
     chu: async (n) => {
-      const pg = await doc.getPage(n), tc = await pg.getTextContent(), its = tc.items.filter((i) => i.str && i.str.trim());
+      const pg = await doc.getPage(n), tc = await pg.getTextContent(), its = tc.items.map((i) => (i.str ? { ...i, str: i.str.replace(/[\u0000-\u001f\u007f-\u00a0\u200b-\u200d\ufeff\ue000-\uf8ff]/g, ' ') } : i)).filter((i) => i.str && i.str.trim());   // PDF của core ngân hàng chèn ký tự ẩn giữa các chữ
       if (its.reduce((a, i) => a + i.str.length, 0) < 40) return null;
       const op = await pg.getOperatorList({ intent: 'print' }), O = pdfjsLib.OPS, [x0, y0, x1, y1] = pg.view, trang = Math.abs((x1 - x0) * (y1 - y0));
       let m = [1, 0, 0, 1, 0, 0], che = 0, an = 0, hien = 0, truoc = 0; const ngan = [];
