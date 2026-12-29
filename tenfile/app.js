@@ -6,17 +6,17 @@ const DUOI = /\.(pdf|jpe?g|png)$/i;
 
 // ───────── Thiết lập (lưu trên trình duyệt) ─────────
 const KHOA = 'tenfile_v3';
-const banSao = (r) => ({ id: r.id, ma: r.ma, ten: r.ten, tuKhoa: [...r.tuKhoa], mau: r.mau, nhanSo: [...r.nhanSo], nhanNgay: [...r.nhanNgay], nhanTen: [...r.nhanTen], nhanLc: [...(r.nhanLc || [])], nhanTien: [...(r.nhanTien || [])], bat: r.bat !== false, ...(r.dauHieu ? { dauHieu: r.dauHieu, dangSo: r.dangSo } : {}), ...(r.gom ? { gom: r.gom } : {}), ...(r.rieng ? { rieng: true } : {}) });
-const macDinh = () => ({ v: 3, loai: MAU.LOAI.map(banSao), cuPhap: [...MAU.CU_PHAP], xoa: [], cach: 'uutien', chung: '', khongDau: false });
+const banSao = (r) => ({ id: r.id, ma: r.ma, ten: r.ten, tuKhoa: [...r.tuKhoa], mau: r.mau, nhanSo: [...r.nhanSo], nhanNgay: [...r.nhanNgay], nhanTen: [...r.nhanTen], nhanLc: [...(r.nhanLc || [])], nhanTien: [...(r.nhanTien || [])], bat: r.bat !== false, ...(r.dauHieu ? { dauHieu: r.dauHieu, dangSo: r.dangSo } : {}), ...(r.giuHd ? { giuHd: true } : {}), ...(r.ngayRieng ? { ngayRieng: true } : {}), ...(r.gom ? { gom: r.gom } : {}), ...(r.rieng ? { rieng: true } : {}) });
+const macDinh = () => ({ v: 3, loai: MAU.LOAI.map(banSao), cuPhap: [...MAU.CU_PHAP], xoa: [], cach: 'uutien', chung: '', khongDau: false, aiTuDong: false });
 // Tên viết tắt bản trước tự sinh ("BIÊN BẢN KIỂM KÊ" → BBKK): ai chưa sửa thì đổi sang tên dễ đọc
 const tatCu = (t) => TK.boDau(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w && !['va', 'cua', 'cho', 'the', 'of', 'and', 've', 'viec'].includes(w)).map((w) => w[0]).join('').toUpperCase().slice(0, 7);
 function chuan(d) {                              // kiểm dữ liệu nạp vào (localStorage hoặc file người khác gửi)
   if (!d || ![2, 3].includes(d.v) || !Array.isArray(d.loai)) throw new Error('không phải file thiết lập của tool này');
   const chu = (x, n = 200) => String(x ?? '').slice(0, n), ds = (x) => (Array.isArray(x) ? x : []).map((s) => chu(s)).filter(Boolean).slice(0, 60);
-  const o = { v: 3, cuPhap: ds(d.cuPhap), xoa: ds(d.xoa), cach: ['uutien', 'tach', 'ghep'].includes(d.cach) ? d.cach : 'uutien', chung: chu(d.chung), khongDau: !!d.khongDau, loai: [] };
+  const o = { v: 3, cuPhap: ds(d.cuPhap), xoa: ds(d.xoa), cach: ['uutien', 'tach', 'ghep'].includes(d.cach) ? d.cach : 'uutien', chung: chu(d.chung), khongDau: !!d.khongDau, aiTuDong: !!d.aiTuDong, loai: [] };
   for (const r of d.loai) {
     if (!r || !r.id || o.loai.some((x) => x.id === String(r.id))) continue;
-    const g = MAU.LOAI.find((x) => x.id === r.id), m = banSao({ id: chu(r.id, 40), ma: chu(r.ma, 60), ten: chu(r.ten), tuKhoa: ds(r.tuKhoa), mau: chu(r.mau), nhanSo: ds(r.nhanSo), nhanNgay: ds(r.nhanNgay), nhanTen: ds(r.nhanTen), nhanLc: ds(r.nhanLc), nhanTien: ds(r.nhanTien), bat: r.bat !== false, rieng: !g, dauHieu: g?.dauHieu, dangSo: g?.dangSo, gom: g?.gom });
+    const g = MAU.LOAI.find((x) => x.id === r.id), m = banSao({ id: chu(r.id, 40), ma: chu(r.ma, 60), ten: chu(r.ten), tuKhoa: ds(r.tuKhoa), mau: chu(r.mau), nhanSo: ds(r.nhanSo), nhanNgay: ds(r.nhanNgay), nhanTen: ds(r.nhanTen), nhanLc: ds(r.nhanLc), nhanTien: ds(r.nhanTien), bat: r.bat !== false, rieng: !g, dauHieu: g?.dauHieu, dangSo: g?.dangSo, gom: g?.gom, giuHd: g?.giuHd, ngayRieng: g?.ngayRieng });
     if (d.v === 2 && g) {                        // nâng cấp loại có sẵn, giữ những gì người dùng đã sửa
       const cu = MAU.CU[g.id]; if (cu && m.ma === cu[0]) m.ma = g.ma; if (cu && m.mau === cu[1]) m.mau = g.mau;
       for (const k of ['tuKhoa', 'nhanSo', 'nhanNgay', 'nhanTen', 'nhanLc', 'nhanTien']) m[k] = [...new Set([...m[k], ...g[k]])];
@@ -46,7 +46,7 @@ let files = [], thuMuc = null, tenTM = new Set(), luot = 0, dangChay = false, da
 const NHAN = { cho: 'Chờ đọc', ok: 'Đã khớp', xem: 'Cần xem lại', khong: 'Chưa biết loại', loi: 'Lỗi', tay: 'Bạn đã đặt', xong: 'Đã đổi tên' };
 function bao(t, loi) { $('bao').textContent = t; $('bao').className = 'bao' + (loi ? ' loi' : ''); $('bao').hidden = !t; }
 $('bao').onclick = () => bao(''); $('bao').title = 'Bấm để đóng';
-const moiFile = (file) => ({ file, ten: file.name, laPdf: /\.pdf$/i.test(file.name), N: 0, pages: [], cat: new Set(), noi: new Set(), tay: new Map(), cach: '', docs: [{ khoa: 'cho', tt: 'cho', ly: '', gt: {}, chon: false, tu: 1, den: 1 }], tb: null, dang: '', du: false, loi: '' });
+const moiFile = (file) => ({ file, ten: file.name, laPdf: /\.pdf$/i.test(file.name), N: 0, pages: [], cat: new Set(), noi: new Set(), tay: new Map(), ai: new Map(), cach: '', docs: [{ khoa: 'cho', tt: 'cho', ly: '', gt: {}, chon: false, tu: 1, den: 1 }], tb: null, dang: '', du: false, loi: '' });
 
 // ───────── Đọc file ─────────
 let soDangDoc = 0;
@@ -55,7 +55,7 @@ async function docFile(may, r, lan) {
   try {
     f = await moFile(r.file); r.N = f.soTrang;
     const nho = { goc: 0 }, dang = new Map(), dau = TL.loai.find((x) => x.bat)?.id;
-    const lay = (n) => { if (r.pages[n]) return Promise.resolve(r.pages[n]); if (!dang.has(n)) { const h = docTrang(may, f, n, nho, TL.loai, { nhanh: r.N > 2 && !hetTrang() }); h.catch(() => {}); dang.set(n, h); } return dang.get(n); };
+    const lay = (n) => { if (r.pages[n] && !r.pages[n].chiAI) return Promise.resolve(r.pages[n]); if (!dang.has(n)) { const h = docTrang(may, f, n, nho, TL.loai, { nhanh: r.N > 2 && !hetTrang() }); h.catch(() => {}); dang.set(n, h); } return dang.get(n); };
     const hetTrang = () => (r.cach || TL.cach) !== 'uutien';
     for (let n = 1; n <= r.N; n++) {
       if (lan !== luot) break;
@@ -76,12 +76,12 @@ async function docFile(may, r, lan) {
     }
     await Promise.allSettled(dang.values());
     if (lan === luot) { r.dang = 'Đang đọc số, ngày, số tiền'; hen(); await Promise.all(canDocSau(r).map((p) => docSau(may, f, p, TL.loai))); await docTongFile(may, f, r); }
-    if (lan === luot) r.du = Array.from({ length: r.N }, (_, i) => r.pages[i + 1]).every(Boolean);
+    if (lan === luot) r.du = Array.from({ length: r.N }, (_, i) => r.pages[i + 1]).every((p) => p && !p.chiAI);
     if (lan === luot) r.xongDoc = true;
   } catch (e) { r.loi = e?.name === 'PasswordException' ? 'PDF có mật khẩu' : 'Không mở được file: ' + (e?.message || e); r.xongDoc = true; }
   finally { soDangDoc--; try { await f?.dong(); } catch (e) {} r.dang = ''; if (files.includes(r)) { chot(r); hen(); } }
 }
-const thuTu = (r, s) => { const i = TL.loai.findIndex((l) => l.id === (r.tay.get(s.khoa || String(s.tu))?.loai || s.id)); return i < 0 ? (s.tieuDe ? 900 : 999) : i; };
+const thuTu = (r, s) => { const i = TL.loai.findIndex((l) => l.id === (r.tay.get(s.khoa || String(s.tu))?.loai || (timLoai(r.ai.get(s.khoa || String(s.tu))?.loai)?.bat ? r.ai.get(s.khoa || String(s.tu)).loai : s.id))); return i < 0 ? (s.tieuDe ? (s.tu === 1 && BC.laTieuDe(s.tieuDe) ? Math.max(TL.loai.findIndex((l) => l.id === 'tkhq'), TL.loai.findIndex((l) => l.gom && l.bat)) + 0.5 : 900) : 999) : i; };   // trang 1 có tiêu đề rõ mà chưa thuộc loại nào: vẫn là báo cáo chính, chỉ thua tờ khai và bộ chứng từ
 // Trong file nhiều chứng từ, chỉ những trang này cần đọc sâu để đặt tên
 function canDocSau(r) {
   const ps = r.pages.filter(Boolean); if (!ps.length) return [];
@@ -113,7 +113,7 @@ async function chay(ds) {
     const may = await taoMay(); let i = 0;
     await Promise.all(Array.from({ length: SO_VIET + 1 }, async () => { while (i < ds.length && lan === luot) await docFile(may, ds[i++], lan); }));
   } catch (e) { bao('Không khởi động được máy đọc chữ: ' + (e?.message || e), true); }
-  if (lan === luot) { dangChay = false; window.giay = (performance.now() - batDau) / 1000; capNhat(); }
+  if (lan === luot) { dangChay = false; window.giay = (performance.now() - batDau) / 1000; capNhat(); if (TL.aiTuDong && AI.keys().length) nhoAI(canAI()); }
 }
 
 // ───────── Từ các trang đã đọc → danh sách báo cáo trong file ─────────
@@ -137,32 +137,57 @@ function giaTri(r, d) {                          // giá trị đọc được +
   return { g, o };
 }
 const suaTayCo = (t) => COT.some((k) => t[k] !== undefined);
+// ───────── Kết quả AI: giá trị nào máy cũng đọc thấy trên trang thì mới coi là chắc ─────────
+const dongCua = (r, s) => r.pages.filter((p) => p && p.n >= s.tu && p.n <= s.den).flatMap((p) => [...(p.lines || []), ...(p.het || [])]);
+function khopAI(r, s, k, v) {
+  const L = dongCua(r, s);
+  if (k === 'tien') { const ds = L.flatMap((l) => BC.tienTrong(l)); return ds.some((t) => bangTien(t.v, v) && !t.ngo) && (!v.tt || ds.some((t) => t.v.tt === v.tt) || L.some((l) => l.ws.some((w) => BC.maTien(w.t) === v.tt))); }   // loại tiền cũng phải có trên trang
+  if (k === 'ngay') return L.some((l) => l.ws.some((w, i) => /\d/.test(w.t) && (() => { const n = BC.docNgay(l.ws.slice(Math.max(0, i - 1), i + 9).map((x) => x.t).join(' ')); return n && ngayChu(n) === ngayChu(v); })()));
+  if (k === 'ky') return BC.docKy(L.map(BC.chuDong).join('\n')) === v;
+  if (k === 'ten') { const g = BC.gon(v); return L.some((l, i) => BC.timGan(g, BC.gon(BC.chuDong(l) + ' ' + (L[i + 1] ? BC.chuDong(L[i + 1]) : '')))); }
+  const m = BC.khoaSo(v); return L.some((l) => l.ws.some((w, i) => { let t = ''; for (let j = i; j < l.ws.length && j < i + 5; j++) { t += l.ws[j].t; if (BC.khoaSo(t) === m || BC.khoaSo(t.replace(/^[^:]*:/, '')) === m) return true; } return false; }));
+}
 function chotDoan(r, s) {                        // 1 đoạn trang → loại, giá trị, tên gốc, độ chắc
-  const t = r.tay.get(s.khoa) || {}, loai = t.loai ? timLoai(t.loai) : timLoai(s.id);
-  const d = { ...s, loai, tt: 'ok', ly: '' }, { g, o } = giaTri(r, d);
-  const y = !loai && s.tieuDe ? BC.goiY(s.tieuDe, g) : null, l = loai || y;
+  const t = r.tay.get(s.khoa) || {}, ai = r.ai.get(s.khoa), laAI = !t.loai && ai?.loai && timLoai(ai.loai)?.bat ? timLoai(ai.loai) : null, loai = t.loai ? timLoai(t.loai) : laAI || timLoai(s.id);
+  const d = { ...s, tieuDe: !loai && ai?.tieuDe || s.tieuDe, loai, tt: 'ok', ly: '' }, { g, o } = giaTri(r, d), coAI = (k) => ai?.[k] !== undefined && t[k] === undefined;
+  if (ai) for (const k of COT) if (coAI(k)) o[k] = ai[k];
+  const y = loai ? null : ai && (ai.tieuDe || ai.tenLoai) ? { ...BC.goiY(ai.tieuDe || ai.tenLoai, { so: o.so && (g.so || {}), lc: o.lc, tien: o.tien, ngay: o.ngay }), ...(ai.tenLoai ? { ten: ai.tenLoai } : {}), ...(ai.vietTat ? { ma: ai.vietTat } : {}) } : s.tieuDe ? BC.goiY(s.tieuDe, g) : null, l = loai || y;
   d.goiY = y; d.gt = { ...o, loai: l?.ma, tenloai: l?.ten, goc: r.ten.replace(/\.[^.]+$/, ''), trang: s.tu === s.den ? String(s.tu) : `${s.tu}-${s.den}` };
   d.mau = t.mau || (loai && TL.chung) || l?.mau || ''; d.doc = g; d.them = [];
   if (!l) { d.tt = 'khong'; d.ly = 'Không thấy tiêu đề quen, mở xem để đặt tên'; return d; }
-  if (y) { d.tt = 'khong'; d.ly = `Tiêu đề: ${s.tieuDe}`; return d; }
+  if (y) { d.tt = 'khong'; d.ly = ai ? `AI đọc: ${ai.tenLoai || ai.tieuDe}. Mở xem và bấm Lưu để tool nhớ loại này` : `Tiêu đề: ${s.tieuDe}`; return d; }
   if (t.xacNhan) { d.tt = 'tay'; return d; }      // đã bấm Lưu trong khung xem
   const dung = BC.dungTen(d.mau, { ...d.gt, stt: 1 }).dung, co = (k) => dung.includes(k) && t[k] === undefined, lo = [];   // ô nào người dùng đã sửa thì không nghi nữa
-  const xet = (k, ten, x) => { if (!co(k) || !x) return; if (!daKiem(x)) lo.push(`${ten} đọc 2 lần chưa khớp`); else if (x.ngo) lo.push(x.ngo); };
+  const chuGT = (k, v) => (k === 'tien' ? BC.chuTien(v) : k === 'ngay' ? ngayChu(v) : v), giong = (k, a, b) => (k === 'tien' ? bangTien(a, b) : k === 'ngay' ? ngayChu(a) === ngayChu(b) : BC.khoaSo(String(a)) === BC.khoaSo(String(b)));
+  const chuaDoi = (k, ten) => {
+    const x = g[k], chac = x && !x.ngo && !x.sai && (k === 'ten' || daKiem(x));
+    if (k === 'ngay' && loai.ngayRieng && !g.ngay) lo.push('Ngày do AI đọc, có thể là chữ viết tay');
+    else if (k === 'ten' && g.ten && !BC.timGan(BC.gon(g.ten.v), BC.gon(ai.ten)) && !BC.timGan(BC.gon(ai.ten), BC.gon(g.ten.v))) lo.push(`Tên công ty: AI đọc ${ai.ten}, máy đọc ${g.ten.v}`);
+    else if (k !== 'ten' && chac && !giong(k, x.v, ai[k])) lo.push(`${ten}: AI đọc ${chuGT(k, ai[k])}, máy đọc ${chuGT(k, x.v)}`);       // đúng chữ số nhưng khác ô: không đoán hộ
+    else if (k === 'so' && g.mst && BC.khoaSo(ai.so) === BC.khoaSo(g.mst.v)) lo.push('Số AI đọc trùng mã số thuế');
+    else if (!khopAI(r, s, k, ai[k])) lo.push(`${ten} do AI đọc, máy chưa đối chiếu được`);
+  };
+  const xet = (k, ten, x) => { if (co(k) && coAI(k)) { chuaDoi(k, ten); return; } if (!co(k) || !x) return; if (!daKiem(x)) lo.push(`${ten} đọc 2 lần chưa khớp`); else if (x.ngo) lo.push(x.ngo); };
   if (loai.id === 'tkhq' && t.so === undefined) {
     const k = TK.chotFile(r.pages.filter((p) => p && p.tk && p.n >= s.tu && p.n <= s.den).map((p) => ({ ...p.tk, trang: p.n })), false);
     if (k.so[0]) d.gt.so = k.so[0];
-    if (k.tt === 'ok') d.ly = k.ly; else lo.push(k.ly);
+    if (k.tt === 'ok') d.ly = k.ly; else if (!(ai?.so && k.so[0] === ai.so)) { if (coAI('so') && /^[13]\d{11}$/.test(ai.so)) { d.gt.so = ai.so; chuaDoi('so', 'Số'); } else lo.push(k.ly); }
   } else if (loai.id !== 'tkhq') {
-    if (s.khop < 0.88 && !t.loai && !suaTayCo(t)) lo.push('Tiêu đề đọc chưa rõ');
+    if (laAI && laAI.id !== s.id && s.id && s.khop >= 0.88) lo.push(`AI nhận là ${laAI.ten}, máy đọc tiêu đề ra ${timLoai(s.id)?.ten}`);
+    else if (laAI) { if (laAI.id !== s.id && !dongCua(r, s).some((x) => BC.timGan(BC.gon(ai.tieuDe).slice(0, 60), BC.gon(BC.chuDong(x))))) lo.push('Loại do AI nhận, máy không thấy tiêu đề này'); }
+    else if (s.khop < 0.88 && !t.loai && !suaTayCo(t)) lo.push('Tiêu đề đọc chưa rõ');
     xet('so', 'Số', g.so);
     d.ly = ['so', 'lc', 'tien'].some((k) => dung.includes(k)) ? 'Số đọc 2 lần khớp nhau' : 'Đúng tiêu đề';
   }
-  xet('lc', 'Số LC', g.lc); xet('tien', 'Số tiền', g.tien); if (co('tien') && g.tien && !g.tien.v.tt) lo.push('Không rõ loại tiền');
-  if (['ngay', 'thang', 'nam'].some((k) => dung.includes(k)) && t.ngay === undefined && g.ngay) { if (!daKiem(g.ngay)) lo.push('Ngày đọc 2 lần chưa khớp'); else if (g.ngay.ngo) lo.push(g.ngay.ngo); }
+  xet('lc', 'Số LC', g.lc); xet('tien', 'Số tiền', g.tien); if (co('tien') && d.gt.tien && !d.gt.tien.tt) lo.push('Không rõ loại tiền');
+  if (['ngay', 'thang', 'nam'].some((k) => dung.includes(k)) && t.ngay === undefined && coAI('ngay')) chuaDoi('ngay', 'Ngày');
+  else if (['ngay', 'thang', 'nam'].some((k) => dung.includes(k)) && t.ngay === undefined && g.ngay) { if (!daKiem(g.ngay)) lo.push('Ngày đọc 2 lần chưa khớp'); else if (g.ngay.ngo) lo.push(g.ngay.ngo); }
   xet('ky', 'Kỳ báo cáo', g.ky);
-  if (co('ten') && g.ten && g.ten.ws.reduce((a, w) => a + w.c, 0) / g.ten.ws.length < 82) lo.push('Tên công ty đọc chưa rõ');
+  if (co('ten') && coAI('ten')) chuaDoi('ten', 'Tên công ty'); else if (co('ten') && g.ten && g.ten.ws.reduce((a, w) => a + w.c, 0) / g.ten.ws.length < 82) lo.push('Tên công ty đọc chưa rõ');
   if (/\{tien/.test(d.mau) && !d.gt.tien) { if ((loai.id === 'inv' || g.tien?.sai) && t.tien === undefined) lo.push(g.tien?.ngo || 'Không thấy số tiền'); else d.them.push('Không thấy số tiền'); }   // invoice luôn có số tiền
   if (/\{lc/.test(d.mau) && !d.gt.lc) { if (g.lcMat) lo.push('Có ô số LC nhưng chưa đọc được'); else d.them.push('Không thấy số LC'); }
+  if (loai.ngayRieng && /\{ngay/.test(d.mau) && !d.gt.ngay && !t.xacNhan) lo.push('Chưa đọc được ngày, có thể là chữ viết tay');
+  if (ai && !lo.length) d.ly = 'AI và máy đọc khớp nhau';
   d.lo = lo.map((x) => x.replace(/, so lại với ảnh/g, ''));
   if (lo.length) { d.tt = 'xem'; d.ly = d.lo.join('. ') + ', so lại với ảnh'; } else if (t.loai || suaTayCo(t) || t.mau) { d.tt = 'tay'; d.ly = ''; }
   return d;
@@ -178,19 +203,24 @@ function theoTenCu(r, d) {
   if (c.lc && !d.gt.lc && /\{lc/.test(d.mau)) { d.gt.lc = c.lc; d.them = d.them.filter((x) => x !== 'Không thấy số LC'); d.them.push('Số LC lấy từ tên file cũ'); if (d.lo?.includes('Có ô số LC nhưng chưa đọc được')) { d.lo = d.lo.filter((x) => x !== 'Có ô số LC nhưng chưa đọc được'); if (d.lo.length) d.ly = d.lo.join('. ') + ', so lại với ảnh'; else { d.tt = 'ok'; d.ly = 'Số đọc 2 lần khớp nhau'; } } }
 }
 function lapBo(r, ds) {                          // file là bộ chứng từ LC → 1 báo cáo "bộ" thay cho từng chứng từ lẻ
-  const loai = TL.loai.find((l) => l.gom && l.bat); if (r.tay.get('bo')?.boBo) return null; const b = loai && (() => { const chac = (d) => d.gt.lc && d.doc?.lc?.ws.every((w) => w.kt), co = ds.some(chac); return BC.timBo(ds.map((d) => ({ id: d.loai?.id, tu: d.tu, so: d.gt.so, lc: !co || chac(d) ? d.gt.lc : '', tien: d.gt.tien })), loai); })(); if (!b) return null;
-  const t = r.tay.get('bo') || {}, inv = ds.find((d) => d.loai?.id === loai.gom.can), g = inv.doc || {}, o = { lc: b.lc, tien: b.tien, ngay: g.ngay?.v, ten: g.ten?.v, so: g.so?.v, ky: g.ky?.v }; for (const k of COT) if (t[k] !== undefined) o[k] = t[k];
+  const loai = TL.loai.find((l) => l.gom && l.bat); if (r.tay.get('bo')?.boBo) return null; const b = loai && (() => { const chac = (d) => d.gt.lc && d.doc?.lc?.v === d.gt.lc && d.doc.lc.ws.every((w) => w.kt), co = ds.some(chac); return BC.timBo(ds.map((d) => ({ id: d.loai?.id, tu: d.tu, so: d.gt.so, lc: !co || chac(d) ? d.gt.lc : '', tien: d.gt.tien })), loai); })(); if (!b) return null;
+  const t = r.tay.get('bo') || {}, inv = ds.find((d) => d.loai?.id === loai.gom.can), g = inv.doc || {}, o = { lc: b.lc, tien: b.tien, ngay: g.ngay?.v, ten: g.ten?.v, so: g.so?.v, ky: g.ky?.v }; const ai = r.ai.get('bo') || {}, khopBo = (k) => ai[k] !== undefined && t[k] === undefined && khopAI(r, { tu: 1, den: r.N }, k, ai[k]);
+  for (const k of ['lc', 'tien', 'so', 'ngay']) if (ai[k] !== undefined) o[k] = ai[k];
+  for (const k of COT) if (t[k] !== undefined) o[k] = t[k];
   const d = { ...inv, khoa: 'bo', bo: true, id: loai.id, loai, tieuDe: '', doc: g, them: [], gt: { ...o, loai: loai.ma, tenloai: loai.ten, goc: r.ten.replace(/\.[^.]+$/, ''), trang: `1-${r.N}` }, mau: t.mau || TL.chung || loai.mau };
-  const dung = BC.dungTen(d.mau, { ...d.gt, stt: 1 }).dung, co = (k) => dung.includes(k) && t[k] === undefined, lo = [], invs = ds.filter((x) => x.loai?.id === loai.gom.can);
+  const dung = BC.dungTen(d.mau, { ...d.gt, stt: 1 }).dung, co = (k) => dung.includes(k) && t[k] === undefined && ai[k] === undefined, lo = [], invs = ds.filter((x) => x.loai?.id === loai.gom.can);
   if (co('lc') || co('tien')) lo.push(...b.lo.filter((x) => /LC/.test(x) ? co('lc') : co('tien')));
-  if (co('lc') && !ds.some((x) => x.gt.lc === b.lc && daKiem(x.doc?.lc))) lo.push('Số LC đọc 2 lần chưa khớp'); else if (co('lc')) { const n = ds.filter((x) => x.gt.lc === b.lc && x.doc?.lc).every((x) => x.doc.lc.ngo) && ds.find((x) => x.doc?.lc?.ngo)?.doc.lc.ngo; if (n) lo.push(n); }
+  if (co('lc') && !ds.some((x) => x.gt.lc === b.lc && x.doc?.lc?.v === b.lc && daKiem(x.doc.lc))) lo.push('Số LC đọc 2 lần chưa khớp'); else if (co('lc')) { const n = ds.filter((x) => x.gt.lc === b.lc && x.doc?.lc).every((x) => x.doc.lc.ngo) && ds.find((x) => x.doc?.lc?.ngo)?.doc.lc.ngo; if (n) lo.push(n); }
   if (co('tien') && b.tien && !b.khopDoi) {       // hối phiếu / thư gửi chứng từ cùng số tiền thì khỏi nghi
     if (invs.some((x) => x.doc?.tien && !daKiem(x.doc.tien))) lo.push('Số tiền đọc 2 lần chưa khớp');
     const n = invs.map((x) => (r.tay.get(x.khoa)?.tien === undefined ? x.doc?.tien?.ngo : '')).find(Boolean); if (n) lo.push(n);
   }
   if (co('tien') && b.tien && !b.tien.tt) lo.push('Không rõ loại tiền');
+  if (co('tien') && invs.some((x) => r.ai.get(x.khoa)?.tien && r.tay.get(x.khoa)?.tien === undefined && x.tt === 'xem')) lo.push('Số tiền của một invoice do AI đọc còn chờ xem');
   if (/\{tien/.test(d.mau) && !d.gt.tien) d.them.push('Không thấy số tiền');
   for (const [k, ten] of [['so', 'Số invoice'], ['ngay', 'Ngày'], ['ky', 'Kỳ báo cáo']]) if (co(k) && g[k]) { if (!daKiem(g[k])) lo.push(`${ten} đọc 2 lần chưa khớp`); else if (g[k].ngo) lo.push(g[k].ngo); }
+  for (const [k, ten] of [['lc', 'Số LC'], ['tien', 'Số tiền'], ['so', 'Số invoice'], ['ngay', 'Ngày']]) if (dung.includes(k) && t[k] === undefined && ai[k] !== undefined && !khopBo(k)) lo.push(`${ten} do AI đọc, máy chưa đối chiếu được`);
+  if (dung.includes('tien') && t.tien === undefined && ai.tien && b.tien && !bangTien(ai.tien, b.tien)) lo.push(`AI đọc ${BC.chuTien(ai.tien)}, tổng các invoice là ${BC.chuTien(b.tien)}`);
   d.lo = lo;
   if (t.xacNhan) { d.tt = 'tay'; d.ly = ''; } else if (lo.length) { d.tt = 'xem'; d.ly = lo.join('. '); } else if (suaTayCo(t) || t.mau) { d.tt = 'tay'; d.ly = ''; } else { d.tt = 'ok'; d.ly = b.khopDoi ? 'Số tiền invoice khớp với số tiền đòi' : 'Số LC và số tiền đọc 2 lần khớp nhau'; }
   return d;
@@ -256,7 +286,7 @@ function theoBill() {
   for (const r of files) {
     const ds = (r.doan || []).map((s) => chotDoan(r, s)), bo = r.docs.find((d) => d.bo), inv = ds.filter((d) => d.loai?.id === 'inv'), i = inv.length === 1 ? inv[0] : null; if (!bo && !i) continue;
     const tuBo = bo && ['ok', 'tay'].includes(bo.tt), tien = bo ? bo.gt.tien : i.gt.tien, lc = bo ? bo.gt.lc : i.gt.lc;
-    const tienChac = bo ? tuBo : i.tt === 'tay' || (daKiem(i.doc?.tien) && !i.doc.tien.ngo && !!i.gt.tien?.tt), lcChac = bo ? tuBo : i.tt === 'tay' || daKiem(i.doc?.lc);
+    const tienChac = bo ? tuBo : i.tt === 'tay' || (daKiem(i.doc?.tien) && !i.doc.tien.ngo && !!i.gt.tien?.tt && bangTien(i.gt.tien, i.doc.tien.v)), lcChac = bo ? tuBo : i.tt === 'tay' || (daKiem(i.doc?.lc) && i.doc.lc.v === i.gt.lc);
     for (const d of ds) if (d.loai?.id === 'bl' && d.gt.so) { const k = BC.khoaSo(d.gt.so), c = m.get(k); m.set(k, c && c.r !== r && !(bangTien(c.tien, tien) && c.lc === lc) ? { lech: true } : { r, tien, lc, tienChac, lcChac }); }
   }
   for (const [r, d] of hetDocs()) {
@@ -320,7 +350,7 @@ function veFile(r) {
     e.cu.textContent = r.docs.length > 1 ? (d.tu === d.den ? `Trang ${d.tu}` : `Trang ${d.tu}–${d.den}`) : r.ten;
     e.loai.textContent = d.ghep ? d.ghep.map((x) => x[0].loai.ma).join(' + ') : d.loai?.ten || (d.goiY ? 'Gợi ý: ' + d.goiY.ma : ''); e.loai.hidden = !e.loai.textContent;
     dat(e.so, d.ghep ? '' : d.gt.so || ''); e.so.hidden = !!d.bo || (!d.gt.so && !!d.loai && !/\{so/.test(d.mau) && document.activeElement !== e.so); e.so.disabled = xong || dangGhi || !!d.ghep || ['cho', 'loi'].includes(d.tt);
-    e.gt.textContent = [d.gt.lc && d.loai?.id !== 'lc' ? 'LC ' + d.gt.lc : '', d.gt.tien ? BC.chuTien(d.gt.tien) : ''].filter(Boolean).join('\n'); e.gt.style.whiteSpace = 'pre-line';
+    e.gt.textContent = [d.gt.lc && d.loai?.id !== 'lc' ? 'LC ' + d.gt.lc : '', d.gt.tien && (!d.loai || /\{tien/.test(d.mau)) ? BC.chuTien(d.gt.tien) : ''].filter(Boolean).join('\n'); e.gt.style.whiteSpace = 'pre-line';
     dat(e.ten, d.moi || ''); e.ten.disabled = xong || dangGhi || d.tt === 'cho';
     const a = d.dau?.anh || '';
     if (e.a !== a) { e.a = a; e.anh.replaceChildren(a ? tao('img', { src: a, alt: 'Đầu trang ' + (d.tu0 || d.tu), loading: 'lazy' }) : 'Mở xem'); } e.anh.hidden = d.tt === 'cho';
@@ -340,12 +370,52 @@ function capNhat() {
   $('loc').replaceChildren(...[['', 'Tất cả', ds.length], ['ok', 'Đã khớp', dem('ok')], ['xem', 'Cần xem', dem('xem', 'khong', 'loi')], ['tay', 'Bạn đã đặt', dem('tay')], ['xong', 'Đã đổi tên', dem('xong')]].filter((x) => !x[0] || x[2] || x[0] === locTT)
     .map(([k, t, n]) => { const b = tao('button', { type: 'button', textContent: `${t} ${n}`, onclick: () => { locTT = k; capNhat(); } }); b.setAttribute('aria-pressed', locTT === k); return b; }));
   $('drop').classList.toggle('gon', files.length > 0); document.body.classList.toggle('co', files.length > 0); $('docLai').hidden = !thuMuc; $('moi').disabled = $('docLai').disabled = dangGhi;
-  $('doi').hidden = !thuMuc; $('doi').textContent = `Đổi tên ${chon} file`; $('zip').textContent = `Tải ZIP ${chon} file`; $('zip').classList.toggle('pri', !thuMuc);
-  $('doi').disabled = $('zip').disabled = !chon || dangChay || dangGhi; $('chonTM').disabled = $('chonFile').disabled = $('cach').disabled = dangGhi;
+  $('doi').hidden = !thuMuc; $('doi').textContent = `Đổi tên ${chon} file`; $('zip').textContent = `Tải ZIP ${chon} file`; const nAI = canAI().length; $('ai').hidden = !files.length || dangChay || (!nAI && !dangAI); $('ai').textContent = dangAI ? 'Dừng AI' : `Nhờ AI đọc ${nAI} báo cáo`; $('ai').disabled = dangGhi;
+  $('zip').classList.toggle('pri', !thuMuc);
+  $('doi').disabled = $('zip').disabled = !chon || dangChay || dangGhi || dangAI; $('chonTM').disabled = $('chonFile').disabled = $('cach').disabled = dangGhi;
   const mo = ds.filter((d) => d.moi && d.tt !== 'xong' && khopLoc(d)); $('all').checked = mo.length > 0 && mo.every((d) => d.chon);
   if ($('dlg').open && !X.ban) veNutTiep();
 }
 function tinhLai() { files.forEach(chot); capNhat(); }
+
+// ───────── Nhờ AI ─────────
+let dangAI = false, luotAI = 0, tatAI = null; const dungAI = () => { luotAI++; dangAI = false; tatAI?.abort(); };   // dừng: hủy cả lượt đang gửi
+const canAI = () => hetDocs().filter(([, d]) => ['xem', 'khong'].includes(d.tt) && !d.ghep);
+function dongYAI() {                             // hỏi một lần cho rõ: hồ sơ sẽ rời khỏi máy
+  try { if (localStorage.getItem('tenfile_ai_dongy') === '1') return true; } catch (e) { /* hỏi lại */ }
+  if (!confirm('Ảnh các trang cần đọc (tối đa 3 trang mỗi báo cáo) sẽ được gửi sang Google Gemini.\n\nKey MIỄN PHÍ: Google được dùng nội dung gửi lên để cải thiện sản phẩm và có thể cho người duyệt đọc, Google khuyên không gửi tài liệu mật. Key TRẢ PHÍ (đã bật thanh toán): Google không dùng cho việc đó.\n\nĐồng ý gửi?')) return false;
+  try { localStorage.setItem('tenfile_ai_dongy', '1'); } catch (e) { /* bỏ qua */ } return true;
+}
+async function anhTrang(f, r, n) { const c = await f.ve(n, 1150), g = r.pages[n]?.goc || 0; return (g ? xoay(c, g) : c).toDataURL('image/jpeg', 0.82); }
+async function nhoAI(ds) {
+  if (dangAI || dangGhi || !ds.length) return;
+  if (!AI.keys().length) { if ($('dlg').open) dongXem(); $('tab2').click(); $('aiKey').focus(); bao('Dán Gemini API key vào ô bên dưới rồi bấm Lưu, sau đó quay lại bấm "Nhờ AI đọc".', true); return; }
+  if (!dongYAI()) return;
+  const lan = ++luotAI, viec = ds.map(([r, d]) => ({ r, khoa: d.khoa, tu: d.dau?.n || d.tu, den: d.den, bo: !!d.bo, truoc: d.tt })), loi = []; let i = 0, xong = 0, dung = ''; const tat = tatAI = new AbortController(); dangAI = true; bao(''); capNhat();
+  const mot = async () => {
+    while (i < viec.length && lan === luotAI && !dung) {
+      const v = viec[i++], { r } = v; let f; r.dang = 'AI đang đọc'; hen();
+      try {
+        f = await moFile(r.file); const tr = [...new Set([r.docs.length > 1 ? v.tu : 1, v.tu, v.tu + 1, v.tu + 2])].filter((n) => n >= 1 && n <= (r.docs.length > 1 ? v.den : f.soTrang)).slice(0, 3);
+        const anh = []; for (const n of tr) anh.push(await anhTrang(f, r, n));
+        if (lan !== luotAI || !files.includes(r)) return;
+        const kq = await AI.docBaoCao(anh, TL.loai, tat.signal); if (lan !== luotAI || !files.includes(r)) return;
+        // máy đọc hết các trang đó để đối chiếu với AI
+        const may = await taoMay(); for (const n of tr) { const p = r.pages[n] ||= { n, goc: 0, lines: [], bo: true, chiAI: true }; if (!p.het && !p.lines[0]?.ws[0]?.san) { const c = await f.ve(n), s = await lamSach(p.goc ? xoay(c, p.goc) : c), [a, b] = await Promise.all([ocr(may.viet, s, {}), ocr(may.anh, s, {})]); p.het = [...a.lines, ...b.lines]; } }
+        if (lan !== luotAI || !files.includes(r)) return;
+        r.ai.set(v.khoa, kq); xong++;
+      } catch (e) { if (lan !== luotAI) return; if (e?.dung) dung = e.message; else loi.push(`${r.ten}: ${e?.message || e}`); }
+      finally { r.dang = ''; try { await f?.dong(); } catch (e) { /* bỏ qua */ } if (files.includes(r)) { chot(r); hen(); } }
+    }
+  };
+  await Promise.all([mot(), mot(), mot()]);
+  if (lan !== luotAI) return; dangAI = false; capNhat();
+  const con = viec.filter((v) => ['xem', 'khong'].includes(v.r.docs.find((d) => d.khoa === v.khoa)?.tt)).length;
+  bao((dung ? dung + '\n' : '') + `AI đã đọc ${xong}/${viec.length} báo cáo` + (xong ? `, còn ${con} báo cáo cần bạn xem.` : '.') + (loi.length ? '\n' + loi.join('\n') : ''), !!dung || loi.length > 0);
+  if ($('dlg').open && X.r && !Object.keys(X.suaTay || {}).length) moXem(X.r, X.r.docs.some((d) => d.khoa === X.khoa) || X.r.doan?.some((s) => s.khoa === X.khoa) ? X.khoa : X.r.docs[0].khoa, X.trang);
+}
+$('ai').onclick = () => { if (dangAI) { dungAI(); files.forEach((r) => { if (r.dang === 'AI đang đọc') r.dang = ''; }); capNhat(); bao('Đã dừng AI.'); } else nhoAI(canAI()); };
+$('aiMot').onclick = async () => { const r = X.r, d = r?.docs.find((x) => x.khoa === X.khoa) || (r && chotDoan(r, doanXem())); if (!d) return; $('aiMot').disabled = true; $('aiMot').textContent = 'AI đang đọc…'; X.suaTay = {}; await nhoAI([[r, d]]); $('aiMot').disabled = false; $('aiMot').textContent = 'Nhờ AI đọc'; };
 
 // ───────── Khung xem trước và đặt tên ─────────
 const X = { r: null, khoa: '', trang: 1, f: null, form: null, gt: null, ban: false, dich: 'so' };
@@ -529,16 +599,27 @@ $('themLoai').onclick = () => { const m = { id: 'r' + Date.now().toString(36), m
 const taiVe = (blob, ten) => { const a = tao('a', { href: URL.createObjectURL(blob), download: ten }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 $('xuat').onclick = () => taiVe(new Blob([JSON.stringify({ ...TL, loai: TL.loai.map(banSao) }, null, 1)], { type: 'application/json' }), 'thiet-lap-dat-ten.json');
 $('nhap').onclick = () => $('inTL').click();
-$('inTL').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const m = chuan(JSON.parse(await f.text())); if (!confirm('Thay toàn bộ thiết lập hiện tại bằng file này?')) return; TL = m; luuTL(); veCaiDat(); tinhLai(); bao('Đã nhập thiết lập.'); } catch (err) { bao('Không nhập được: ' + (err?.message || err), true); } };
-$('goc').onclick = () => { if (!confirm('Xóa mọi loại và cú pháp bạn đã thêm, về bộ có sẵn?')) return; TL = macDinh(); luuTL(); veCaiDat(); tinhLai(); };
+// nhập thiết lập của người khác không được tự bật chế độ gửi cho AI
+$('inTL').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const m = chuan(JSON.parse(await f.text())); if (!confirm('Thay toàn bộ thiết lập hiện tại bằng file này?')) return; m.aiTuDong = TL.aiTuDong; TL = m; luuTL(); veCaiDat(); veAI(); tinhLai(); bao('Đã nhập thiết lập.'); } catch (err) { bao('Không nhập được: ' + (err?.message || err), true); } };
+$('goc').onclick = () => { if (!confirm('Xóa mọi loại và cú pháp bạn đã thêm, về bộ có sẵn?')) return; TL = macDinh(); luuTL(); veCaiDat(); veAI(); tinhLai(); };
 for (const [a, b] of [[1, 2], [2, 1]]) $('tab' + a).onclick = () => { $('p' + a).hidden = false; $('p' + b).hidden = true; $('tab' + a).setAttribute('aria-selected', true); $('tab' + b).setAttribute('aria-selected', false); };
+function veAI(t, loi) {
+  const o = AI.doc(), n = AI.keys().length, md = AI.model(); $('aiTT').textContent = t || (n ? `Đang có ${n} key trong trình duyệt này.` : 'Chưa có key.'); $('aiTT').style.color = loi ? 'var(--err)' : ''; $('aiTuDong').checked = TL.aiTuDong; $('aiXoa').disabled = $('aiThu').disabled = !o.keys.length;
+  $('aiModel').replaceChildren(...[...new Set([md, ...AI.MODELS])].map((m) => tao('option', { value: m, textContent: m }))); $('aiModel').value = md;
+}
+$('aiLuu').onclick = () => { const k = $('aiKey').value.split(/[\s,;]+/).filter((x) => x.length > 15), o = AI.doc(); if (!k.length) { veAI('Chưa dán key đúng dạng.', true); return; } for (const x of k) if (!o.keys.some((y) => y.key === x)) o.keys.unshift({ key: x, name: '', on: true }); o.active = 0; o.model ||= AI.MODELS[0]; if (!AI.luu(o)) { veAI('Trình duyệt không cho lưu key.', true); return; } $('aiKey').value = ''; bao(''); veAI('Đã lưu key. Quay lại tab Đặt tên rồi bấm "Nhờ AI đọc".'); };
+$('aiXoa').onclick = () => { if (!confirm('Xóa hết Gemini key trong trình duyệt này? Các tool khác dùng chung key (FinLens, e-Invoice) cũng sẽ mất key.')) return; const o = AI.doc(); o.keys = []; o.active = 0; AI.luu(o); veAI('Đã xóa key.'); };
+$('aiThu').onclick = async () => { $('aiThu').disabled = true; veAI('Đang thử…'); try { await AI.thu(); veAI(`Key chạy được với ${AI.model()}.`); } catch (e) { veAI(e.message, true); } $('aiThu').disabled = false; };
+$('aiModel').onchange = () => { const o = AI.doc(); o.model = $('aiModel').value; AI.luu(o); veAI(); };
+$('aiTuDong').onchange = () => { if ($('aiTuDong').checked && !dongYAI()) $('aiTuDong').checked = false; TL.aiTuDong = $('aiTuDong').checked; luuTL(); };
+veAI();
 $('khongDau').onchange = () => { TL.khongDau = $('khongDau').checked; luuTL(); capNhat(); };
 $('nen').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('tenfile_theme', t); } catch (e) {} };
 $('chung').onchange = () => { TL.chung = $('chung').value; luuTL(); tinhLai(); docNot(); };
 $('cach').onchange = () => { TL.cach = $('cach').value; luuTL(); const thieu = files.filter((r) => !r.loi && (!r.du || r.doan?.some((s) => s.dau?.chua)) && !r.docs.some((d) => d.tt === 'xong')); if (TL.cach !== 'uutien' && thieu.length) { thieu.forEach((r) => { r.xongDoc = false; }); chay(thieu).then(tinhLai); } else tinhLai(); };
 
 // ───────── Nạp file ─────────
-function donBang() { luot++; dangChay = false; for (const r of files) { r.tb?.remove(); for (const p of r.pages) if (p?.anh) URL.revokeObjectURL(p.anh); } files = []; tenTM = new Set(); locTT = ''; bao(''); }
+function donBang() { luot++; dungAI(); dangChay = false; for (const r of files) { r.tb?.remove(); for (const p of r.pages) if (p?.anh) URL.revokeObjectURL(p.anh); } files = []; tenTM = new Set(); locTT = ''; bao(''); }
 $('moi').onclick = () => {
   if (dangGhi) return; const n = hetDocs().filter(([, d]) => duocDoi(d)).length;
   if (n && !confirm(`Còn ${n} file đã có tên mới nhưng chưa đổi. Bỏ danh sách này để làm bộ mới? File trong máy vẫn giữ nguyên.`)) return;

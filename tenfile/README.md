@@ -1,7 +1,7 @@
 # Đặt tên hồ sơ (tờ khai, hóa đơn, hợp đồng, báo cáo…)
 
 Trang: `https://minhtoan8668.github.io/elevaTO/tenfile/` (Edge/Chrome). Chọn thư mục PDF scan → tool đọc tiêu đề, số, ngày rồi đặt tên theo cú pháp của từng loại.
-OCR chạy ngay trong trình duyệt, không gửi file ra ngoài, không cần key.
+OCR chạy ngay trong trình duyệt, không gửi file ra ngoài, không cần key. Chỉ khi người dùng nhờ AI thì trang cần đọc mới gửi sang Google.
 
 | Tệp | Vai trò |
 |---|---|
@@ -10,6 +10,7 @@ OCR chạy ngay trong trình duyệt, không gửi file ra ngoài, không cần 
 | `doc.js` | Mở PDF, vẽ trang, làm sạch ảnh (luồng phụ), chạy nhiều bộ OCR song song, tự xoay trang, đọc kỹ, đọc vùng khoanh |
 | `loai.js` | Hàm thuần: nhận loại theo tiêu đề, lấy số/ngày/kỳ/tên, chia file thành từng báo cáo, dựng tên theo cú pháp |
 | `mau.js` | Thư viện loại có sẵn và cú pháp mẫu (thêm loại mới ở đây) |
+| `ai.js` | Nhờ Gemini đọc báo cáo máy chưa chắc (người dùng tự nạp key, tự bấm) |
 | `core.js` | Hàm thuần riêng cho tờ khai hải quan |
 | `vendor/` | pdf.js, tesseract.js + dữ liệu `vie`, `eng` (4.0.0_best_int), JSZip, pdf-lib |
 
@@ -24,6 +25,10 @@ Vận đơn không ghi giá trị: lấy số tiền theo bộ có cùng số v�
 **Làm sạch ảnh trước OCR:** chuẩn hóa nền từng vùng (dòng tô màu, bút dạ quang, bóng mờ), đậm chữ màu nhạt, dò góc nghiêng để xóa đường kẻ bảng. Không xoay hay lọc nhiễu nét chữ: đã đo, đọc kém đi.
 Số, số LC, số tiền dù 2 bộ đã khớp vẫn được phóng to đọc lại một lượt; số có đường kẻ chạy xuyên qua chữ đầu / cuối không bao giờ được coi là chắc.
 Mỗi giá trị mang theo `ngo` (lý do chưa chắc) tới tận trạng thái dòng; sửa phần lấy giá trị thì giữ nguyên tắc: thà "Cần xem lại" còn hơn tự tích số sai.
+
+**Nhờ AI (Gemini):** chỉ chạy khi người dùng bấm hoặc bật "tự nhờ AI", hỏi đồng ý lần đầu; gửi ảnh tối đa 3 trang mỗi báo cáo. AI chỉ điền giá trị: máy OCR cả trang đó rồi đối chiếu,
+giá trị nào máy cũng thấy và không trái với ô máy đọc chắc thì mới "Đã khớp", còn lại vẫn "Cần xem lại". Key ở `localStorage['finlens_ai_settings_v1']` (chung với FinLens / e-Invoice), gửi trong header, không vào file xuất thiết lập.
+KHÔNG ghi key vào repo. Key miễn phí: Google được dùng nội dung gửi lên và cho người duyệt đọc, nên giao diện phải giữ dòng cảnh báo này.
 
 **Tốc độ:** file nhiều chứng từ chỉ đọc sâu những báo cáo sẽ dùng để đặt tên; đọc 20% đầu trang, cần mới đọc tiếp tới 30% / 60%; tờ khai in "1/52" thì đọc trang cuối rồi bỏ qua các trang giữa; trang trắng bỏ qua; số bộ OCR theo số nhân máy.
 

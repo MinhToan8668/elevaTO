@@ -9,7 +9,7 @@ const { execSync } = require('node:child_process');
 const ROOT = join(__dirname, '../..');
 const SHOTS = process.env.E2E_SHOTS || '';
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
-let server, base, browser, F, K, GOI, LCB, NGO, HD2;
+let server, base, browser, F, K, GOI, LCB, NGO, HD2, NB, TKPL;
 const LC = '9990011500143', BL = 'ABCDEF261123429D';
 const A = '101234567890', B = '107654321090', C = '309876543210';
 
@@ -52,6 +52,8 @@ before(async () => {
     'f cong trang.pdf': pdfAnh([await m(L.invTo('EX-26106', LC, { tong: '' }) + '<p>Sub total: USD 60,000.00</p>'), await m('<p>Axle, 10 PCS, 5,000.00</p>'.repeat(3) + '<p>TOTAL AMOUNT: USD 75,000.00</p>')]),
     'e khong tong.pdf': pdfAnh([await m(L.invTo('EX-26105', LC, { tong: '' }))]),
   };
+  NB = { 'a cltf.pdf': pdfAnh([await m(L.cltf('23/12/2026'))]), 'b dnlc.pdf': pdfAnh([await m(L.dnlc('VD/HT001-26'))]), 'c pdlc.pdf': pdfAnh([await m(L.pdlc()), await s(L.than())]) };
+  TKPL = pdfAnh([a, await s(L.packing('X-1'))]);
   HD2 = pdfAnh([await s(L.hoaDon('00000123')), await s(L.packing('X-1'))]);
   await page.close();
 });
@@ -237,6 +239,50 @@ test('đang ghi mà đổi cách chia, đổi cú pháp: không mất file gốc
   await page.locator('button', { hasText: 'Xem và đặt tên' }).first().click(); await page.waitForTimeout(800); await page.click('#fLuu');
   const d = (await docs(page))[0]; assert.match(d.moi, /USD 88,000\.50\.pdf$/); assert.equal(d.tt, 'tay');
   await ctx.close();
+});
+
+test('mẫu nội bộ ngân hàng và nhờ AI: chỉ gửi khi đồng ý, AI khớp máy mới tự tích, AI đọc sai thì giữ lại', { timeout: 120000 }, async () => {
+  const { ctx, page, ngoai } = await mo(); const gui = [];
+  let tra = () => ({}), ma = 200, loiMsg = 'API key not valid. Please pass a valid API key.';
+  await page.route(/googleapis\.com/, async (r) => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } }); const b = q.postDataJSON(); gui.push({ url: q.url(), key: q.headers()['x-goog-api-key'], anh: b.contents[0].parts.filter((p) => p.inlineData).length });
+    await r.fulfill({ status: ma, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(ma === 200 ? { candidates: [{ content: { parts: [{ text: JSON.stringify(tra(gui.length)) }] } }] } : { error: { message: loiMsg } }) }); });
+  await page.setInputFiles('#inFile', up(NB)); await xong(page);
+  let d = Object.fromEntries((await docs(page)).map((x) => [x.cu[0], x]));
+  assert.deepEqual([d.a.moi, d.a.tt], ['CLTF 23.12.2026.pdf', 'ok']); assert.deepEqual([d.b.moi, d.b.tt], ['ĐN mở LC VD-HT001-26.pdf', 'xem']); assert.match(d.c.moi, /^Phê duyệt LC VÍ DỤ\.pdf$/);
+  // chưa có key: mở chỗ nhập key, không gửi gì
+  await page.click('#ai'); assert.equal(await page.isVisible('#aiKey'), true); assert.equal(gui.length, 0);
+  ma = 400; await page.fill('#aiKey', 'KEY-GIA-KHONG-CO-THAT-0001'); await page.click('#aiLuu'); await page.click('#aiThu'); await page.waitForFunction(() => /từ chối/.test(document.getElementById('aiTT').textContent)); ma = 200;
+  assert.ok(!gui.some((x) => /KEY-GIA/.test(x.url)) && gui[0].key === 'KEY-GIA-KHONG-CO-THAT-0001', 'key đi trong header, không nằm trong địa chỉ'); gui.length = 0;
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#xuat')]); assert.ok(!fs.readFileSync(await dl.path(), 'utf8').includes('KEY-GIA'), 'file thiết lập không chứa key');
+  await page.click('#tab1'); await chup(page, 'ai');
+  // ngày viết tay: AI đọc được, máy không đối chiếu được → có tên đầy đủ nhưng vẫn chờ xem
+  tra = () => ({ loai_id: 'dnlc', ten_loai: 'Đề nghị mở LC', tieu_de: 'GIẤY ĐỀ NGHỊ Phát hành UPAS LC', so: 'VD/HT001-26', ngay: '2026-12-23' });
+  await page.setInputFiles('#inFile', up({ 'b.pdf': NB['b dnlc.pdf'] })); await xong(page); await page.click('#ai'); await page.waitForFunction(() => !dangAI && /AI đã đọc/.test(document.getElementById('bao').textContent));
+  d = (await docs(page))[0]; assert.deepEqual([d.moi, d.tt, d.chon], ['ĐN mở LC VD-HT001-26 23.12.2026.pdf', 'xem', false]); assert.ok(gui.length === 1 && gui[0].anh <= 3);
+  // tờ khai đọc 1 chỗ: AI đọc trùng máy → khớp; AI đọc khác → giữ lại
+  for (const [so, tt] of [['102223334440', 'ok'], ['102223334449', 'xem']]) {
+    tra = () => ({ loai_id: 'tkhq', ten_loai: 'Tờ khai', tieu_de: 'Tờ khai hàng hóa nhập khẩu', so }); await page.setInputFiles('#inFile', up({ 't.pdf': F['04 mot cho.pdf'] })); await xong(page);
+    await page.click('#ai'); await page.waitForFunction(() => !dangAI && /AI đã đọc/.test(document.getElementById('bao').textContent)); d = (await docs(page))[0]; if (tt === 'xem') assert.equal(d.tt, 'xem'); else assert.ok(d.moi === 'TKHQ 102223334440.pdf', d.moi);
+  }
+  // AI lấy nhầm vai trò: số có thật trên trang nhưng là mã số thuế → giữ lại
+  await page.setInputFiles('#inFile', up({ 'h.pdf': F['09 hoa don.pdf'] })); await xong(page);
+  assert.equal(await page.evaluate(() => { const r = files[0]; r.ai.set('1', { loai: 'gtgt', tieuDe: 'HÓA ĐƠN GIÁ TRỊ GIA TĂNG', so: '0300000001', ngay: { d: 5, m: 7, y: 2024 } }); chot(r); capNhat(); return r.docs[0].tt; }), 'xem');
+  // AI trả ngày hợp đồng cho giấy đề nghị viết tay; AI đọc sai tiền invoice thì vận đơn cùng số không được mượn thành "Đã khớp"
+  await page.setInputFiles('#inFile', up({ 'b.pdf': NB['b dnlc.pdf'] })); await xong(page);
+  assert.equal(await page.evaluate(() => { const r = files[0]; r.ai.set('1', { loai: 'dnlc', tieuDe: 'GIẤY ĐỀ NGHỊ', so: 'VD/HT001-26', ngay: { d: 21, m: 10, y: 2026 } }); chot(r); capNhat(); return r.docs[0].tt; }), 'xem');
+  await page.setInputFiles('#inFile', up({ 'a.pdf': LCB['a bo.pdf'], 'd.pdf': LCB['d bill.pdf'] })); await xong(page);
+  assert.deepEqual(await page.evaluate(() => { const r = files[0], i = r.doan.find((s) => s.id === 'inv').khoa; r.ai.set(i, { loai: 'inv', tieuDe: 'Commercial Invoice', tien: { tt: 'USD', so: 30000, le: 2 } }); chot(r); capNhat(); return files.map((x) => x.docs[0].tt); }), ['xem', 'xem']);
+  // tờ khai dừng ở trang 1, nhờ AI rồi mới tách: vẫn phải thấy các báo cáo sau
+  tra = () => ({ loai_id: 'tkhq', ten_loai: 'Tờ khai', tieu_de: 'Tờ khai hàng hóa nhập khẩu', so: A }); await page.setInputFiles('#inFile', up({ 't.pdf': TKPL })); await xong(page);
+  await page.evaluate(() => nhoAI(hetDocs())); await page.selectOption('#cach', 'tach'); await xong(page); assert.equal((await docs(page)).length, 2); await page.selectOption('#cach', 'uutien');
+  // bấm dừng thì không gửi nữa; báo lỗi không lộ key
+  await page.setInputFiles('#inFile', up({ 'b.pdf': NB['b dnlc.pdf'] })); await xong(page); gui.length = 0; await page.evaluate(() => { nhoAI(canAI()); $('ai').click(); }); await page.waitForTimeout(2500); assert.equal(gui.length, 0, 'đã dừng thì không gửi');
+  ma = 403; loiMsg = "Consumer 'api_key:KEY-GIA-KHONG-CO-THAT-0001' has been suspended."; await page.click('#ai'); await page.waitForFunction(() => !dangAI && /từ chối/.test(document.getElementById('bao').textContent)); assert.ok(!/KEY-GIA/.test(await page.textContent('#bao'))); ma = 200;
+  // loại lạ: AI đặt tên loại, bấm Lưu thì nhớ
+  tra = () => ({ loai_id: '', ten_loai: 'Biên bản kiểm kê tài sản', viet_tat: 'BB kiểm kê', tieu_de: 'BIÊN BẢN KIỂM KÊ TÀI SẢN', so: 'KK-0001', ngay: '2024-08-20' });
+  await page.setInputFiles('#inFile', up({ 'k.pdf': K['kk1.pdf'] })); await xong(page); await page.locator('button', { hasText: 'Xem và đặt tên' }).first().click(); await page.waitForTimeout(500); await page.click('#aiMot'); await page.waitForFunction(() => document.getElementById('fMa').value === 'BB kiểm kê'); await page.waitForFunction(() => !dangAI && document.getElementById('aiMot').textContent === 'Nhờ AI đọc');
+  await chup(page, 'ai-xem'); await page.click('#fLuu'); assert.match((await docs(page))[0].moi, /^BB kiểm kê KK-0001/);
+  assert.ok(ngoai.every((u) => /googleapis\.com/.test(u))); await ctx.close();
 });
 
 test('khoanh vùng trên trang để đọc, đọc kỹ lại trang', { timeout: 60000 }, async () => {
