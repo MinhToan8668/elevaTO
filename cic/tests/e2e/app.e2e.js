@@ -7,6 +7,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import { execSync } from 'node:child_process';
+import { inflateSync } from 'node:zlib';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -27,7 +28,7 @@ before(async () => {
     catch (e) { res.writeHead(404); res.end(); }
   }).listen(0);
   base = 'http://127.0.0.1:' + server.address().port + '/';
-  browser = await (await loadPlaywright()).chromium.launch();
+  browser = await (await loadPlaywright()).chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });   // tên file tải về có dấu
 });
 after(async () => { await browser?.close(); server?.close(); });
 
@@ -61,7 +62,6 @@ async function fetchAll(page, n) {
   await page.evaluate(TOOL);
   await newGroup(page, LIST.split('\n').slice(0, n || 2).join('\n'));
   await page.click(T + '.tabs button[data-t=rep]');
-  await page.uncheck(T + '#doPrint');
   await page.click(T + '#rRun');
   await waitIdle(page);
 }
@@ -101,18 +101,25 @@ test('lấy báo cáo: bỏ dòng "Lỗi hỏi tin trong 24H"; cá nhân lấy m
   await page.close();
 });
 
-test('cá nhân: chỉ lấy loại báo cáo được nhập', async () => {
-  const page = await browser.newPage();
+test('cá nhân trong danh sách tự lấy đủ loại, không cần chọn gì; cài đặt cũ (gõ loại, in Ctrl+P) không còn tác dụng', async () => {
+  const ctx = await browser.newContext(), page = await ctx.newPage(), pops = [];
   await page.goto(base + 'rep.html');
-  await page.evaluate(d => { localStorage.clear(); window.DATA = d; }, DATA);
+  await page.evaluate(d => { localStorage.setItem('cicAll_v1', JSON.stringify({ groups: {}, cur: '', cfg: { v: 5, tnc: 'S11A', doPrint: true } })); window.DATA = d; }, DATA);
   await page.evaluate(TOOL);
-  await newGroup(page, LIST.split('\n')[1]);
+  assert.equal(await page.$(T + '#tnc'), null); assert.equal(await page.$(T + '#doPrint'), null);
+  await newGroup(page, LIST.split('\n').slice(0, 2).join('\n'));
   await page.click(T + '.tabs button[data-t=rep]');
-  await page.uncheck(T + '#doPrint');
-  await page.fill(T + '#tnc', 'S11A'); await page.press(T + '#tnc', 'Tab');
+  ctx.on('page', p => pops.push(p));
   await page.click(T + '#rRun'); await waitIdle(page);
-  assert.deepEqual(await page.evaluate(() => OPENED), ['601']);
-  await page.close();
+  assert.deepEqual(await page.evaluate(() => OPENED), ['501', '502', '602', '601']);
+  assert.ok(pops.length === 4 && pops.every(p => p.isClosed()), 'cửa sổ báo cáo tự đóng');
+  // tự bấm mở báo cáo cá nhân trên trang: tool cũng lưu
+  await page.fill('#kw', '001090000001'); await page.click('#fnd'); await sleep(500);
+  await page.evaluate(() => [...document.querySelectorAll('#res tr')].find(r => r.textContent.includes('599')).querySelector('.view').click());
+  await page.click('#ok');
+  for (let i = 0; i < 60 && !/Đã lưu|không phải|Không lấy/.test(await msgT(page)); i++) await sleep(200);
+  assert.doesNotMatch(await msgT(page), /không phải báo cáo/);
+  await ctx.close();
 });
 
 test('gửi sang CIC Analyzer: trang CIC mở từ Analyzer -> gửi thẳng, đúng thứ tự', async () => {
@@ -158,7 +165,7 @@ test('Analyzer giao việc: bấm ⚡ là tự lấy + tự gửi; giao lần 2 
   const S = await st(rep);
   assert.equal(Object.keys(S.groups).length, 1, 'dùng lại nhóm trùng tên');
   assert.deepEqual(S.groups[S.cur].list.map(c => c.mst), ['0100000001', '0100000003']);
-  assert.deepEqual([S.cfg.month, S.cfg.r20, S.cfg.doPrint], ['', true, true], 'cài đặt của bạn giữ nguyên');
+  assert.deepEqual([S.cfg.month, S.cfg.r20], ['', true], 'cài đặt của bạn giữ nguyên');
   await ctx.close();
 });
 
@@ -210,26 +217,68 @@ test('hỏi tin: cá nhân điền Số CMND/Hộ chiếu, tự đổi Loại kh
   await page.close();
 });
 
-test('in PDF trong cửa sổ báo cáo: tên file đặt sẵn, Ctrl+P → Save xong cửa sổ tự đóng (cả cá nhân)', async () => {
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
-  const titles = [], pops = [];
-  ctx.on('page', async p => {   // giả lập người dùng: đợi dải vàng sẵn sàng rồi Ctrl+P → Save
-    pops.push(p);
-    try {
-      await p.waitForFunction(() => { const h = document.getElementById('cic-hint'); return h && !h.classList.contains('wait'); }, null, { timeout: 30000, polling: 250 });
-      await p.evaluate(() => dispatchEvent(new Event('beforeprint')));
-      titles.push(await p.title());
-      await p.evaluate(() => dispatchEvent(new Event('afterprint')));
-    } catch (e) {}
-  });
+// đọc lại chữ trong PDF do tool dựng: giải nén nội dung trang, đổi mã glyph -> chữ theo bảng ToUnicode của từng font
+function readPdf(buf) {
+  const raw = buf.toString('latin1'), obj = {};
+  for (const m of raw.matchAll(/(\d+) 0 obj\n([\s\S]*?)\nendobj/g)) obj[m[1]] = m[2];
+  const inf = id => { const b = obj[id], i = b.indexOf('stream\n') + 7; return inflateSync(Buffer.from(b.slice(i, b.lastIndexOf('\nendstream')), 'latin1')).toString('latin1'); };
+  const xref = +raw.match(/startxref\n(\d+)/)[1]; assert.equal(raw.slice(xref, xref + 4), 'xref');
+  raw.slice(xref).match(/\d{10} 00000 n/g).forEach((l, i) => assert.ok(raw.startsWith((i + 1) + ' 0 obj', +l.slice(0, 10)), 'xref đúng vị trí'));
+  const pages = Object.values(obj).filter(o => /\/Type\/Page\//.test(o)), cm = {};
+  for (const [, n, id] of pages[0] && obj[pages[0].match(/\/Resources (\d+)/)[1]].matchAll(/\/F(\w) (\d+) 0 R/g)) {
+    cm[n] = {}; for (const x of inf(obj[id].match(/ToUnicode (\d+)/)[1]).matchAll(/<(\w{4})> <(\w{4})>/g)) cm[n][x[1]] = String.fromCharCode(parseInt(x[2], 16));
+  }
+  const text = pages.map(p => { let f = ''; return [...inf(p.match(/Contents (\d+)/)[1]).matchAll(/\/F(\w) [\d.]+ Tf|<(\w+)> Tj/g)].map(m => { if (m[1]) { f = m[1]; return ''; } return m[2].match(/.{4}/g).map(g => cm[f][g]).join('') + '\n'; }).join(''); });
+  return { pages: pages.length, text, title: Buffer.from(raw.match(/\/Title <feff(\w+)>/)[1], 'hex').swap16().toString('utf16le') };
+}
+
+test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ chữ, không cắt ngang dòng bảng; lưu vào thư mục', async () => {
+  const ctx = await browser.newContext({ acceptDownloads: true });
+  const page = await ctx.newPage(), dl = [];
+  page.on('download', d => dl.push(d));
   await page.goto(base + 'rep.html');
-  await page.evaluate(d => { localStorage.clear(); window.DATA = d; }, DATA);
+  await page.evaluate(d => {
+    localStorage.clear(); window.DATA = d;
+    // báo cáo dài nhiều trang, có đường kẻ, chữ đậm / nghiêng, kiểu riêng khi in
+    ok.onclick = function () {
+      modal.style.display = 'none'; const q = pending, w = window.open('', '_blank'); OPENED.push(q.r.ma);
+      const rows = Array.from({ length: 90 }, (_, i) => '<tr><td>' + (i + 1) + '</td><td>Dư nợ cho vay ngắn hạn dòng-' + (i + 1) + '<br>ghi chú-' + (i + 1) + '</td><td align=right>1,234,' + (100 + i) + '</td></tr>').join('');
+      setTimeout(() => w.document.write('<html><head><style>table{border-collapse:collapse;width:100%}td{border:1px solid #000;padding:6px}@media print{.no{display:none}}</style></head><body><p class=no>CHỈ HIỆN TRÊN MÀN HÌNH</p><h2>BÁO CÁO TIẾNG VIỆT ĐẦY ĐỦ DẤU: ỡ ữ ặ ệ</h2><p>Số: ' + q.r.loai + '</p><p>Mã số phiếu: ' + q.r.ma + '</p><p><b>Tên:</b> <i>KH ' + q.m + '</i></p><table>' + rows + '</table></body></html>'), 150);
+    };
+  }, DATA);
   await page.evaluate(TOOL);
-  await newGroup(page, LIST.split('\n').slice(0, 2).join('\n'));
+  await newGroup(page, LIST.split('\n')[0]);
   await page.click(T + '.tabs button[data-t=rep]');
-  await page.click(T + '#rRun'); await waitIdle(page);
-  assert.deepEqual(titles, ['ALPHA GIẢ LẬP S10A 01.11.26', 'ALPHA GIẢ LẬP R20 01.11.26', 'NGUYỄN VĂN GIẢ R21 02.11.26', 'NGUYỄN VĂN GIẢ S11A 02.11.26']);
-  assert.ok(pops.length === 4 && pops.every(p => p.isClosed()), 'in xong tự đóng từng cửa sổ báo cáo');
+  await page.click(T + '#rRun'); await waitIdle(page);   // Ctrl+P tắt sẵn: chạy một mạch
+  assert.match(await page.$eval(T + '#pdfAll', e => e.textContent), /2 file/);
+  await page.click(T + '#pdfAll'); await waitIdle(page);
+  assert.deepEqual(dl.map(d => d.suggestedFilename()), ['ALPHA GIẢ LẬP S10A 01.11.26.pdf', 'ALPHA GIẢ LẬP R20 01.11.26.pdf']);
+  const pdf = readPdf(await readFile(await dl[0].path())), all = pdf.text.join('');
+  assert.equal(pdf.title, 'ALPHA GIẢ LẬP S10A 01.11.26');
+  assert.ok(pdf.pages >= 4, 'nhiều trang: ' + pdf.pages);
+  assert.match(all, /BÁO CÁO TIẾNG VIỆT ĐẦY ĐỦ DẤU: ỡ ữ ặ ệ/); assert.match(all, /Mã số phiếu: 501/);
+  assert.doesNotMatch(all, /MÀN HÌNH/);
+  for (let i = 1; i <= 90; i++) {
+    const at = pdf.text.map((t, p) => (t.includes('dòng-' + i + '\n') ? 'd' + p : '') + (t.includes('ghi chú-' + i + '\n') ? 'g' + p : '')).join('');
+    assert.match(at, /^d(\d+)g\1$/, 'dòng ' + i + ' đủ và nằm trọn 1 trang: ' + at);
+  }
+  // lưu thẳng vào thư mục (dùng thư mục riêng của trình duyệt thay hộp chọn thư mục)
+  await page.evaluate(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); });
+  await page.click(T + '#pdfDir'); await waitIdle(page);
+  assert.deepEqual(await page.evaluate(async () => { const o = []; for await (const [n, h] of (await navigator.storage.getDirectory()).entries()) o.push([n, (await h.getFile()).size > 20000]); return o.sort(); }),
+    [['ALPHA GIẢ LẬP R20 01.11.26.pdf', true], ['ALPHA GIẢ LẬP S10A 01.11.26.pdf', true]]);
+  assert.equal(dl.length, 2, 'không tải trùng vào Downloads');
+  // máy giữ file vừa tạo: S10A ghi hỏng 2 lần đầu (để lại 0 KB) rồi được; R20 hỏng mãi -> dọn file rỗng, tải về Downloads, báo lỗi
+  await page.evaluate(() => {
+    window.DISK = {}; window.TRY = {};
+    window.showDirectoryPicker = async () => ({ name: 'Thử', removeEntry: async n => { delete DISK[n]; },
+      getFileHandle: async n => { if (!(n in DISK)) DISK[n] = 0; let b = 0; return { getFile: async () => ({ size: DISK[n] }), createWritable: async () => ({ write: async u => { b = u.length; }, abort: async () => {},
+        close: async () => { TRY[n] = (TRY[n] || 0) + 1; if (/R20/.test(n) || TRY[n] < 3) throw new DOMException('file đang bị giữ', 'NoModificationAllowedError'); DISK[n] = b; } }) }; } });
+  });
+  await page.click(T + '#pdfDir'); await waitIdle(page);
+  const disk = await page.evaluate(() => DISK);
+  assert.deepEqual(Object.keys(disk), ['ALPHA GIẢ LẬP S10A 01.11.26.pdf'], 'không để lại file 0 KB'); assert.ok(Object.values(disk)[0] > 20000);
+  assert.deepEqual(dl.slice(2).map(d => d.suggestedFilename()), ['ALPHA GIẢ LẬP R20 01.11.26.pdf']);
+  assert.match(await msgT(page), /Đã lưu 1\/2[\s\S]*1 file máy không cho ghi[\s\S]*R20[\s\S]*NoModificationAllowedError/);
   await ctx.close();
 });
