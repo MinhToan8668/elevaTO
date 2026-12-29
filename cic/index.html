@@ -71,7 +71,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <li>Mở trang <b>Tra cứu theo khách hàng</b>, chọn nhóm, tick <b>S10A / R20</b>, bấm <b>▶ Lấy báo cáo</b>.</li>
 <li>Với mỗi báo cáo, tool tự nhập MST, Tra cứu, chọn bản mới nhất <b>“Đã trả gói tin”</b>, bấm Xác nhận cam kết rồi <b>mở cửa sổ báo cáo</b>. Tool lưu nội dung và <b>đặt sẵn tên file</b> làm tiêu đề cửa sổ.</li>
 <li>Lấy xong bản nào, tool tự đóng cửa sổ bản đó và chạy tiếp tới hết nhóm. <b>Không phải nhấn Ctrl + P.</b></li>
-<li>Lấy xong bấm <b>⬇ Tải PDF</b>: tool tự tạo PDF cho cả nhóm, mỗi báo cáo 1 file, <b>tên đặt sẵn</b>. Lần đầu Edge hỏi cho tải nhiều file thì bấm <b>Allow</b>. Muốn gom vào một chỗ: bấm <b>📁 Lưu PDF vào thư mục…</b> rồi chọn thư mục.</li>
+<li>Lấy xong bấm <b>⬇ Tải PDF</b>: tool tự tạo PDF cho cả nhóm, mỗi báo cáo 1 file, <b>tên đặt sẵn</b>. Lần đầu Edge hỏi cho tải nhiều file thì bấm <b>Allow</b>. Muốn gom vào một chỗ: bấm <b>📁 Lưu PDF vào thư mục…</b> rồi chọn thư mục. Ghi xong mỗi file tool đọc lại để chắc đủ dung lượng; file nào máy không cho ghi thì tool tự tải về Downloads và báo tên.</li>
 <li>Báo cáo lưu trong trình duyệt nên tải PDF lúc nào cũng được, kể cả bản đã lấy từ trước. Tải riêng 1 công ty: bấm vào công ty đó, chọn <b>⬇ PDF cty này</b>. Tải theo từng kỳ: mục <b>⬇ Xuất Word / PDF / Excel</b>.</li>
 <li>PDF do tool dựng lại từ nội dung báo cáo (chữ tìm và copy được), tool tự đếm chữ để chắc không thiếu. Cách ngắt trang có thể khác bản tự in bằng Ctrl + P.</li>
 <li>Mỗi công ty có nhãn theo từng loại báo cáo:
@@ -138,7 +138,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <script type="text/plain" id="src">(function () {
   'use strict';
   if (window.__cicAll) { window.__cicAll.show(); return; }
-  var VER = 'bản 29/12c';
+  var VER = 'bản 29/12d';
 
   /* ================= tiện ích chung ================= */
   var running = '', stopFlag = false, skipFlag = false;
@@ -1597,6 +1597,24 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
   }
+  // Ghi 1 file vào thư mục rồi ĐỌC LẠI kiểm tra đủ dung lượng. Trên Windows, diệt virus / trình xem PDF / cửa sổ thư mục có thể giữ
+  // file vừa tạo làm Edge ghi hỏng, để lại file 0 KB -> đợi rồi thử lại; hết lượt thì dọn file rỗng và báo lỗi.
+  async function writeToDir(dir, name, blob) {
+    var u8 = new Uint8Array(await blob.arrayBuffer()), err = null, h = null;
+    for (var k = 0; k < 5; k++) {
+      if (k) { msg('📄 ' + name + '\nMáy đang giữ file, thử ghi lại lần ' + (k + 1) + '/5…'); await sleep(500 * k); }
+      var w = null;
+      try {
+        h = await dir.getFileHandle(name, { create: true });
+        w = await h.createWritable(); await w.write(u8); await w.close(); w = null;
+        var z = (await h.getFile()).size;
+        if (z === u8.length) return;
+        err = new Error('ghi được ' + z + '/' + u8.length + ' byte');
+      } catch (e) { err = e; if (w) try { await w.abort(); } catch (x) {} }
+    }
+    try { if (h && !(await h.getFile()).size) await dir.removeEntry(name); } catch (e) {}
+    throw err;
+  }
   // o: { pers: [kỳ], code: loại, mst: 1 công ty, dir: true = chọn thư mục }
   async function savePdfs(o) {
     if (running || job) { msg('Tool đang chạy, đợi chạy xong hoặc bấm Dừng.', true); return; }
@@ -1608,7 +1626,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       catch (e) { msg(e.name === 'AbortError' ? 'Chưa chọn thư mục nên chưa lưu PDF nào.' : 'Máy không cho ghi vào thư mục (' + e.message + '). Dùng nút "⬇ Tải PDF".', true); return; }
     }
     running = 'pdf'; stopFlag = skipFlag = false; render();
-    var g = G(), ok = 0, bad = [], lost = [], seen = {}, n = 0, tot = 0, all = [];
+    var g = G(), ok = 0, bad = [], alt = [], lost = [], seen = {}, n = 0, tot = 0, all = [];
     try {
       for (var p = 0; p < pers.length; p++) (await groupRecs(o.code, pers[p])).forEach(function (r) { if (r.html && (!o.mst || r.mst === o.mst)) all.push(r); });
       tot = all.length;
@@ -1620,9 +1638,11 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
         try {
           var pdf = await makePdf(r, nm);
           if (stopFlag) break;
-          if (dir) { var h = await dir.getFileHandle(nm + '.pdf', { create: true }), wr = await h.createWritable(); await wr.write(pdf.blob); await wr.close(); }
-          else { saveBlob(nm + '.pdf', pdf.blob); await sleep(400); }
-          ok++; if (pdf.lost) lost.push(nm);
+          if (dir) {
+            try { await writeToDir(dir, nm + '.pdf', pdf.blob); ok++; }
+            catch (e) { alt.push(nm + ' (' + (e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || e) + ')'); saveBlob(nm + '.pdf', pdf.blob); await sleep(400); }
+          } else { saveBlob(nm + '.pdf', pdf.blob); await sleep(400); ok++; }
+          if (pdf.lost) lost.push(nm);
           g.rep.printed[r.k] = r.ma; save();
         } catch (e) { bad.push(nm + ': ' + (e.message || e)); }
       }
@@ -1630,8 +1650,9 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     running = ''; render();
     if (!tot && !bad.length) { msg('Chưa có báo cáo nào (' + pers.map(function (x) { return perText(x); }).join(', ') + ') để tạo PDF. Bấm "▶ Lấy báo cáo" trước.', true); return; }
     msg((stopFlag ? '⏸ Đã dừng. ' : '✅ ') + (dir ? 'Đã lưu ' + ok + '/' + tot + ' file PDF vào thư mục "' + dir.name + '".' : 'Đã tải ' + ok + '/' + tot + ' file PDF, tên đặt sẵn.' + (tot > 1 ? '\nThiếu file? Edge hỏi "tải nhiều file" thì bấm Allow rồi bấm tải lại.' : '')) +
+      (alt.length ? '\n⚠ ' + alt.length + ' file máy không cho ghi vào thư mục nên đã tải về Downloads:\n' + alt.join('\n') : '') +
       (lost.length ? '\n⚠ Có hình không đọc được (vd logo), chữ vẫn đủ: ' + lost.join(', ') : '') +
-      (bad.length ? '\n⚠ Không tạo được ' + bad.length + ' file:\n' + bad.join('\n') : ''), !!(bad.length || lost.length || stopFlag));
+      (bad.length ? '\n⚠ Không tạo được ' + bad.length + ' file:\n' + bad.join('\n') : ''), !!(bad.length || alt.length || lost.length || stopFlag));
   }
   function copyText(t) {
     var ta = document.createElement('textarea'); ta.value = t; root.appendChild(ta); ta.select();
