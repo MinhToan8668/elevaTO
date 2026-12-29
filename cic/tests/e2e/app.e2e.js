@@ -181,11 +181,19 @@ test('Analyzer giao việc: từ chối thì không lấy, không gửi gì; c�
   await ctx.close();
 });
 
-test('gửi sang CIC Analyzer: không mở từ Analyzer -> tải file gói', async () => {
+test('gửi sang CIC Analyzer: tab mở riêng -> chép vào bộ nhớ tạm, không tải file; máy cấm chép mới tải file', async () => {
   const ctx = await browser.newContext({ acceptDownloads: true });
   const page = await ctx.newPage();
   await page.goto(base + 'rep.html');
   await fetchAll(page);
+  const files = []; page.on('download', d => files.push(d));
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.click(T + '#toAn');
+  for (let i = 0; i < 50 && !/Ctrl\+V/.test(await msgT(page)); i++) await sleep(100);
+  assert.match(await msgT(page), /Đã chép 4 báo cáo/);
+  assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())).reports.map(r => r.sp), ['S10A', 'R20', 'S11A', 'R21']);
+  assert.equal(files.length, 0, 'không tải file');
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('cấm')); document.execCommand = () => false; });
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click(T + '#toAn')]);
   const pack = JSON.parse(await readFile(await dl.path(), 'utf8'));
   assert.equal(pack.type, 'cic-tool-reports');
