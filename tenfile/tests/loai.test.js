@@ -190,6 +190,24 @@ test('vòng 2: ngày song ngữ, ngày của văn bản khác, sao kê theo thá
   assert.deepEqual(k('Từ ngày 01/07/2026 đến ngày 30/09/2026'), ['Q3.2026', false]); assert.deepEqual(k('Từ ngày 01/01/2026 đến ngày 31/12/2026'), ['2026', false]); assert.equal(k('Từ ngày 15/08/2026 đến ngày 20/10/2026')[1], true);
   assert.ok(lay('inv', 'Invoice No.: A-1\nL/Ô No.: M2032-2388442').lcMat); assert.ok(!lay('inv', 'Invoice No.: A-1\nTax No.: 0300000001').lcMat); assert.ok(!lay('inv', 'Inv No.: 34075815').lcMat);
 });
+test('mẫu nội bộ ngân hàng: báo cáo CL-Kernel, đề nghị mở LC, phê duyệt LC', () => {
+  const ten = (t) => { const p = trang(1, t), k = B.phanLoai(p, loai()), g = B.layGiaTri(p, co(k.id)); return [k.id, B.dungTen(co(k.id)?.mau, { loai: co(k.id)?.ma, so: g.so?.v, ngay: g.ngay?.v, ten: g.ten?.v, tien: g.tien?.sai ? undefined : g.tien?.v }).ten]; };
+  assert.deepEqual(ten('^BÁO CÁO CL - KERNEL - TF\n^Đến ngày: 23/12/2026\nKhách hàng: 02040000/CÔNG TY TNHH VÍ DỤ\nTF-01 | ISSUE LETTER OF CREDIT | 12/08/2027'), ['cltf', 'CLTF 23.12.2026']);
+  assert.deepEqual(ten('^GIẤY ĐỀ NGHỊ\n^Phát hành UPAS LC\nSố: | /LC-VD | Ngày : ..../..../2026\nVới mọi trách nhiệm, căn cứ vào hợp đồng/hóa đơn số: VD/HT001-26 Date: 21/10/2026, chúng\nLoại thư tín dụng | Ngày hết hạn/ Expiry\nIrrevocable | date: 14/03/2027'), ['dnlc', 'ĐN mở LC VD-HT001-26'], 'ngày viết tay: để trống, không lấy ngày hết hạn');
+  assert.deepEqual(ten('PHÊ DUYỆT THỰC HIỆN THƯ TÍN DỤNG (L/C)\nTên KH | CÔNG TY TNHH VÍ DỤ\n(Phê duyệt tín dụng số 111/HĐTD/2026 ngày 21/07/2026) | 400,000'), ['pdlc', 'Phê duyệt LC VÍ DỤ']);
+  const la = B.phanLoai(trang(1, '^BÁO CÁO HẠN MỨC NỘI BỘ\nTên | X\nTF-01 | ISSUE LETTER OF CREDIT'), loai()); assert.deepEqual([la.id, la.tieuDe], ['', 'BÁO CÁO HẠN MỨC NỘI BỘ'], 'dòng trong bảng không thắng tiêu đề');
+  assert.equal(B.phanLoai(trang(1, '^THƯ TÍN DỤNG\nNo: 1'), loai()).id, 'lc');
+});
+test('vòng 3: bảo lãnh, thẻ không phải LC; số trùng năm; trị giá lô ≠ trị giá LC; đề mục không cắt báo cáo', () => {
+  const id = (t) => B.phanLoai(trang(1, t), loai()).id;
+  for (const x of ['GIẤY ĐỀ NGHỊ PHÁT HÀNH BẢO LÃNH', 'PHÊ DUYỆT PHÁT HÀNH BẢO LÃNH', 'GIẤY ĐỀ NGHỊ PHÁT HÀNH THẺ TÍN DỤNG', 'GIẤY ĐỀ NGHỊ PHÁT HÀNH HÓA ĐƠN']) assert.ok(!['dnlc', 'pdlc', 'lc'].includes(id('^' + x + '\n' + than)), x);
+  assert.equal(id('^GIẤY ĐỀ NGHỊ PHÁT HÀNH L/C'), 'dnlc'); assert.equal(id('^PHÊ DUYỆT PHÁT HÀNH LC'), 'pdlc');
+  assert.equal(lay('gtgt', '^HÓA ĐƠN GIÁ TRỊ GIA TĂNG\nSố: 2015\nSố xe: 51C-12345').so.v, '2015');
+  assert.deepEqual(tienCua('pdlc', 'Trị giá lô hàng: USD 900,000.00\nTrị giá LC: USD 400,000.00'), ['USD 400,000.00', false]);
+  assert.equal(lay('dnlc', '^GIẤY ĐỀ NGHỊ PHÁT HÀNH LC\nNgày: ..../..../2026\nHợp đồng số: VD/HT001-26 | Ngày: 21/10/2026').ngay, null);
+  assert.equal(id('DONGGUAN VIDU HARDWARE FACTORY\n^COMMERCIAL INVOICE\nInvoice No: A-1'), 'inv'); assert.equal(id('^ASEAN TRADE IN GOODS AGREEMENT\n^CERTIFICATE OF ORIGIN'), 'co');
+  const c = B.chiaBaoCao([trang(1, '^BẢNG CÂN ĐỐI KẾ TOÁN'), trang(2, 'VI. THÔNG TIN BỔ SUNG CHO CÁC KHOẢN MỤC TRÌNH BÀY\n' + than), trang(3, 'VII. NHỮNG THÔNG TIN KHÁC\n' + than)], loai()); assert.equal(c.length, 1);
+});
 test('thư viện loại: id không trùng, cú pháp chạy được', () => {
   assert.equal(new Set(LOAI.map((r) => r.id)).size, LOAI.length);
   const g = { so: '1', ngay: { d: 1, m: 1, y: 2024 }, ky: '2024', ten: 'CÔNG TY A', mst: '1', lc: '2', tien: { tt: 'USD', so: 5, le: 2 } };

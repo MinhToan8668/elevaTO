@@ -64,7 +64,7 @@
 
   // ───────── Tiêu đề ─────────
   const KHONG_PHAI = /^(conghoaxahoi|conghoaxa|doclap|socialistrepublic|independence|congty|tongcongty|ctytnhh|ctcp|nganhang|chinhanh|diachi|masothue|mauso|banhanh|dienthoai|tel|fax|email|website|kinhgui|khoanmuc|bena|benb|dieu\d|stt|add|address|toorder|shipper|consignee|original|copy$|page|date|total)|(coltd|companylimited|corporation|jsc|limited|company|bank)$/;
-  const DANH = /(certificate|invoice|list|contract|report|statement|note|order|bill|letter|advice|schedule|application|agreement|policy|declaration|receipt|thongbao|bienban|giay|don|phieu|hopdong|xacnhan|baocao|bang|totrinh|denghi|phuongan|quyetdinh|nghiquyet|congvan|camket|bangke|chungthu|chungtu|dieule|lenh|sobo|kehoach|danhsach|uyquyen|thoathuan)/;
+  const DANH = /(certificate|invoice|list|contract|report|statement|note|order|bill|letter|advice|schedule|application|agreement|policy|declaration|receipt|thongbao|bienban|giay|don|phieu|hopdong|xacnhan|baocao|bang|totrinh|denghi|phuongan|quyetdinh|nghiquyet|congvan|camket|bangke|chungthu|chungtu|dieule|lenh|sobo|kehoach|danhsach|uyquyen|thoathuan|pheduyet|thongtin|tomtat|kiemtra|hosso|bienlai|bangtinh)/;
   function cacCum(lines) {
     const hs = lines.map(cao).sort((a, b) => a - b), giua = hs[hs.length >> 1] || 0.012, o = [];
     const dong = lines.filter((l) => !l.sau).map((l) => cum(l).map((c) => {
@@ -91,13 +91,19 @@
     return ws.join(' ');
   }
   const gonTieuDe = (t) => suaDau(t.replace(/\s*(\(|\b(số|no|ngày|date)\b\s*[.:]?).*$/iu, '').replace(/[^\p{L}\p{N})]+$/u, '').replace(/^[^\p{L}\p{N}]+/u, '').trim());
-  function tieuDeLa(cs) {                                                // dòng trông như tiêu đề dù chưa thuộc loại nào
+  // Có từ chỉ loại văn bản, tính theo cả từ ("DONGGUAN…" không phải "đơn")
+  const DANH_TRON = new RegExp('^' + DANH.source.replace(/\\b/g, '') + '$');
+  const coDanh = (t) => { const w = boDau(t).split(/[^a-z0-9]+/).filter(Boolean); return w.some((_, i) => [1, 2, 3].some((n) => i + n <= w.length && DANH_TRON.test(w.slice(i, i + n).join('')))); };
+  function tieuDeLa(cs, day = false) {                                                // dòng trông như tiêu đề dù chưa thuộc loại nào
     let tot = null;
     for (const c of cs) {
-      if (c.hoa < 0.7 || c.ch < 6 || c.noi < 2 || c.l.y0 > 0.6 || /:\s*\S|,/.test(c.t) || c.t.trim().split(/\s+/).length < 2 || c.g.length > 90 || KHONG_PHAI.test(c.g) || (c.g.match(/\d/g) || []).length > c.g.length / 4) continue;
+      // tiêu đề căn trái, chữ thường cỡ ("PHÊ DUYỆT THỰC HIỆN THƯ TÍN DỤNG (L/C)"): nhận nếu toàn chữ hoa, nằm gần đầu trang và có từ chỉ loại văn bản
+      const trai = c.noi === 1 && c.hoa > 0.9 && c.l.y0 < 0.32 && c.ch >= 12 && coDanh(c.t);
+      if (c.hoa < 0.7 || c.ch < 6 || (c.noi < 2 && !trai) || c.l.y0 > 0.6 || /:\s*\S|,/.test(c.t) || c.t.trim().split(/\s+/).length < 2 || c.g.length > 90 || KHONG_PHAI.test(c.g) || (c.g.match(/\d/g) || []).length > c.g.length / 4) continue;
       const d = c.noi * 10 + cao(c.l) * 900 + (c.ghep ? 1 : 0) + (DANH.test(c.g) ? 14 : 0);
-      if (!tot || d > tot.d) tot = { d, t: gonTieuDe(c.t) };
+      if (!tot || d > tot.d) tot = { d, t: gonTieuDe(c.t), y: c.l.y0, noi: c.noi };
     }
+    if (day) return tot && tot.t.length >= 6 ? tot : null;
     return tot && tot.t.length >= 6 ? tot.t : '';
   }
 
@@ -114,12 +120,14 @@
         for (const c of cs) {
           if (!c.noi) continue;
           const m = timGan(p, c.g); if (!m) continue;
+          // sai vài chữ mà rơi đúng vào "LC" / "thư tín dụng" thì là văn bản khác: "…phát hành bảo lãnh", "…phát hành thẻ tín dụng"
+          if (m.sai && ((/lc$/.test(p) && !/[lu1i]c/.test(c.g.slice(m.tu + p.length - 4, m.tu + p.length + m.sai))) || (/thutindung/.test(p) && /thetindung/.test(c.g)))) continue;
           const phu = p.length / c.g.length, du = c.g.slice(0, m.tu) + '|' + c.g.slice(m.tu + p.length + m.sai), khacNghia = KHAC_NGHIA.test(du) && !KHAC_NGHIA.test(p);
           if (m.tu > 3 && phu < 0.5) continue;                           // nhắc tới giữa câu, không phải tiêu đề
           if (c.hoa < 0.6 && phu < 0.45 && r.id !== 'tkhq') continue;
           const d = Math.min(p.length, 40) * (1 - m.sai / p.length) + c.noi * 4 + (1 - Math.min(1, c.l.y0)) * 4 + phu * 4 + (r.rieng ? 6 : 0) - (khacNghia ? 9 : 0);
           if (phu > 0.6 && ['inv', 'pl', 'bl', 'awb', 'co', 'cq', 'bh', 'hp', 'cnh'].includes(r.id) && !c.ghep) thay.set(r.id, c.l.y0);
-          if (!tot || d > tot.diem) tot = { id: r.id, diem: d, khop: khacNghia ? 0.7 : 1 - m.sai / p.length, tieuDe: gonTieuDe(c.t) || k, noi: c.noi };
+          if (!tot || d > tot.diem) tot = { id: r.id, diem: d, khop: khacNghia ? 0.7 : 1 - m.sai / p.length, tieuDe: gonTieuDe(c.t) || k, noi: c.noi, y: c.l.y0 };
         }
       }
     }
@@ -127,6 +135,8 @@
     if (trang.tk && (trang.tk.chac || (trang.tk.so && trang.tk.tieuDe)) && co('tkhq')) return { id: 'tkhq', diem: 99, khop: 1, tieuDe: 'Tờ khai hàng hóa' };
     // Trang liệt kê chứng từ (thư gửi bộ chứng từ của ngân hàng), không phải chính các chứng từ đó
     if (tot && thay.has(tot.id) && thay.size >= 3 && tot.noi < 3) return co('thubct') ? { id: 'thubct', diem: 10, khop: 0.8, tieuDe: tieuDeLa(cs) || 'Danh sách chứng từ' } : { id: '', diem: 0, khop: 0, tieuDe: tieuDeLa(cs) };
+    // Phía trên còn một tiêu đề rõ hơn: chữ khớp chỉ là một dòng trong bảng ("ISSUE LETTER OF CREDIT" trong báo cáo hạn mức)
+    if (tot && tot.id !== 'tkhq') { const la = tieuDeLa(cs, true); if (la && la.y < tot.y - 0.02 && coDanh(la.t) && la.noi > tot.noi && !loai.some((r) => r.id === tot.id && r.tuKhoa.some((k) => timGan(gon(k), gon(la.t))))) return { id: '', diem: 0, khop: 0, tieuDe: la.t }; }
     if (tot) return tot;
     // Mẫu của từng hãng, tiêu đề không đọc được: nhận theo các ô đặc trưng (Shipper, Consignee, Port of loading…)
     const dg = trang._dg || (trang._dg = trang.lines.map((l) => gon(chuDong(l))));
@@ -135,7 +145,7 @@
       const n = r.dauHieu.filter((k) => { const p = gon(k); return dg.some((g) => timGan(p, g)); }).length;
       if (n >= 4 && (!tot || n > tot.n)) tot = { id: r.id, diem: 10 + n, khop: 0.9, tieuDe: '', n };
     }
-    return tot || { id: '', diem: 0, khop: 0, tieuDe: tieuDeLa(cs) };
+    const la = tieuDeLa(cs, true); return tot || { id: '', diem: 0, khop: 0, tieuDe: la?.t || '', trai: la?.noi === 1 };   // trai: tiêu đề căn trái, có thể chỉ là đề mục
   }
 
   // ───────── Giá trị ─────────
@@ -183,7 +193,7 @@
         if (p.length <= 3) { if (s === p) return j + 1; continue; }         // "31C" không phải "L/C"
         const m = s.length >= p.length - 1 && Math.abs(s.length - p.length) <= (mot ? 0 : 2) && timGan(p, s);
         // sai 1–2 chữ thì có thể là chữ khác hẳn: "Số hợp đồng" ≠ "Số hóa đơn", "Contact No" ≠ "Contract No"
-        const lech = m && m.sai > 0 && ((/^so/.test(p) && !/^[s5]/.test(s)) || (/hopdon/.test(s) && !/hopdon/.test(p)) || (/contact/.test(s) && !/contact/.test(p)));
+        const lech = m && m.sai > 0 && ((/^so/.test(p) && !/^[s5]/.test(s)) || (/hopdon/.test(s) && !/hopdon/.test(p)) || (/contact/.test(s) && !/contact/.test(p)) || (/lc$/.test(p) && !/[lui]c/.test(s.slice(-4))));
         if (m && !lech && m.tu <= 1) return j + 1;
       }
     }
@@ -209,13 +219,13 @@
 
   // Bỏ cụm chữ dẫn luật, thông tư ("Căn cứ Luật… số 36/2005/QH11 ngày 14/06/2005", "Ban hành theo TT 200/2014/TT-BTC"): số và ngày trong đó không phải của báo cáo
   const DAN_LUAT = /can cu|ban hanh|thong tu|tt-?\s?btc|bo tai chinh|nd-?\s?cp|\/qh\d|bo luat|luat (?!su)|nghi dinh/;
-  function boDanLuat(L) {
+  function boDanLuat(L, giuHd = false) {
     let noi = null; const o = [];
     for (const l of L) {
       const giu = []; let moi = null;
       for (const c of cum(l)) {
         const t = boDau(chuDong(c)), tiep = noi && c.x0 < noi.x1 && c.x1 > noi.x0 && c.y0 - noi.y1 < 2 * cao(c) && /^\W*(so|ngay|cua|va|theo|nam|quoc hoi|\d)\b/.test(t) && !/^\W*(so|ngay)\s*:/.test(t);
-        if (DAN_LUAT.test(t) || tiep) { if (!/[;.)]\s*$/.test(t)) moi = c; } else giu.push(...c.ws);
+        if ((DAN_LUAT.test(t) && !(giuHd && /can cu/.test(t) && !/luat|nghi dinh|thong tu|\/qh/.test(t))) || tiep) { if (!/[;.)]\s*$/.test(t)) moi = c; } else giu.push(...c.ws);
       }
       noi = moi; const d = giu.length === l.ws.length ? l : taoDong(giu); if (d) o.push(d);
     }
@@ -299,7 +309,7 @@
   }
   /** → { so, ngay, ky, ten, mst, lc, tien }: mỗi giá trị { v, ws, nhan } hoặc null (ngay.v = {d,m,y}) */
   function layGiaTri(trang, r) {
-    const G = trang.lines, L = boDanLuat(G), lc = layLc(L, r), o = { so: null, ngay: null, ky: null, ten: null, mst: null, lc: lc?.mat ? null : lc, lcMat: !!lc?.mat || (!lc && L.some((l) => l.y0 < 0.45 && l.ws.some((w) => /^\D{0,2}\d{12,16}\D{0,2}$/.test(w.t)))), tien: layTien(L, r) };
+    const G = trang.lines, L = boDanLuat(G, !!r?.giuHd), lc = layLc(L, r), o = { so: null, ngay: null, ky: null, ten: null, mst: null, lc: lc?.mat ? null : lc, lcMat: !!lc?.mat || (!lc && L.some((l) => l.y0 < 0.45 && l.ws.some((w) => /^\D{0,2}\d{12,16}\D{0,2}$/.test(w.t)))), tien: layTien(L, r) };
     if (r?.id === 'tkhq') { if (trang.tk?.so) o.so = { v: trang.tk.so, ws: [], nhan: 'Số tờ khai', tk: true }; }
     // Lượt 1: nhãn dài, hoặc "Số:" có dấu hai chấm. Lượt 2: "Số 01/HĐ" không có dấu, tránh số nhà
     else tim: for (const luot of [1, 2]) for (const n of [...(r?.nhanSo || []), ...(r?.dangSo ? [] : NHAN_SO)]) for (let i = 0; i < L.length; i++) {
@@ -310,7 +320,7 @@
         const c = l.ws.findIndex((w, j) => j >= k && j < k + 4 && /:$/.test(w.t)), dai = c < 0 ? '' : l.ws.slice(k - 1, c + 1).map((w) => w.t).join(' ');
         if (dai && !/^so(taikhoan|tk|dienthoai|dt|luong|tien|thue|cccd|cmnd|fax|nha|trang|bang)/.test(gon(dai)) && !(/^so(hopdong|hd|tokhai|baogia|donhang|po|hoadon|congchung|thamchieu)/.test(gon(dai)) && !(r?.tuKhoa || []).some((x) => gon(x).startsWith(gon(dai).slice(2))))) { g = docSo(l, c + 1, true); if (g) { o.so = { ...g, nhan: bien(dai) }; break tim; } }
       }
-      if (!g || (docNgay(g.v) && /^[\d/.-]+$/.test(g.v)) || (ngan && luot === 1 && !cham)) continue;
+      if (!g || (/^(19|20)\d\d$/.test(g.v) && !(/^\d/.test(g.ws[0].t) && /:$/.test(l.ws[l.ws.indexOf(g.ws[0]) - 1]?.t || ''))) || !/\d/.test(g.v) || /[.]{2}/.test(g.v) || (docNgay(g.v) && /^[\d/.-]+$/.test(g.v)) || (ngan && luot === 1 && !cham)) continue;
       if (ngan && !cham) {
         const j = l.ws.indexOf(g.ws.at(-1)), sau = j < 0 ? '' : boDau(l.ws.slice(j + 1, j + 3).map((w) => w.t).join(' '));
         if (/^(duong|pho|ngo|ngach|hem|phuong|quan|khu|lo|to|ap|thon|xa|street|road|ward|district|floor|building|st\b|rd\b)/.test(sau) || /^\W*(dia chi|add)/.test(boDau(chuDong(l)))) continue;
@@ -335,16 +345,18 @@
       if (chat && /dao han|het han|sinh|cap|hieu luc|giao hang|thanh toan|chap nhan|hop dong|bat dau|ket thuc|den ngay|in\b/.test(boDau(ws.slice(0, i).map((w) => w.t).join(' ')))) return null;
       ws = ws.slice(i > 2 ? i - 1 : 0); const v = docNgay(ws.map((w) => w.t).join(' ')); return v ? { v, ws: ws.filter((w) => /\d/.test(w.t)).slice(0, 3) } : null;
     };
-    ngay: for (const n of [...(r?.nhanNgay || []), 'Hôm nay, ngày', ...NHAN_NGAY]) for (let i = 0; i < L.length; i++) {
+    ngay: for (const n of [...(r?.nhanNgay || []), ...(r?.ngayRieng ? [] : ['Hôm nay, ngày', ...NHAN_NGAY])]) for (let i = 0; i < L.length; i++) {
       const k = sauNhan(L[i], n); if (k < 0) continue;
+      if (r?.ngayRieng && /hop dong|hoa don|contract|invoice/.test(boDau(L[i].ws.slice(0, k).map((w) => w.t).join(' ')))) continue;   // ngày của hợp đồng căn cứ
       const g = tuNgay(L[i], k, true) || (k >= L[i].ws.length && L[i + 1] ? tuNgay(L[i + 1], 0) : null);
       if (g) { o.ngay = { ...g, nhan: n }; break ngay; }
+      if (r?.ngayRieng) break;                                            // ô ngày của mẫu để trống hoặc viết tay: không đi lấy ngày khác
     }
     // "TP.HCM, ngày 05 tháng 07 năm 2024": chữ "ngày" giữa dòng, ngay trước ngày
-    if (!o.ngay) for (const l of L) { const k = l.ws.findIndex((w, i) => gon(w.t) === 'ngay' && /\d/.test(l.ws[i + 1]?.t || '')); const g = k < 0 ? null : tuNgay(l, k + 1); if (!g) continue;
+    if (!o.ngay && !r?.ngayRieng) for (const l of L) { const k = l.ws.findIndex((w, i) => gon(w.t) === 'ngay' && /\d/.test(l.ws[i + 1]?.t || '')); const g = k < 0 ? null : tuNgay(l, k + 1); if (!g) continue;
       const truoc = boDau(l.ws.slice(0, k).map((w) => w.t).join(' '));   // "Theo hợp đồng số 12/2026 ngày 01/10": ngày của văn bản khác
       o.ngay = { ...g, nhan: 'Ngày', ngo: /\d|hop dong|theo|\bso\b|thong qua|can cu|hoa don|quyet dinh|to khai|luat/.test(truoc) ? 'Ngày nằm giữa câu, có thể của văn bản khác' : '' }; break; }
-    if (!o.ngay) for (const l of L) { const g = tuNgay(l, 0); if (g) { o.ngay = { ...g, nhan: '', ngo: 'Ngày không có chữ đứng trước để chắc' }; break; } }
+    if (!o.ngay && !r?.ngayRieng) for (const l of L) { const g = tuNgay(l, 0); if (g) { o.ngay = { ...g, nhan: '', ngo: 'Ngày không có chữ đứng trước để chắc' }; break; } }
     const ky = docKyCt(L.map(chuDong).join('\n'), o.ngay?.v);
     if (ky.v) { const y = ky.v.slice(-4); o.ky = { v: ky.v, ws: L.flatMap((l) => l.ws).filter((w) => w.t.includes(y)).slice(0, 1), nhan: '', ngo: ky.ngo ? 'Kỳ báo cáo suy từ một ngày trên trang' : '' }; }
     ten: for (const n of [...(r?.nhanTen || []), '']) for (const [i, l] of G.entries()) for (const c of n ? [l] : cum(l)) {
@@ -355,7 +367,7 @@
       if (duoi && ws.length && !CTY_ANH.test(ws.map((w) => w.t).join(' ')) && !CTY.test(ws.map((w) => w.t).join(' '))) ws = [...ws, ...duoi.ws];
       const t = ws.map((w) => w.t).join(' ').normalize('NFC'), m = CTY.exec(t);
       if (n ? !t : (!m || m.index > 25) && !(CTY_ANH.test(t) && t.length < 70)) continue;
-      const v = bien((m ? t.slice(m.index) : t).replace(/\s*(?:[-–(;:]|,(?!\s?ltd)).*$/iu, '')).toUpperCase();
+      const v = bien((m ? t.slice(m.index) : t).replace(/\s+(?:địa chỉ|tên kh|mã kh|mst|add)(?!\p{L}).*$/iu, '').replace(/\s*(?:[-–(;:]|,(?!\s?ltd)).*$/iu, '')).toUpperCase();
       if (v.length >= 6 && !/^(companylimited|coltd|corporation|limited)$/.test(gon(v))) { o.ten = { v, ws, nhan: n }; break ten; }
     }
     for (const l of G) for (const n of ['Mã số thuế', 'MST', 'Tax code', 'Mã số doanh nghiệp', 'Mã']) {
@@ -417,7 +429,7 @@ if (/^\W*[\d.,/:-]+\W*$/.test(t) || (/\d/.test(t) && !/[^\x00-\x7f]/.test(w.t)))
       else if (p.st && p.st.k > 1 && (!kq.id || kq.id === c.id) && (!kq.so || !c.so || kq.so === c.so)) tach = false;
       else if (kq.id && kq.id !== c.id) tach = true;
       else if (kq.id) tach = kq.so && c.so ? kq.so !== c.so : /\{so/.test(r.mau.replace(/\[[^\]]*\]/g, '')) && p.n > het;
-      else if (kq.tieuDe && p.n > het) tach = gon(kq.tieuDe) !== gon(c.tieuDe || '');
+      else if (kq.tieuDe && !kq.trai && p.n > het) tach = gon(kq.tieuDe) !== gon(c.tieuDe || '');
       // trang đầu file chưa rõ là gì mà trang sau có tiêu đề thì cũng tách ra
       if (tach) moi(kq); else c.den = p.n;
     }
@@ -510,6 +522,7 @@ if (/^\W*[\d.,/:-]+\W*$/.test(t) || (/\d/.test(t) && !/[^\x00-\x7f]/.test(w.t)))
   }
 
   const laTieuDe = (t) => !!t && DANH.test(gon(t));
-  const api = { khoaSo, laTong, boDanLuat, gon, suaDau, laTieuDe, chuDong, taoDong, xepDong, tienTrong, chuTien, docTien, tenGon, timBo, cum, cacCum, phanLoai, layGiaTri, gopDoc, soTrang, chiaBaoCao, docNgay, docKy, dungTen, tranhTrung, goiY, nhanTruoc, gonTieuDe, BIEN };
+  const maTien = (t) => DVT[t.toLowerCase().replace(/^[^a-z$€¥£đ]+|[^a-z$€¥£đ]+$/g, '')] || '';
+  const api = { maTien, timGan, khoaSo, laTong, boDanLuat, gon, suaDau, laTieuDe, chuDong, taoDong, xepDong, tienTrong, chuTien, docTien, tenGon, timBo, cum, cacCum, phanLoai, layGiaTri, gopDoc, soTrang, chiaBaoCao, docNgay, docKy, dungTen, tranhTrung, goiY, nhanTruoc, gonTieuDe, BIEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BC = api;
 })(this);
