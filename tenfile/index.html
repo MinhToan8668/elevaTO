@@ -3,355 +3,127 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đặt tên file tờ khai</title>
+<title>Đặt tên hồ sơ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%23005baa'/%3E%3Cpath d='M20 22h24M32 22v24' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-:root{--navy:#002855;--blue:#005baa;--bg:#F7F3EC;--card:#fff;--ink:#20160F;--ink2:#5E5346;--line:#E6DECF;
+:root{--navy:#002855;--blue:#005baa;--blue-bg:#EAF2FA;--bg:#F7F3EC;--card:#fff;--ink:#20160F;--ink2:#5E5346;--line:#E6DECF;
 --ok:#1F7A4D;--ok-bg:#E7F3EC;--err:#B03224;--err-bg:#FBEAE8;--warn:#8A5A0B;--warn-bg:#FBF1DC}
 *{box-sizing:border-box;margin:0}
 body{font:14px/1.45 'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--ink)}
-button,input{font:inherit;color:inherit}
-header{background:var(--navy);color:#fff;padding:14px 20px}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--navy);color:#fff;padding:14px 20px 0}
+header .in,main{max-width:1360px;margin:0 auto}
 header h1{font-size:19px}header p{opacity:.8;font-size:13px}
-main{max-width:1280px;margin:0 auto;padding:16px 20px 60px}
-.drop{background:var(--card);border:2px dashed #b9c9da;border-radius:12px;padding:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.drop.over{border-color:var(--blue);background:#EAF2FA}
-.drop span{color:var(--ink2)}
-.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+.tabs{display:flex;gap:4px;margin-top:10px}
+.tabs button{border:0;background:none;color:#fff;opacity:.75;padding:9px 16px;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--navy);opacity:1}
+main{padding:16px 20px 60px}
+.drop{background:var(--card);border:2px dashed #b9c9da;border-radius:12px;padding:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.drop.over{border-color:var(--blue);background:var(--blue-bg)}.drop span{color:var(--ink2)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 13px;font-weight:600;cursor:pointer}
 .btn:hover{border-color:var(--blue)}.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
-.btn:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn.sm{padding:3px 9px;font-size:12.5px}.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .opts,.bar{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin:12px 0}
-.opts label{display:flex;gap:6px;align-items:center}
-input[type=text]{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff}
-.bar .sp{flex:1}
-#tien{font-weight:600}
-progress{width:180px}
+.bar{gap:8px}.sp{flex:1}
+input[type=text],select,textarea{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff}
+#tien{font-weight:600}progress{width:150px}
+.loc button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px;cursor:pointer}
+.loc button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%;min-width:980px}
+table{border-collapse:collapse;width:100%}#bang{min-width:1080px}
 th{text-align:left;font-size:12.5px;color:var(--ink2);background:#FAF6EF;padding:8px 10px;white-space:nowrap}
 td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:middle}
-td.cu{color:var(--ink2);max-width:210px;overflow-wrap:anywhere}
-td.moi{font-weight:600;overflow-wrap:anywhere}
-td input[type=text]{width:150px;font-variant-numeric:tabular-nums}
-.anh{padding:0;border:1px solid var(--line);background:#fff;cursor:zoom-in;display:block;border-radius:4px;overflow:hidden}
-.anh img{display:block;width:340px}
+tr.nhom td{background:#FAF6EF;font-weight:600;padding:6px 10px}
+td.cu{color:var(--ink2);max-width:190px;overflow-wrap:anywhere}
+.ten{width:100%;min-width:300px;font-weight:600}.so{width:150px;font-variant-numeric:tabular-nums}
+.anh{padding:0;border:1px solid var(--line);background:#fff;cursor:pointer;display:block;border-radius:4px;overflow:hidden;width:250px;min-height:40px;color:var(--ink2)}
+.anh img{display:block;width:100%}
 .tag{display:inline-block;border-radius:6px;padding:2px 8px;font-weight:600;font-size:12.5px;background:#EFEAE0;color:var(--ink2);white-space:nowrap}
-.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.xem{background:var(--warn-bg);color:var(--warn)}.tag.khong,.tag.loi{background:var(--err-bg);color:var(--err)}
-td small{display:block;color:var(--ink2);margin-top:3px;max-width:210px}
-.bao{border-radius:8px;padding:10px 12px;margin:12px 0;background:var(--ok-bg);color:var(--ok);white-space:pre-line}
-.bao.loi{background:var(--err-bg);color:var(--err)}
-dialog{border:0;border-radius:10px;padding:10px;max-width:96vw;margin:auto}dialog img{max-width:92vw;max-height:86vh;display:block}
-dialog::backdrop{background:rgba(0,20,45,.6)}
+.tag.ok,.tag.xong{background:var(--ok-bg);color:var(--ok)}.tag.xem{background:var(--warn-bg);color:var(--warn)}.tag.khong,.tag.loi{background:var(--err-bg);color:var(--err)}.tag.tay,.tag.loai{background:var(--blue-bg);color:var(--blue)}
+td small{display:block;color:var(--ink2);margin:3px 0;max-width:230px}
+.bao{border-radius:8px;padding:10px 12px;margin:12px 0;background:var(--ok-bg);color:var(--ok);white-space:pre-line}.bao.loi{background:var(--err-bg);color:var(--err)}
 [hidden]{display:none!important}
+dialog{border:0;border-radius:12px;padding:0;width:min(1400px,97vw);height:94vh;max-width:none;max-height:none;margin:auto}
+dialog::backdrop{background:rgba(0,20,45,.6)}
+.pn{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(400px,1fr);height:100%}
+.pn .xem{background:#4a4f57;display:flex;flex-direction:column;min-height:0}
+.pn .xem .khung{flex:1;overflow:auto;padding:12px}.pn .xem img{display:block;width:100%;background:#fff}
+.pn .nav{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#33373d;color:#fff}.pn .nav .btn{color:var(--ink)}
+.pn .dat{overflow:auto;padding:14px 18px 0;display:flex;flex-direction:column;gap:12px;scroll-padding-bottom:120px}
+.pn h2{font-size:16px}.pn h3{font-size:13.5px;margin-bottom:6px}
+.f{display:grid;grid-template-columns:110px 1fr;gap:7px 10px;align-items:center}.f input,.f select,.f textarea{width:100%}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{border:1px solid #c9d8e8;background:var(--blue-bg);color:var(--navy);border-radius:7px;padding:3px 8px;cursor:pointer;font-size:12.5px;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.chip:hover{border-color:var(--blue)}.chip.on{background:var(--blue);color:#fff}
+.kq{background:var(--ok-bg);color:var(--ok);border-radius:8px;padding:9px 12px;font-weight:700;overflow-wrap:anywhere}.kq.thieu{background:var(--warn-bg);color:var(--warn)}
+.nho{color:var(--ink2);font-size:12.5px}
+.cuoi{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;margin-top:auto;background:#fff;padding:10px 0 14px;border-top:1px solid var(--line)}
+.the{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.the summary{display:grid;grid-template-columns:22px 92px 1.1fr 1.3fr auto;gap:10px;align-items:center;padding:7px 12px;cursor:pointer;list-style:none}
+.the summary::-webkit-details-marker{display:none}.the.tat{opacity:.55}.the code,.nho code,.cpl code{font:13px Consolas,monospace;color:var(--blue)}
+.the .f{padding:10px 14px 14px;border-top:1px solid var(--line)}
+.cpl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.cpl span{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 10px}
+section h2{font-size:16px;margin:18px 0 6px}
+@media(max-width:900px){.pn{grid-template-columns:1fr;height:auto}.pn .xem .khung{max-height:45vh}dialog{overflow:auto}.the summary{grid-template-columns:22px 80px 1fr auto}.the summary code{display:none}}
 </style>
 </head>
 <body>
-<header><h1>Đặt tên file tờ khai hải quan</h1><p>Đọc PDF ngay trên máy bạn, không gửi file đi đâu.</p></header>
+<header><div class="in"><h1>Đặt tên hồ sơ</h1><p>Đọc tiêu đề, số, ngày trong PDF scan ngay trên máy bạn, không gửi file đi đâu.</p>
+<div class="tabs" role="tablist"><button role="tab" id="tab1" aria-selected="true">Đặt tên</button><button role="tab" id="tab2" aria-selected="false">Loại báo cáo và cú pháp</button></div></div></header>
 <main>
+<div id="bao" class="bao" role="status" hidden></div>
+<section id="p1" role="tabpanel">
   <div class="drop" id="drop">
-    <button class="btn pri" id="chonTM">Chọn thư mục</button>
-    <button class="btn" id="chonFile">Chọn file</button>
+    <button class="btn pri" id="chonTM">Chọn thư mục</button><button class="btn" id="chonFile">Chọn file</button>
     <span>hoặc kéo thả file, thư mục vào đây (PDF, JPG, PNG)</span>
     <input type="file" id="inFile" multiple accept=".pdf,.jpg,.jpeg,.png" hidden>
   </div>
   <div class="opts">
-    <label>Mẫu tên <input type="text" id="mau" value="TKHQ {so}" size="18" spellcheck="false"></label>
-    <label><input type="checkbox" id="docHet"> Một file gộp nhiều tờ khai (đọc hết các trang, chậm hơn)</label>
+    <label>File có nhiều loại báo cáo <select id="cach">
+      <option value="uutien">Lấy tên loại ưu tiên nhất (nhanh)</option><option value="tach">Tách mỗi báo cáo thành 1 file</option><option value="ghep">Giữ 1 file, ghép tên các loại</option></select></label>
+    <label>Cú pháp <select id="chung"></select></label>
   </div>
-  <div id="bao" class="bao" role="status" hidden></div>
-  <section id="kq" hidden>
-    <div class="bar">
-      <span id="tien" role="status"></span><progress id="pg" max="1" value="0"></progress>
-      <button class="btn" id="dung">Dừng</button>
-      <span class="sp"></span>
-      <button class="btn" id="copy">Copy danh sách</button>
-      <button class="btn" id="zip">Tải ZIP tên mới</button>
-      <button class="btn pri" id="doi" hidden>Đổi tên trong thư mục</button>
-    </div>
-    <div class="wrap"><table>
-      <thead><tr><th><input type="checkbox" id="all" aria-label="Chọn tất cả"></th><th>Đầu trang tờ khai</th><th>Tên cũ</th><th>Số tờ khai</th><th>Tên mới</th><th>Kết quả</th></tr></thead>
-      <tbody id="tb"></tbody></table></div>
-  </section>
+  <div id="kq" hidden>
+    <div class="bar"><span id="tien" role="status"></span><progress id="pg" max="1" value="0"></progress><button class="btn sm" id="dung">Dừng</button><span class="sp"></span>
+      <button class="btn" id="copy">Copy danh sách</button><button class="btn" id="zip">Tải ZIP</button><button class="btn pri" id="doi" hidden>Đổi tên</button></div>
+    <div class="bar loc" id="loc"></div>
+    <div class="wrap"><table id="bang"><thead><tr><th><input type="checkbox" id="all" aria-label="Chọn tất cả"></th><th>Đầu trang</th><th>File cũ</th><th>Loại</th><th>Số</th><th>Tên mới</th><th>Kết quả</th></tr></thead></table></div>
+  </div>
+</section>
+<section id="p2" role="tabpanel" hidden>
+  <h2>Cú pháp hay dùng</h2>
+  <p class="nho">Chọn ở ô "Cú pháp" để áp một kiểu cho mọi loại, hoặc bấm khi sửa từng loại. <code>[...]</code> là phần tự bỏ khi không đọc được giá trị.</p>
+  <div class="cpl" id="cpl"></div>
+  <div class="bar"><input type="text" id="cpMoi" size="38" placeholder="{ngay:yyyymmdd}_{loai}_{so}" aria-label="Cú pháp mới" spellcheck="false"><button class="btn" id="cpThem">Lưu cú pháp</button><span class="nho" id="cpThu"></span></div>
+  <details><summary class="nho" style="cursor:pointer">Các biến dùng được</summary><div class="wrap" style="margin-top:6px"><table id="bienTb"></table></div></details>
+  <h2>Loại báo cáo</h2>
+  <p class="nho">Loại nằm trên được ưu tiên khi một file có nhiều loại. Bấm vào từng loại để sửa tiêu đề nhận diện và cú pháp.</p>
+  <div class="bar"><input type="text" id="tim" placeholder="Tìm loại báo cáo" aria-label="Tìm loại báo cáo"><button class="btn" id="themLoai">Thêm loại</button><span class="sp"></span>
+    <button class="btn" id="xuat">Xuất thiết lập</button><button class="btn" id="nhap">Nhập thiết lập</button><button class="btn" id="goc">Về mặc định</button><input type="file" id="inTL" accept=".json" hidden></div>
+  <div id="dsLoai"></div>
+</section>
 </main>
-<dialog id="dlg"><img id="dlgImg" alt="Đầu trang tờ khai phóng to"></dialog>
+<dialog id="dlg" aria-label="Xem và đặt tên"><div class="pn">
+  <div class="xem"><div class="nav"><button class="btn sm" id="trTruoc">Trang trước</button><span id="trSo"></span><button class="btn sm" id="trSau">Trang sau</button><span class="sp"></span><button class="btn sm" id="phong">Phóng to</button></div><div class="khung"><img id="trAnh" alt="Trang đang xem"></div></div>
+  <div class="dat">
+    <div class="bar" style="margin:0"><h2 id="fTieuDe" style="flex:1;overflow-wrap:anywhere"></h2><button class="btn sm" id="dong">Đóng</button></div>
+    <div id="fPhan"></div>
+    <div><h3>1. Đây là báo cáo gì?</h3><div class="f"><label for="fLoai">Loại</label><select id="fLoai"></select><label for="fTen">Tên loại</label><input type="text" id="fTen"><label for="fMa">Viết tắt</label><input type="text" id="fMa"><label for="fDong">Nhận diện bằng tiêu đề</label><input type="text" id="fDong"></div>
+      <p class="nho" style="margin:6px 0">Bấm dòng tiêu đề đọc được trên trang:</p><div class="chips" id="cDong"></div></div>
+    <div><h3>2. Giá trị đọc được</h3><div class="f"><label for="fSo">Số</label><input type="text" id="fSo"><label for="fNgay">Ngày</label><input type="text" id="fNgay" placeholder="dd/mm/yyyy"><label for="fKy">Kỳ báo cáo</label><input type="text" id="fKy" placeholder="Q2.2024, T06.2024, 2024"><label for="fCty">Tên công ty</label><input type="text" id="fCty"></div>
+      <p class="nho" style="margin:6px 0" id="fNhan"></p><div class="chips" id="cSo"></div></div>
+    <div><h3>3. Cú pháp</h3><input type="text" id="fMau" style="width:100%" spellcheck="false" aria-label="Cú pháp"><div class="chips" style="margin-top:6px" id="cBien"></div><div class="chips" style="margin-top:6px" id="cMau"></div></div>
+    <div class="cuoi"><div class="kq" id="fKq" style="flex:1 0 100%"></div><button class="btn pri" id="fLuu"></button><button class="btn" id="fRieng">Chỉ đặt cho file này</button><button class="btn" id="fTiep">File cần xem tiếp theo</button></div>
+  </div></div></dialog>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/tesseract.min.js"></script>
 <script src="vendor/jszip.min.js"></script>
-<script src="core.js?v=1"></script>
-<script>
-'use strict';
-const $ = (id) => document.getElementById(id);
-const V = new URL('vendor/', location.href).href;
-// Bản 1 file (build.mjs) nhúng sẵn các tệp vendor dạng base64 trong window.GOI
-const giaiMa = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
-const tep = (...t) => window.GOI ? URL.createObjectURL(new Blob(t.flatMap((x) => [GOI[x] ? giaiMa(GOI[x]) : x, '\n;']), { type: 'text/javascript' })) : V + t.at(-1);
-const mayPdf = new pdfjsLib.PDFWorker({ port: new Worker(tep('pdf.worker.min.js')) });   // dùng chung cho mọi file
-const DUOI = /\.(pdf|jpe?g|png)$/i;
-const RONG = 1700;                       // bề ngang trang khi OCR (~200 dpi khổ A4)
-let rows = [], thuMuc = null, tenTM = new Set(), chay = 0, dangChay = false, dangGhi = false;
-
-// ───────── OCR ─────────
-let may = null;                          // danh sách máy đọc, tạo 1 lần
-function taoMay() {
-  if (!may) {
-    const loi = 'tesseract-core-simd-lstm.wasm.js', corePath = V + loi;
-    // bản 1 file: gộp lõi vào đầu worker, worker thấy TesseractCore có sẵn thì không tải nữa; dữ liệu chữ cũng nhúng luôn
-    const workerPath = tep(loi, 'self.TesseractCore = self.TesseractCore || self.TesseractCoreWASM;', window.GOI ? `self.fetch = async () => new Response(Uint8Array.from(atob('${GOI['eng.traineddata.gz']}'), (c) => c.charCodeAt(0)));` : '', 'worker.min.js');
-    const n = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
-    may = Promise.all(Array.from({ length: n }, async () => {
-      const w = await new Promise((ok, hong) => Tesseract.createWorker('eng', 1, { workerPath, corePath, langPath: window.GOI ? 'https://goi' : V.replace(/\/$/, ''), cacheMethod: window.GOI ? 'none' : 'write', workerBlobURL: false, errorHandler: (e) => hong(e) }).then(ok, hong));
-      await w.setParameters({ tessedit_pageseg_mode: '6', user_defined_dpi: '200' });
-      return w;
-    })).catch((e) => { may = null; throw e; });
-  }
-  return may;
-}
-function xoay(src, goc) {
-  const ngang = goc % 180 !== 0, c = document.createElement('canvas');
-  c.width = ngang ? src.height : src.width; c.height = ngang ? src.width : src.height;
-  const x = c.getContext('2d');
-  x.translate(c.width / 2, c.height / 2); x.rotate(goc * Math.PI / 180); x.drawImage(src, -src.width / 2, -src.height / 2);
-  return c;
-}
-function cat(src, phan, rong) {          // cắt phần đầu trang, co về bề ngang `rong`
-  const h = Math.round(src.height * phan), k = rong / src.width, c = document.createElement('canvas');
-  c.width = Math.round(src.width * k); c.height = Math.max(1, Math.round(h * k));
-  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-  x.drawImage(src, 0, 0, src.width, h, 0, 0, c.width, c.height);
-  return c;
-}
-function catGoc(src, k) {                // góc trên bên phải, nơi in dãy số to
-  const x0 = src.width * 0.6, y0 = src.height * 0.02, w = src.width - x0, h = src.height * 0.15, c = document.createElement('canvas');
-  c.width = Math.round(w * k); c.height = Math.round(h * k);
-  c.getContext('2d').drawImage(src, x0, y0, w, h, 0, 0, c.width, c.height); return c;
-}
-async function moFile(file) {
-  if (!/\.pdf$/i.test(file.name)) {
-    const bmp = await createImageBitmap(file);
-    return { soTrang: 1, dong: () => bmp.close(), chu: async () => '', ve: async () => {
-      const k = RONG / Math.min(bmp.width, bmp.height), c = document.createElement('canvas');
-      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return c;
-    } };
-  }
-  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, worker: mayPdf }).promise;
-  return {
-    soTrang: doc.numPages, dong: () => doc.destroy(),
-    chu: async (n) => {                  // PDF có sẵn chữ (in từ phần mềm) thì khỏi OCR
-      const pg = await doc.getPage(n), tc = await pg.getTextContent(), ds = [];
-      for (const it of tc.items) {
-        if (!it.str || !it.str.trim()) continue;
-        const [x, y] = [it.transform[4], it.transform[5]];
-        let d = ds.find((l) => Math.abs(l.y - y) < 4); if (!d) ds.push(d = { y, it: [] });
-        d.it.push([x, it.str]);
-      }
-      return ds.sort((a, b) => b.y - a.y).map((l) => l.it.sort((a, b) => a[0] - b[0]).map((i) => i[1]).join(' ')).join('\n');
-    },
-    ve: async (n) => {
-      const pg = await doc.getPage(n), v0 = pg.getViewport({ scale: 1 });
-      const vp = pg.getViewport({ scale: RONG / Math.min(v0.width, v0.height) }), c = document.createElement('canvas');
-      c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-      // intent 'print': không dùng requestAnimationFrame, sang tab khác vẫn chạy tiếp
-      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print', background: '#fff' }).promise;
-      pg.cleanup(); return c;
-    },
-  };
-}
-async function docMotTrang(w, f, n, nho) {
-  const chu = TK.docTrang(await f.chu(n).catch(() => ''));
-  const goc = await f.ve(n);
-  if (chu.chac) return { ...chu, trang: n, canvas: goc };
-  let tot = null;
-  for (const g of [nho.goc, ...[0, 180, 90, 270].filter((x) => x !== nho.goc)]) {
-    const c = g ? xoay(goc, g) : goc;
-    const { data } = await w.recognize(cat(c, 0.42, c.width));
-    // gần như không có chữ (vd trang lộn ngược, phần đầu là khoảng trắng) thì chưa tin chiều này
-    const conf = data.text.replace(/\s/g, '').length < 25 ? 0 : data.confidence;
-    let r = TK.docTrang(data.text);
-    // chưa đối chiếu được với dãy số in to → đọc lại góc phải và phần đầu ở cỡ khác, tới khi có 2 chỗ khớp nhau
-    let chu = data.text;
-    for (const [psm, anh] of r.tieuDe && r.so ? [['11', () => catGoc(c, 1)], ['6', () => catGoc(c, 0.6)], ['6', () => cat(c, 0.2, 1300)], ['11', () => cat(c, 0.2, 2200)]] : []) {
-      if (r.chac) break;
-      await w.setParameters({ tessedit_pageseg_mode: psm });
-      chu += '\n' + (await w.recognize(anh())).data.text;
-      r = TK.docTrang(chu);
-    }
-    await w.setParameters({ tessedit_pageseg_mode: '6' });
-    const diem = (r.chac ? 1000 : 0) + (r.so ? 200 : 0) + conf;
-    if (!tot || diem > tot.diem) tot = { ...r, diem, goc: g, conf, canvas: c };
-    if (r.so || conf >= 58) break;     // chữ đọc rõ → đúng chiều
-  }
-  if (tot.so || tot.conf >= 58) nho.goc = tot.goc;
-  return { ...tot, trang: n };
-}
-async function docFile(w, r, luot, docHet) {
-  let f;
-  try {
-    f = await moFile(r.file);
-    const pages = [], nho = { goc: 0 }; let kq;
-    for (let n = 1; n <= f.soTrang; n++) {
-      if (luot !== chay) return;
-      r.dang = `Đang đọc trang ${n}/${f.soTrang}`; veDong(r);
-      const p = await docMotTrang(w, f, n, nho);
-      if (p.so) p.anh = cat(p.canvas, 0.26, 1300).toDataURL('image/jpeg', 0.7);
-      delete p.canvas; pages.push(p);
-      kq = TK.chotFile(pages, docHet);
-      if (!docHet && kq.tt === 'ok') break;
-    }
-    if (luot !== chay) return;
-    Object.assign(r, { tt: kq.tt, ly: kq.ly, trang: kq.trang, anh: pages.find((p) => p.trang === kq.trang)?.anh || '' });
-    if (!r.sua) { r.so = kq.so.join(', '); r.chon = kq.tt === 'ok'; }
-  } catch (e) {
-    if (luot !== chay) return;
-    r.tt = 'loi'; r.ly = e?.name === 'PasswordException' ? 'PDF có mật khẩu' : 'Không mở được file: ' + (e?.message || e);
-  } finally { try { f?.dong(); } catch (e) {} r.dang = ''; veDong(r); }
-}
-async function chayHet(ds) {
-  const luot = ++chay, docHet = $('docHet').checked; dangChay = true; capNhat();
-  try {
-    const ws = await taoMay(); let i = 0;
-    await Promise.all(ws.map(async (w) => { while (i < ds.length && luot === chay) await docFile(w, ds[i++], luot, docHet); }));
-  } catch (e) { bao('Không khởi động được máy đọc chữ: ' + (e?.message || e), true); }
-  if (luot === chay) { dangChay = false; capNhat(); }
-}
-
-// ───────── Bảng ─────────
-const NHAN = { cho: 'Chờ', ok: 'Đã khớp', xem: 'Cần xem lại', khong: 'Không thấy', loi: 'Lỗi', tay: 'Nhập tay', xong: 'Đã đổi tên' };
-function bao(t, loi) { $('bao').textContent = t; $('bao').className = 'bao' + (loi ? ' loi' : ''); $('bao').hidden = !t; }
-function taoDong(r) {
-  const tr = document.createElement('tr');
-  tr.innerHTML = '<td><input type="checkbox" class="ck"></td><td><button class="anh" type="button" hidden><img alt="Đầu trang tờ khai"></button></td><td class="cu"></td><td><input type="text" class="so" spellcheck="false" autocomplete="off"></td><td class="moi"></td><td><span class="tag"></span><small></small></td>';
-  const q = (s) => tr.querySelector(s);
-  r.el = { tr, ck: q('.ck'), anh: q('.anh'), img: q('img'), cu: q('.cu'), so: q('.so'), moi: q('.moi'), tag: q('.tag'), ly: q('small') };
-  r.el.ck.setAttribute('aria-label', 'Chọn ' + r.ten); r.el.so.setAttribute('aria-label', 'Số tờ khai của ' + r.ten);
-  r.el.ck.onchange = () => { r.chon = r.el.ck.checked; capNhat(); };
-  r.el.so.oninput = () => { r.so = r.el.so.value.trim(); r.sua = true; r.tt = 'tay'; r.chon = !!r.so; r.ly = ''; capNhat(); };
-  r.el.anh.onclick = () => { $('dlgImg').src = r.anh; $('dlg').showModal(); };
-  $('tb').append(tr);
-}
-function veDong(r) {
-  const e = r.el, sai = r.so && !r.so.split(/\s*,\s*/).every((s) => /^[13]\d{11}$/.test(s));
-  e.ck.checked = r.chon; e.ck.disabled = !r.so || r.tt === 'xong';
-  e.cu.textContent = r.ten;
-  if (document.activeElement !== e.so) e.so.value = r.so;
-  e.so.disabled = r.tt === 'xong';
-  e.moi.textContent = r.moi || '';
-  e.anh.hidden = !r.anh; if (r.anh && e.img.src !== r.anh) e.img.src = r.anh;
-  e.tag.className = 'tag ' + r.tt; e.tag.textContent = r.dang || NHAN[r.tt];
-  e.ly.textContent = r.dang ? '' : [r.trang && r.tt !== 'xong' ? 'Trang ' + r.trang : '', r.ly, sai ? 'Không phải số tờ khai 12 chữ số' : ''].filter(Boolean).join('. ');
-}
-function capNhat() {
-  const daCo = new Set(tenTM);
-  for (const r of rows) {
-    if (r.tt === 'xong') { daCo.add(r.moi.toLowerCase()); continue; }
-    r.moi = r.so ? TK.tenMoi($('mau').value.trim(), r.so, r.ten, daCo) : '';
-    if (r.moi) daCo.add(r.moi.toLowerCase());
-  }
-  rows.forEach(veDong);
-  const xong = rows.filter((r) => r.tt !== 'cho').length, xem = rows.filter((r) => ['xem', 'khong', 'loi'].includes(r.tt)).length, chon = rows.filter(duocDoi).length;
-  $('kq').hidden = !rows.length;
-  $('tien').textContent = `Đã đọc ${xong}/${rows.length} file` + (xem ? `, ${xem} file cần xem lại` : '');
-  $('pg').value = rows.length ? xong / rows.length : 0; $('pg').hidden = $('dung').hidden = !dangChay;
-  $('doi').hidden = !thuMuc; $('doi').textContent = `Đổi tên ${chon} file trong thư mục`;
-  $('zip').textContent = `Tải ZIP ${chon} file`;
-  $('doi').disabled = $('zip').disabled = !chon || dangChay || dangGhi;
-  $('chonTM').disabled = $('chonFile').disabled = dangGhi;
-  const mo = rows.filter((r) => r.so && r.tt !== 'xong'); $('all').checked = mo.length > 0 && mo.every((r) => r.chon);
-}
-const duocDoi = (r) => r.chon && r.so && r.moi && r.tt !== 'xong';
-
-// ───────── Nạp file ─────────
-function nap(ds, dir, ten) {
-  if (dangGhi) return;
-  bao('');
-  ds = ds.filter((d) => DUOI.test(d.file.name)).sort((a, b) => a.file.name.localeCompare(b.file.name, 'vi', { numeric: true }));
-  if (!ds.length) { bao('Không thấy file PDF, JPG hay PNG nào.', true); return; }
-  thuMuc = dir || null; tenTM = ten || new Set(); $('tb').replaceChildren();
-  rows = ds.map(({ file }) => ({ file, ten: file.name, so: '', moi: '', chon: false, tt: 'cho', ly: '', trang: 0, anh: '', sua: false, dang: '' }));
-  rows.forEach(taoDong); chayHet(rows);
-}
-async function napThuMuc(dir) {
-  const ds = [], ten = new Set();
-  for await (const h of dir.values()) { ten.add(h.name.toLowerCase()); if (h.kind === 'file' && DUOI.test(h.name)) ds.push({ file: await h.getFile() }); }
-  nap(ds, dir, ten);
-}
-$('chonTM').onclick = async () => {
-  if (!window.showDirectoryPicker) { bao('Trình duyệt này không cho sửa thư mục. Bấm "Chọn file" rồi tải ZIP, hoặc mở bằng Edge/Chrome.', true); return; }
-  try { await napThuMuc(await showDirectoryPicker({ mode: 'readwrite' })); }
-  catch (e) { if (e?.name !== 'AbortError') bao('Không mở được thư mục: ' + (e?.message || e) + '\nThử một thư mục con, hoặc bấm "Chọn file" rồi tải ZIP.', true); }
-};
-$('chonFile').onclick = () => $('inFile').click();
-$('inFile').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) nap(fs.map((file) => ({ file }))); };
-addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over'); });
-addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
-addEventListener('drop', async (e) => {
-  e.preventDefault(); $('drop').classList.remove('over');
-  const files = [...e.dataTransfer.files], it = [...e.dataTransfer.items].filter((i) => i.kind === 'file');
-  try {
-    if (it.length === 1 && it[0].getAsFileSystemHandle) {
-      const h = await it[0].getAsFileSystemHandle();
-      if (h?.kind === 'directory') {
-        if (await h.requestPermission({ mode: 'readwrite' }) !== 'granted') { bao('Chưa được cấp quyền sửa thư mục.', true); return; }
-        await napThuMuc(h); return;
-      }
-    }
-    if (files.length) nap(files.map((file) => ({ file })));
-  } catch (err) { bao('Không đọc được phần vừa thả: ' + (err?.message || err), true); }
-});
-
-// ───────── Xuất ─────────
-async function giongNhau(a, b) {
-  if (a.size !== b.size) return false;
-  const [x, y] = (await Promise.all([a.arrayBuffer(), b.arrayBuffer()])).map((v) => new Uint8Array(v));
-  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
-  return true;
-}
-async function coFile(dir, ten) { try { await dir.getFileHandle(ten); return true; } catch (e) { if (e?.name === 'NotFoundError') return false; throw e; } }
-// Ghi bản tên mới → so từng byte với bản gốc → mới xóa bản tên cũ. Hỏng giữa chừng thì bản gốc vẫn còn.
-async function doiMot(dir, r) {
-  if (r.moi === r.ten) return;
-  if (r.moi.toLowerCase() === r.ten.toLowerCase()) throw new Error('chỉ khác chữ hoa/thường, giữ nguyên tên cũ');
-  if (await coFile(dir, r.moi)) throw new Error('đã có file tên này');
-  const h = await dir.getFileHandle(r.moi, { create: true });
-  try {
-    const w = await h.createWritable(); await w.write(r.file); await w.close();
-    if (!await giongNhau(r.file, await h.getFile())) throw new Error('bản mới không giống bản gốc');
-  } catch (e) { await dir.removeEntry(r.moi).catch(() => {}); throw e; }
-  r.file = await h.getFile();
-  try { await dir.removeEntry(r.ten); }
-  catch (e) { r.ghiChu = 'Đã tạo bản tên mới, chưa xóa được bản cũ (file đang mở?)'; }
-}
-$('doi').onclick = async () => {
-  const ds = rows.filter(duocDoi), loi = []; let n = 0; dangGhi = true; capNhat();
-  for (const r of ds) {
-    try { await doiMot(thuMuc, r); r.tt = 'xong'; r.chon = false; r.ly = r.ghiChu || ''; n++; if (r.ghiChu) loi.push(`${r.ten}: ${r.ghiChu}`); else tenTM.delete(r.ten.toLowerCase()); tenTM.add(r.moi.toLowerCase()); }
-    catch (e) { loi.push(`${r.ten}: ${e?.message || e}`); }
-    veDong(r);
-  }
-  dangGhi = false; capNhat();
-  bao(`Đã đổi tên ${n}/${ds.length} file.` + (loi.length ? '\n' + loi.join('\n') : ''), loi.length > 0);
-};
-$('zip').onclick = async () => {
-  const ds = rows.filter(duocDoi); dangGhi = true; capNhat();
-  try {
-    const z = new JSZip(); ds.forEach((r) => z.file(r.moi, r.file));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(await z.generateAsync({ type: 'blob' })); a.download = 'TKHQ.zip'; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  } catch (e) { bao('Không tạo được ZIP: ' + (e?.message || e), true); }
-  dangGhi = false; capNhat();
-};
-$('copy').onclick = async () => {
-  const t = [['Tên cũ', 'Số tờ khai', 'Tên mới', 'Kết quả'], ...rows.map((r) => [r.ten, r.so, r.moi, NHAN[r.tt]])].map((x) => x.join('\t')).join('\n');
-  try { await navigator.clipboard.writeText(t); bao('Đã copy danh sách, dán thẳng vào Excel được. Cột số tờ khai nên để định dạng Text.'); }
-  catch (e) { bao('Trình duyệt không cho copy.', true); }
-};
-$('dung').onclick = () => { chay++; dangChay = false; rows.forEach((r) => { if (r.tt === 'cho') { r.tt = 'khong'; r.ly = 'Đã dừng, chưa đọc xong'; } r.dang = ''; }); capNhat(); };
-$('all').onchange = (e) => { rows.forEach((r) => { if (r.so && r.tt !== 'xong') r.chon = e.target.checked; }); capNhat(); };
-$('mau').oninput = () => { try { localStorage.setItem('tenfile_mau', $('mau').value); } catch (e) {} capNhat(); };
-$('dlg').onclick = () => $('dlg').close();
-try { $('mau').value = localStorage.getItem('tenfile_mau') || 'TKHQ {so}'; } catch (e) {}
-addEventListener('beforeunload', (e) => { if (dangGhi) e.preventDefault(); });
-</script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="core.js?v=2"></script>
+<script src="mau.js?v=2"></script>
+<script src="loai.js?v=2"></script>
+<script src="doc.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
