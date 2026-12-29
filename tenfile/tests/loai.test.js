@@ -197,6 +197,7 @@ test('mẫu nội bộ ngân hàng: báo cáo CL-Kernel, đề nghị mở LC, p
   assert.deepEqual(ten('PHÊ DUYỆT THỰC HIỆN THƯ TÍN DỤNG (L/C)\nTên KH | CÔNG TY TNHH VÍ DỤ\n(Phê duyệt tín dụng số 111/HĐTD/2026 ngày 21/07/2026) | 400,000'), ['pdlc', 'Phê duyệt LC VÍ DỤ']);
   const la = B.phanLoai(trang(1, '^BÁO CÁO HẠN MỨC NỘI BỘ\nTên | X\nTF-01 | ISSUE LETTER OF CREDIT'), loai()); assert.deepEqual([la.id, la.tieuDe], ['', 'BÁO CÁO HẠN MỨC NỘI BỘ'], 'dòng trong bảng không thắng tiêu đề');
   assert.equal(B.phanLoai(trang(1, '^THƯ TÍN DỤNG\nNo: 1'), loai()).id, 'lc');
+  assert.equal(B.phanLoai(trang(1, 'MB: MB-0000\n^HỢP ĐỒNG MUA BÁN NGOẠI TỆ GIAO NGAY\n' + than), loai()).id, 'hdnt'); assert.equal(B.phanLoai(trang(1, '^HỢP ĐỒNG MUA BÁN HÀNG HÓA\n' + than), loai()).id, 'hdmb');
 });
 test('vòng 3: bảo lãnh, thẻ không phải LC; số trùng năm; trị giá lô ≠ trị giá LC; đề mục không cắt báo cáo', () => {
   const id = (t) => B.phanLoai(trang(1, t), loai()).id;

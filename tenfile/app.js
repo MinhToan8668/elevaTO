@@ -320,14 +320,21 @@ const duocDoi = (d) => d.chon && d.moi && !['xong', 'cho', 'loi'].includes(d.tt)
 
 // ───────── Bảng ─────────
 function sua(r, d, them) { r.tay.set(d.khoa, { ...(r.tay.get(d.khoa) || {}), ...them }); if (d.tt === 'loi') { d.tenTay = r.tay.get(d.khoa).tenMoi; d.chon = !!d.tenTay; } else { const k = d.khoa; chot(r); const m = r.docs.find((x) => x.khoa === k); if (m && m.tt === 'tay') m.chon = true; } capNhat(); }
+// Số gõ trong bảng: chờ ngừng gõ mới tính lại cả bảng. Đang nhấn chuột thì hoãn tới khi nhả, kẻo nút dịch chỗ làm trượt cú bấm
+let choSo = null, _henSo = 0, dangNhan = false; const sauNha = [];
+const nhanSo = () => { clearTimeout(_henSo); const f = choSo; choSo = null; f?.(); };
+const henSo = (f) => { choSo = f; clearTimeout(_henSo); _henSo = setTimeout(() => sauNhan(nhanSo), 180); };
+const sauNhan = (f) => { if (dangNhan) sauNha.push(f); else f(); };
+addEventListener('pointerdown', () => { dangNhan = true; }, true);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { dangNhan = false; setTimeout(() => sauNha.splice(0).forEach((f) => f()), 0); }, true);
 function dongMoi(r, khoa) {
   const e = { ck: tao('input', { type: 'checkbox' }), anh: tao('button', { type: 'button', className: 'anh', title: 'Xem và đặt tên' }), cu: tao('td', { className: 'cu' }), loai: tao('span', { className: 'tag loai' }), so: tao('input', { type: 'text', className: 'so', spellcheck: false, autocomplete: 'off' }), gt: tao('small', { className: 'gt' }), ten: tao('textarea', { rows: 1, className: 'ten', spellcheck: false }), tag: tao('span'), ly: tao('small'), xem: tao('button', { type: 'button', className: 'btn sm', textContent: 'Xem và đặt tên' }) };
   const d = () => r.docs.find((x) => x.khoa === khoa);
   e.ck.onchange = () => { d().chon = e.ck.checked; capNhat(); };
-  e.so.oninput = () => sua(r, d(), { so: e.so.value.trim(), tenMoi: undefined });
+  e.so.oninput = () => henSo(() => { if (d()) sua(r, d(), { so: e.so.value.trim(), tenMoi: undefined }); });
   e.ten.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); e.ten.blur(); } };
   e.ten.onchange = () => { const v = e.ten.value.trim().replace(DUOI, '').replace(/[\\/:*?"<>|]/g, '-'); sua(r, d(), { tenMoi: v || undefined }); };
-  e.so.onblur = e.ten.onblur = () => hen();
+  e.so.onblur = e.ten.onblur = () => sauNhan(() => { nhanSo(); hen(); });
   e.anh.onclick = e.xem.onclick = () => moXem(r, khoa);
   e.ck.setAttribute('aria-label', 'Chọn ' + r.ten); e.so.setAttribute('aria-label', 'Số của ' + r.ten); e.ten.setAttribute('aria-label', 'Tên mới của ' + r.ten);
   e.tr = tao('tr', {}, tao('td', {}, e.ck), tao('td', {}, e.anh), e.cu, tao('td', {}, e.loai), tao('td', {}, e.so, e.gt), tao('td', {}, e.ten), tao('td', {}, e.tag, e.ly, e.xem));
@@ -414,7 +421,7 @@ async function nhoAI(ds) {
   bao((dung ? dung + '\n' : '') + `AI đã đọc ${xong}/${viec.length} báo cáo` + (xong ? `, còn ${con} báo cáo cần bạn xem.` : '.') + (loi.length ? '\n' + loi.join('\n') : ''), !!dung || loi.length > 0);
   if ($('dlg').open && X.r && !Object.keys(X.suaTay || {}).length) moXem(X.r, X.r.docs.some((d) => d.khoa === X.khoa) || X.r.doan?.some((s) => s.khoa === X.khoa) ? X.khoa : X.r.docs[0].khoa, X.trang);
 }
-$('ai').onclick = () => { if (dangAI) { dungAI(); files.forEach((r) => { if (r.dang === 'AI đang đọc') r.dang = ''; }); capNhat(); bao('Đã dừng AI.'); } else nhoAI(canAI()); };
+$('ai').onclick = () => { nhanSo(); if (dangAI) { dungAI(); files.forEach((r) => { if (r.dang === 'AI đang đọc') r.dang = ''; }); capNhat(); bao('Đã dừng AI.'); } else nhoAI(canAI()); };
 $('aiMot').onclick = async () => { const r = X.r, d = r?.docs.find((x) => x.khoa === X.khoa) || (r && chotDoan(r, doanXem())); if (!d) return; $('aiMot').disabled = true; $('aiMot').textContent = 'AI đang đọc…'; X.suaTay = {}; await nhoAI([[r, d]]); $('aiMot').disabled = false; $('aiMot').textContent = 'Nhờ AI đọc'; };
 
 // ───────── Khung xem trước và đặt tên ─────────
@@ -422,6 +429,7 @@ const X = { r: null, khoa: '', trang: 1, f: null, form: null, gt: null, ban: fal
 const ngayChu = (n) => n ? `${String(n.d).padStart(2, '0')}/${String(n.m).padStart(2, '0')}/${n.y}` : '';
 const doanXem = () => X.r.doan?.find((s) => s.khoa === X.khoa) || X.r.doan?.[0] || { khoa: X.khoa || '1', tu: 1, den: X.r.N || 1, id: '', tieuDe: '' };
 async function moXem(r, khoa, trang) {
+  nhanSo();
   const moi = X.r !== r || X.khoa !== khoa;
   if (X.r !== r) { try { await X.f?.dong(); } catch (e) {} X.f = null; }
   X.r = r; X.khoa = khoa; const bo = khoa === 'bo' && r.docs.find((d) => d.bo), s = bo || doanXem(); X.khoa = s.khoa; X.trang = trang || s.dau?.n || s.tu; X.dich = 'so';
@@ -441,7 +449,7 @@ async function veTrang() {
   } catch (e) { if (lan === _ve) { $('trAnh').removeAttribute('src'); $('trSo').textContent = 'Không mở được trang'; } }
 }
 function napForm(d) {
-  const r = X.r; X.d = d; X.suaMau = false; X.form = banSao(d.loai || d.goiY || { ...BC.goiY('', d.doc), ma: '', ten: '', tuKhoa: [''] }); X.gt = { ...d.gt }; X.nhan = '';
+  const r = X.r; X.d = d; X.suaMau = false; X.demKhoa = ''; X.form = banSao(d.loai || d.goiY || { ...BC.goiY('', d.doc), ma: '', ten: '', tuKhoa: [''] }); X.gt = { ...d.gt }; X.nhan = '';
   if (d.loai) X.form.mau = r.tay.get(d.khoa)?.mau || d.loai.mau;
   $('fTieuDe').textContent = r.ten;
   $('fLoai').replaceChildren(tao('option', { value: '', textContent: '+ Loại mới' }), ...TL.loai.map((l) => tao('option', { value: l.id, textContent: `${l.ma}: ${l.ten}` })));
@@ -456,10 +464,19 @@ function veForm() {
   $('fKq').textContent = x.thieu.length ? 'Còn thiếu: ' + x.thieu.join(', ') : x.ten ? x.ten + (X.r.laPdf ? '.pdf' : '') : 'Chưa có cú pháp'; $('fKq').className = 'kq' + (x.thieu.length || !x.ten ? ' thieu' : '');
   X.ten = x.thieu.length ? '' : x.ten; $('fRieng').disabled = !X.ten;
   $('fNhan').textContent = `Bấm giá trị đúng bên dưới, hoặc khoanh vùng trên trang. Lần sau tool lấy đúng chỗ đó.`;
-  const n = cungLoai(); $('fLuu').textContent = n > 1 ? `Lưu và áp dụng cho ${n} báo cáo` : 'Lưu loại này'; $('fLuu').disabled = !m.ten || !m.ma || !m.mau;
+  demCungLoai(); $('fLuu').disabled = !m.ten || !m.ma || !m.mau;
   $('cDong').querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', BC.gon(c.textContent) === BC.gon(X.dong || '')));
 }
 const formLuu = () => { const m = banSao(X.form), d = (X.dong || '').trim(); m.tuKhoa = m.tuKhoa.filter(Boolean); if (d && !m.tuKhoa.some((k) => BC.gon(k) === BC.gon(d))) m.tuKhoa.push(d); return m; };
+// Đếm này phải soi mọi báo cáo trong lô: chỉ làm khi đổi tiêu đề nhận diện hoặc đổi loại, và đợi ngừng gõ
+let _dem = 0;
+function demCungLoai() {
+  const khoa = X.khoa + '|' + X.r.ten + '|' + X.form.id + '|' + (X.dong || '');
+  const ve = (n) => { $('fLuu').textContent = n > 1 ? `Lưu và áp dụng cho ${n} báo cáo` : 'Lưu loại này'; };
+  if (X.demKhoa === khoa) return; clearTimeout(_dem);
+  const lam = () => { if (!X.r) return; X.demKhoa = khoa; ve(cungLoai()); };
+  if ($('dlg').contains(document.activeElement) && document.activeElement.id === 'fDong') _dem = setTimeout(lam, 300); else lam();
+}
 function cungLoai() {                            // bao nhiêu báo cáo sẽ nhận loại này
   if (X.d.bo) return files.flatMap((r) => r.docs).filter((d) => d.bo).length;
   const m = { ...formLuu(), bat: true }, ds = m.id ? TL.loai.map((l) => l.id === m.id ? m : l) : [{ ...m, id: '_moi' }, ...TL.loai], id = m.id || '_moi'; let n = 0;
@@ -619,7 +636,7 @@ $('chung').onchange = () => { TL.chung = $('chung').value; luuTL(); tinhLai(); d
 $('cach').onchange = () => { TL.cach = $('cach').value; luuTL(); const thieu = files.filter((r) => !r.loi && (!r.du || r.doan?.some((s) => s.dau?.chua)) && !r.docs.some((d) => d.tt === 'xong')); if (TL.cach !== 'uutien' && thieu.length) { thieu.forEach((r) => { r.xongDoc = false; }); chay(thieu).then(tinhLai); } else tinhLai(); };
 
 // ───────── Nạp file ─────────
-function donBang() { luot++; dungAI(); dangChay = false; for (const r of files) { r.tb?.remove(); for (const p of r.pages) if (p?.anh) URL.revokeObjectURL(p.anh); } files = []; tenTM = new Set(); locTT = ''; bao(''); }
+function donBang() { choSo = null; luot++; dungAI(); dangChay = false; for (const r of files) { r.tb?.remove(); for (const p of r.pages) if (p?.anh) URL.revokeObjectURL(p.anh); } files = []; tenTM = new Set(); locTT = ''; bao(''); }
 $('moi').onclick = () => {
   if (dangGhi) return; const n = hetDocs().filter(([, d]) => duocDoi(d)).length;
   if (n && !confirm(`Còn ${n} file đã có tên mới nhưng chưa đổi. Bỏ danh sách này để làm bộ mới? File trong máy vẫn giữ nguyên.`)) return;
@@ -682,6 +699,7 @@ async function catPdf(src, d) {
 const moPdfLib = async (r) => PDFLib.PDFDocument.load(await r.file.arrayBuffer());
 function xongGhi() { dangGhi = false; for (const r of files) if (r.hoan) { r.hoan = false; chot(r); } capNhat(); }
 $('doi').onclick = async () => {
+  nhanSo();
   const loi = []; let n = 0, tong = 0, tach = 0; dangGhi = true; capNhat();
   for (const r of files) {
     const ds = r.docs.filter(duocDoi); if (!ds.length) continue; tong += ds.length; let src = null;
@@ -702,6 +720,7 @@ $('doi').onclick = async () => {
   bao(`Đã đổi tên ${n}/${tong} file.` + (tach ? ` Có ${tach} file tách ra, file gốc vẫn còn trong thư mục.` : '') + (n ? ' Bấm "Làm bộ mới" để làm hồ sơ khác.' : '') + (loi.length ? '\n' + loi.join('\n') : ''), loi.length > 0);
 };
 $('zip').onclick = async () => {
+  nhanSo();
   dangGhi = true; capNhat();
   try {
     const z = new JSZip(), daCo = new Set();
@@ -711,6 +730,7 @@ $('zip').onclick = async () => {
   xongGhi();
 };
 $('copy').onclick = async () => {
+  nhanSo();
   const t = [['File cũ', 'Trang', 'Loại', 'Số', 'Số LC', 'Loại tiền', 'Số tiền', 'Ngày', 'Tên mới', 'Kết quả'], ...hetDocs().map(([r, d]) => [r.ten, `${d.tu}-${d.den}`, d.loai?.ten || '', d.bo ? '' : d.gt.so || '', d.gt.lc || '', d.gt.tien?.tt || '', d.gt.tien?.so || '', ngayChu(d.gt.ngay), d.moi || '', NHAN[d.tt]])].map((x) => x.join('\t')).join('\n');
   try { await navigator.clipboard.writeText(t); bao('Đã copy danh sách, dán thẳng vào Excel được. Cột Số và Số LC nên để định dạng Text.'); } catch (e) { bao('Trình duyệt không cho copy.', true); }
 };
