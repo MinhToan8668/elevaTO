@@ -9,7 +9,8 @@ const { execSync } = require('node:child_process');
 const ROOT = join(__dirname, '../..');
 const SHOTS = process.env.E2E_SHOTS || '';
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
-let server, base, browser, F, K, GOI;
+let server, base, browser, F, K, GOI, LCB, NGO, HD2;
+const LC = '9990011500143', BL = 'ABCDEF261123429D';
 const A = '101234567890', B = '107654321090', C = '309876543210';
 
 const { toKhai, CSS, pdfAnh, scan, L } = require('./gia.js');
@@ -17,7 +18,7 @@ const { toKhai, CSS, pdfAnh, scan, L } = require('./gia.js');
 before(async () => {
   server = http.createServer((req, res) => {
     const p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/+/, '') || 'index.html';
-    fs.readFile(join(ROOT, p), (e, b) => { res.writeHead(e ? 404 : 200, { 'content-type': { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript' }[extname(p)] || 'application/octet-stream' }); res.end(b); });
+    fs.readFile(join(ROOT, p), (e, b) => { res.writeHead(e ? 404 : 200, { 'content-type': { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' }[extname(p)] || 'application/octet-stream' }); res.end(b); });
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}/`;
@@ -39,6 +40,19 @@ before(async () => {
   K = {}; for (const [i, d] of [[1, '20/08/2024'], [2, '21/08/2024'], [3, '22/08/2024']]) K[`kk${i}.pdf`] = pdfAnh([await s(L.kiemKe('KK-000' + i, d))]);
   // 2 trang hóa đơn, packing list, tờ khai 9 trang (chỉ đọc trang đầu và cuối), biên bản lạ
   GOI = pdfAnh([inv, than, await s(L.packing('INV-2024-001')), await s(toKhai(A, { trang: '1/9' })), ...Array(7).fill(giuaTK), await s(toKhai(A, { trang: '9/9' })), await s(L.kiemKe('KK-0009'))]);
+  const m = (h) => scan(page, h, 0, true), bill = await m(L.bill(BL, LC));
+  LCB = {
+    'a bo.pdf': pdfAnh([await s(L.thu(LC, 'USD 75,000.00')), await m(L.invLc('26AB0311111C', LC, 'USD75,000.00')), await s(L.plLc('26AB0311111C', LC)), bill]),
+    'b tb.pdf': pdfAnh([await m(L.tb(LC, '9990015200250', 'USD 75,000.00'))]), 'c xngd.pdf': pdfAnh([await s(L.xngd(LC, 'USD 75,000.00'))]),
+    'd bill.pdf': pdfAnh([bill]), 'e Bill 88,000.50 USD.pdf': pdfAnh([await m(L.bill('ABCDEF261199999D', LC))]),
+  };
+  NGO = {
+    'a vang.pdf': pdfAnh([await m(L.invTo('EX-26101', LC, { nen: '#ffff00' }))]), 'b xam.pdf': pdfAnh([await m(L.invTo('EX-26102', LC, { nen: '#a6a6a6' }))]),
+    'c moc.pdf': pdfAnh([await m(L.invTo('EX-26103', LC, { moc: true }))]), 'd hai trang.pdf': pdfAnh([await m(L.invTo('EX-26104', LC, { tong: '' })), await m('<table border=1 cellspacing=0 cellpadding=6 style="width:100%;font-size:18px"><tr><td>Axle<td>10<td>5,000.00<tr><td>TOTAL:<td>170<td>USD 65,000.00</table>')]),
+    'f cong trang.pdf': pdfAnh([await m(L.invTo('EX-26106', LC, { tong: '' }) + '<p>Sub total: USD 60,000.00</p>'), await m('<p>Axle, 10 PCS, 5,000.00</p>'.repeat(3) + '<p>TOTAL AMOUNT: USD 75,000.00</p>')]),
+    'e khong tong.pdf': pdfAnh([await m(L.invTo('EX-26105', LC, { tong: '' }))]),
+  };
+  HD2 = pdfAnh([await s(L.hoaDon('00000123')), await s(L.packing('X-1'))]);
   await page.close();
 });
 after(async () => { await browser?.close(); server?.close(); });
@@ -74,14 +88,14 @@ test('đổi tên hàng loạt: đọc đúng, file chưa chắc không bị đ�
   assert.deepEqual(kq, {
     '01': ['TKHQ 101234567890.pdf', 'ok', true], '02': ['TKHQ 107654321090.pdf', 'ok', true], '03': ['TKHQ 309876543210.pdf', 'ok', true],
     '04': ['TKHQ 102223334440.pdf', 'xem', false], '05': ['', 'khong', false], '06': ['TKHQ 101234567890 (2).pdf', 'ok', true], '07': ['TKHQ 105556667770.pdf', 'ok', true],
-    '08': ['', 'loi', false], '09': ['HD 00000123 05.07.2024.pdf', 'ok', true], '10': ['BCTC 2024 VÍ DỤ.pdf', 'ok', true],
+    '08': ['', 'loi', false], '09': ['HĐ GTGT 00000123 05.07.2024.pdf', 'ok', true], '10': ['BCTC 2024 VÍ DỤ.pdf', 'ok', true],
   });
   await chup(page, 'bang');
   await page.getByLabel('Tên mới của 05 than.pdf').fill('Hồ sơ / khác'); await page.getByLabel('Tên mới của 05 than.pdf').blur();
   await page.getByLabel('Số của 04 mot cho.pdf').fill('102223334441');
   await page.click('#doi'); await page.waitForSelector('#bao:not([hidden])');
   assert.match(await page.textContent('#bao'), /Đã đổi tên 9\/9 file/);
-  assert.deepEqual(await tenTrong(page), ['08 hong.pdf', 'BCTC 2024 VÍ DỤ.pdf', 'HD 00000123 05.07.2024.pdf', 'Hồ sơ - khác.pdf', 'TKHQ 101234567890 (2).pdf', 'TKHQ 101234567890.pdf', 'TKHQ 102223334441.pdf', 'TKHQ 105556667770.pdf', 'TKHQ 107654321090.pdf', 'TKHQ 309876543210.pdf']);
+  assert.deepEqual(await tenTrong(page), ['08 hong.pdf', 'BCTC 2024 VÍ DỤ.pdf', 'HĐ GTGT 00000123 05.07.2024.pdf', 'Hồ sơ - khác.pdf', 'TKHQ 101234567890 (2).pdf', 'TKHQ 101234567890.pdf', 'TKHQ 102223334441.pdf', 'TKHQ 105556667770.pdf', 'TKHQ 107654321090.pdf', 'TKHQ 309876543210.pdf']);
   const n = await page.evaluate(() => { let s = ''; for (const c of M.get('TKHQ 101234567890.pdf')) s += String.fromCharCode(c); return btoa(s); });
   assert.equal(n, F['01 thuong.pdf'].toString('base64'));
   assert.deepEqual(ngoai, [], 'không được gọi ra ngoài');
@@ -132,19 +146,120 @@ test('1 file nhiều loại: lấy tên ưu tiên, tách, ghép, sửa chỗ tá
   assert.deepEqual((await docs(page)).map((d) => d.moi), ['TKHQ 101234567890.pdf']);
   await page.selectOption('#cach', 'tach'); await xong(page);
   let d = await docs(page);
-  assert.deepEqual(d.map((x) => [x.tu, x.den, x.moi.replace(/ 20.08.*/, ''), x.tt]), [[1, 2, 'INV INV-2024-001.pdf', 'ok'], [3, 3, 'PL INV-2024-001.pdf', 'ok'], [4, 12, 'TKHQ 101234567890.pdf', 'ok'], [13, 13, 'BBKKTS KK-0009', 'khong']]);
+  assert.deepEqual(d.map((x) => [x.tu, x.den, x.moi.replace(/ 20.08.*/, ''), x.tt]), [[1, 2, 'Invoice INV-2024-001 USD 16,200.00.pdf', 'ok'], [3, 3, 'Packing list INV-2024-001.pdf', 'ok'], [4, 12, 'TKHQ 101234567890.pdf', 'ok'], [13, 13, 'BB kiểm kê tài sản KK-0009', 'khong']]);
   assert.ok(await page.evaluate(() => files[0].pages.filter((p) => p && !p.bo).length) <= 9, 'phải bỏ qua phần lớn trang giữa của tờ khai');
   await chup(page, 'tach');
   await page.selectOption('#cach', 'ghep');
-  d = await docs(page); assert.deepEqual([d.length, d[0].moi, d[0].chon], [1, 'INV INV-2024-001 + PL INV-2024-001 + TKHQ 101234567890.pdf', false]);
+  d = await docs(page); assert.deepEqual([d.length, d[0].moi, d[0].chon], [1, 'Invoice INV-2024-001 USD 16,200.00 + Packing list INV-2024-001 + TKHQ 101234567890.pdf', false]);
   await page.selectOption('#cach', 'tach');
   await page.locator('button', { hasText: 'Xem và đặt tên' }).first().click(); await page.click('#trSau');
   await page.click('text=Tách từ trang 2'); assert.equal((await docs(page)).length, 5);
   await page.click('text=Gộp với phần trước'); assert.equal((await docs(page)).length, 4);
   await page.click('#dong'); await page.click('#doi'); await page.waitForSelector('#bao:not([hidden])');
   assert.match(await page.textContent('#bao'), /3\/3 file.*file gốc vẫn còn/);
-  assert.deepEqual(await tenTrong(page), ['INV INV-2024-001.pdf', 'PL INV-2024-001.pdf', 'TKHQ 101234567890.pdf', 'goi.pdf']);
-  assert.deepEqual(await page.evaluate(async () => Promise.all(['INV INV-2024-001.pdf', 'TKHQ 101234567890.pdf', 'goi.pdf'].map(async (n) => (await PDFLib.PDFDocument.load(M.get(n))).getPageCount()))), [2, 9, 13]);
+  assert.deepEqual(await tenTrong(page), ['Invoice INV-2024-001 USD 16,200.00.pdf', 'Packing list INV-2024-001.pdf', 'TKHQ 101234567890.pdf', 'goi.pdf']);
+  assert.deepEqual(await page.evaluate(async () => Promise.all(['Invoice INV-2024-001 USD 16,200.00.pdf', 'TKHQ 101234567890.pdf', 'goi.pdf'].map(async (n) => (await PDFLib.PDFDocument.load(M.get(n))).getPageCount()))), [2, 9, 13]);
+  await ctx.close();
+});
+
+test('chứng từ LC: bộ chứng từ, thông báo, xác nhận giao dịch, vận đơn; làm bộ mới', { timeout: 100000 }, async () => {
+  const { ctx, page } = await mo();
+  await thuMucGia(page, LCB); await page.click('#chonTM'); await xong(page);
+  const d = Object.fromEntries((await docs(page)).map((x) => [x.cu[0], x]));
+  assert.deepEqual([d.a.moi, d.a.tt], [`BCT LC số ${LC} USD 75,000.00.pdf`, 'ok']);
+  assert.deepEqual([d.b.moi, d.b.tt], [`TB BCT LC ${LC} - 9990015200250 USD 75,000.00.pdf`, 'ok']);
+  assert.deepEqual([d.c.moi, d.c.tt], [`XNGD kiểm tra BCT LC ${LC} USD 75,000.00.pdf`, 'ok']);
+  assert.deepEqual([d.d.moi, d.d.tt, d.d.chon], [`Bill ABCDEF261123429D LC ${LC} USD 75,000.00.pdf`, 'ok', true], 'số tiền, số LC lấy từ bộ có cùng số vận đơn');
+  assert.match(d.e.moi, /^Bill ABCDEF261199999D .*USD 88,000\.50\.pdf$/, 'số tiền lấy từ tên file cũ');
+  await chup(page, 'lc'); await page.click('#nen'); await chup(page, 'lc-toi'); await page.click('#nen');
+  await page.check('#khongDau'); assert.equal((await docs(page))[0].moi, `BCT LC so ${LC} USD 75,000.00.pdf`);
+  await page.click('#moi'); assert.equal(await page.evaluate(() => files.length), 0); assert.equal(await page.isVisible('#kq'), false);
+  assert.equal((await tenTrong(page)).length, 5, 'làm bộ mới không đụng file trong máy');
+  await page.setInputFiles('#inFile', up({ 'x.pdf': F['06 trung.pdf'] })); await xong(page); assert.equal((await docs(page))[0].moi, 'TKHQ 101234567890.pdf');
+  await ctx.close();
+});
+
+test('hóa đơn khó: dòng tổng tô màu, dấu đỏ đè số LC, tổng ở trang 2, không có dòng tổng', { timeout: 100000 }, async () => {
+  const { ctx, page } = await mo();
+  await page.setInputFiles('#inFile', up(NGO)); await xong(page);
+  const d = Object.fromEntries((await docs(page)).map((x) => [x.cu[0], x])), ten = (n, t) => `Invoice EX-2610${n} LC ${LC} USD ${t}.pdf`;
+  assert.deepEqual([d.d.moi, d.d.tt], [ten(4, '65,000.00'), 'ok'], 'tổng ở trang 2');
+  assert.ok(d.f.moi === ten(6, '75,000.00') || d.f.tt === 'xem', `cộng trang: ${d.f.moi} ${d.f.tt}`);
+  // tô nền đậm, dấu đỏ đè lên số: đọc đúng, hoặc để người dùng xem, không được tự tích số sai
+  for (const [k, n] of [['a', 1], ['b', 2], ['c', 3]]) assert.ok(d[k].moi === ten(n, '80,000.00') || (d[k].tt === 'xem' && !d[k].chon), `${k}: ${d[k].moi} ${d[k].tt}`);
+  assert.deepEqual([d.e.tt, d.e.chon], ['xem', false], 'không thấy dòng tổng thì không tự tích');
+  await ctx.close();
+});
+
+test('an toàn: lọc, gõ số, số thứ tự, trùng tên ZIP, dừng giữa chừng, sửa bộ thì vận đơn đổi theo', { timeout: 120000 }, async () => {
+  const { ctx, page } = await mo();
+  // "Chọn tất cả" chỉ tác động dòng đang thấy; gõ số khi đang lọc "Cần xem" không mất dòng
+  await page.setInputFiles('#inFile', up({ '1.pdf': F['06 trung.pdf'], '2.pdf': F['04 mot cho.pdf'] })); await xong(page);
+  await page.click('#loc >> text=Đã khớp'); await page.click('#all'); await page.click('#all');
+  assert.deepEqual((await docs(page)).map((x) => x.chon), [true, false]);
+  await page.click('#loc >> text=Cần xem'); await page.getByLabel('Số của 2.pdf').click({ clickCount: 3 }); await page.keyboard.type('102223334441', { delay: 15 });
+  assert.equal((await docs(page))[1].moi, 'TKHQ 102223334441.pdf');
+  // ZIP: tên mới trùng tên cũ của file khác
+  await page.setInputFiles('#inFile', up({ 'a.pdf': F['09 hoa don.pdf'], 'HĐ GTGT 00000123 05.07.2024.pdf': HD2 })); await xong(page);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#zip')]);
+  assert.equal(Object.keys((await require('../../vendor/jszip.min.js').loadAsync(fs.readFileSync(await dl.path()))).files).length, 2);
+  // {stt} không đổi trong lúc ghi (ghi chậm)
+  await thuMucGia(page, { 'k1.pdf': K['kk1.pdf'], 'k2.pdf': F['06 trung.pdf'], 'k3.pdf': F['03 ngang.pdf'] });
+  await page.evaluate(() => { const g = DIR.getFileHandle; DIR.getFileHandle = async (n, c) => { if (c?.create) await new Promise((r) => setTimeout(r, 250)); return g(n, c); }; });
+  await page.click('#moi'); await page.click('#chonTM'); await xong(page); await page.selectOption('#chung', '{stt:3}. {loai} {so}');
+  await page.click('#doi'); await page.waitForFunction(() => /Đã đổi tên/.test(document.getElementById('bao').textContent));
+  assert.deepEqual(await tenTrong(page), ['002. TKHQ 101234567890.pdf', '003. TKHQ 309876543210.pdf', 'k1.pdf']);
+  await page.selectOption('#chung', '');
+  // vận đơn lấy số tiền của bộ: sửa bộ thì đổi theo
+  await page.setInputFiles('#inFile', up({ 'a.pdf': LCB['a bo.pdf'], 'd.pdf': LCB['d bill.pdf'] })); await xong(page); await docs(page);
+  await page.evaluate(() => { const r = files[0]; sua(r, r.docs[0], { tien: { tt: 'USD', so: 12345.5, le: 2 } }); });
+  assert.match((await docs(page))[1].moi, /USD 12,345\.50\.pdf$/);
+  // dừng giữa chừng ở chế độ tách: không tích, không ôm trang chưa đọc
+  await page.selectOption('#cach', 'tach'); await page.setInputFiles('#inFile', up({ 'goi.pdf': GOI }));
+  await page.waitForFunction(() => files[0]?.pages.filter(Boolean).length >= 1); await page.click('#dung'); await page.waitForTimeout(1500);
+  const d = await docs(page); assert.ok(d.every((x) => !x.chon && x.tt !== 'ok'), JSON.stringify(d)); assert.ok(d.at(-1).den < 13);
+  await ctx.close();
+});
+
+test('đang ghi mà đổi cách chia, đổi cú pháp: không mất file gốc, không ghi sai; bấm Lưu thì giữ đúng giá trị đang hiện', { timeout: 100000 }, async () => {
+  const { ctx, page } = await mo();
+  await thuMucGia(page, { 'goi.pdf': GOI, 'x.pdf': F['06 trung.pdf'] }); await page.selectOption('#cach', 'tach'); await page.click('#chonTM'); await xong(page);
+  await page.evaluate(() => { const g = DIR.getFileHandle; DIR.getFileHandle = async (n, c) => { if (c?.create) await new Promise((r) => setTimeout(r, 300)); return g(n, c); }; });
+  await page.click('#doi'); await page.waitForTimeout(150);
+  await page.evaluate(() => { const r = files.find((x) => x.ten === 'goi.pdf'); r.cach = 'uutien'; chot(r); TL.chung = '{so}'; tinhLai(); });
+  assert.equal(await page.getByLabel('Tên mới của x.pdf').isDisabled(), true, 'khóa ô nhập khi đang ghi');
+  await page.waitForFunction(() => /Đã đổi tên/.test(document.getElementById('bao').textContent));
+  assert.deepEqual(await tenTrong(page), ['Invoice INV-2024-001 USD 16,200.00.pdf', 'Packing list INV-2024-001.pdf', 'TKHQ 101234567890 (2).pdf', 'TKHQ 101234567890.pdf', 'goi.pdf']);
+  assert.equal(await page.evaluate(async () => (await PDFLib.PDFDocument.load(M.get('Packing list INV-2024-001.pdf'))).getPageCount()), 1);
+  await page.evaluate(() => { TL.chung = ''; }); await page.click('#moi'); await page.selectOption('#cach', 'uutien');
+  // số tiền lấy từ tên file cũ, bấm Lưu xong vẫn còn
+  await page.setInputFiles('#inFile', up({ 'Bill 88,000.50 USD.pdf': LCB['e Bill 88,000.50 USD.pdf'] })); await xong(page);
+  await page.locator('button', { hasText: 'Xem và đặt tên' }).first().click(); await page.waitForTimeout(800); await page.click('#fLuu');
+  const d = (await docs(page))[0]; assert.match(d.moi, /USD 88,000\.50\.pdf$/); assert.equal(d.tt, 'tay');
+  await ctx.close();
+});
+
+test('khoanh vùng trên trang để đọc, đọc kỹ lại trang', { timeout: 60000 }, async () => {
+  const { ctx, page } = await mo();
+  await page.setInputFiles('#inFile', up({ 'c.pdf': LCB['c xngd.pdf'] })); await xong(page);
+  await page.locator('button', { hasText: 'Xem và đặt tên' }).first().click(); await page.waitForFunction(() => document.getElementById('trAnh').naturalWidth > 500);
+  await page.fill('#fLc', ''); assert.match(await page.textContent('#fKq'), /Còn thiếu: số LC/);
+  const o = await page.evaluate((lc) => { const p = files[0].pages[1], w = p.lines.flatMap((l) => l.ws).find((x) => x.t.includes(lc)), i = document.getElementById('trAnh'), b = i.getBoundingClientRect(); return { x0: b.left + (w.x0 - 0.01) * b.width, x1: b.left + (w.x1 + 0.01) * b.width, y0: b.top + (w.y0 - 0.008) * b.width, y1: b.top + (w.y1 + 0.008) * b.width }; }, LC);
+  await page.mouse.move(o.x0, o.y0); await page.mouse.down(); await page.mouse.move(o.x1, o.y1, { steps: 4 }); await page.mouse.up();
+  await page.click('#kqv >> text=Là số LC'); assert.equal(await page.inputValue('#fLc'), LC); await chup(page, 'xem-lc');
+  await page.click('#docKy'); await page.waitForFunction(() => document.getElementById('docKy').textContent === 'Đọc kỹ lại trang này');
+  assert.equal((await docs(page))[0].moi, `XNGD kiểm tra BCT LC ${LC} USD 75,000.00.pdf`);
+  await ctx.close();
+});
+
+test('thiết lập lưu từ bản trước: lên tên mới, giữ phần người dùng đã sửa', { timeout: 30000 }, async () => {
+  const { ctx, page } = await mo();
+  const cu = { v: 2, cach: 'tach', chung: '', cuPhap: ['{loai} {so}'], xoa: ['cv'], loai: [
+    { id: 'tkhq', ma: 'TKHQ', ten: 'Tờ khai hải quan', tuKhoa: ['Tờ khai hàng hóa'], mau: 'TK_{so}' }, { id: 'gtgt', ma: 'HD', ten: 'Hóa đơn GTGT', tuKhoa: ['VAT invoice'], mau: 'HD {so}[ {ngay}]' },
+    { id: 'r1', ma: 'BBKKTS', ten: 'Biên bản', tuKhoa: ['BIÊN BẢN KIỂM KÊ TÀI SẢN'], mau: '{loai} {so}[ {ngay}]', rieng: true }, { id: 'r2', ma: 'XNGDKTC', ten: 'x', tuKhoa: ['XÁC NHẬN GIAO DỊCH KIỂM TRA CHỨNG TỪ THEO LC GỬI ĐI'], mau: '{loai} {so}[ {ngay}]', rieng: true }, { id: 'r3', ma: 'CUATOI', ten: 'y', tuKhoa: ['GIẤY TỜ RIÊNG'], mau: '{loai} {so}', rieng: true }] };
+  await page.evaluate((c) => localStorage.setItem('tenfile_v2', JSON.stringify(c)), cu); await page.reload();
+  const l = await page.evaluate(() => ({ cach: TL.cach, d: Object.fromEntries(TL.loai.map((r) => [r.id, [r.ma, r.mau]])), i: TL.loai.map((r) => r.id).indexOf('bctlc') }));
+  assert.deepEqual([l.cach, l.d.tkhq, l.d.gtgt, l.d.r1[0], l.d.r2, l.d.r3[0], l.d.cv, l.i > 0], ['tach', ['TKHQ', 'TK_{so}'], ['HĐ GTGT', '{loai} {so}[ {ngay}]'], 'BB kiểm kê tài sản', undefined, 'CUATOI', undefined, true]);
   await ctx.close();
 });
 
