@@ -1,0 +1,55 @@
+// Thư viện loại báo cáo có sẵn. Mỗi loại: ma (viết tắt), ten, tuKhoa (dòng tiêu đề để nhận diện), mau (cú pháp),
+// nhanSo / nhanNgay / nhanTen (chữ đứng ngay trước giá trị). Thứ tự = độ ưu tiên khi 1 file có nhiều loại.
+(function (root) {
+  'use strict';
+  const L = (id, ma, ten, tuKhoa, mau, them) => ({ id, ma, ten, tuKhoa, mau, nhanSo: [], nhanNgay: [], nhanTen: [], bat: true, ...them });
+  const LOAI = [
+    L('tkhq', 'TKHQ', 'Tờ khai hải quan', ['Tờ khai hàng hóa nhập khẩu', 'Tờ khai hàng hóa xuất khẩu', 'Tờ khai hàng hóa kho ngoại quan', 'Tờ khai hàng hóa'], 'TKHQ {so}', { nhanNgay: ['Ngày đăng ký'], nhanTen: ['Tên'] }),
+    L('kunn', 'KUNN', 'Khế ước nhận nợ', ['Khế ước nhận nợ', 'Giấy nhận nợ', 'Đề nghị giải ngân kiêm khế ước nhận nợ', 'Giấy đề nghị giải ngân kiêm khế ước nhận nợ'], 'KUNN {so}[ {ngay}]'),
+    L('dngn', 'DNGN', 'Đề nghị giải ngân', ['Giấy đề nghị giải ngân', 'Đề nghị giải ngân'], 'DNGN[ {so}][ {ngay}]'),
+    L('hdtd', 'HDTD', 'Hợp đồng tín dụng', ['Hợp đồng tín dụng', 'Hợp đồng cho vay', 'Hợp đồng cấp tín dụng', 'Hợp đồng hạn mức tín dụng'], 'HDTD {so}'),
+    L('hdtc', 'HDTC', 'Hợp đồng thế chấp, cầm cố', ['Hợp đồng thế chấp', 'Hợp đồng cầm cố', 'Hợp đồng bảo đảm', 'Hợp đồng bảo lãnh'], 'HDTC {so}'),
+    L('gtgt', 'HD', 'Hóa đơn GTGT', ['Hóa đơn giá trị gia tăng', 'Hóa đơn bán hàng', 'Hóa đơn điện tử', 'VAT invoice'], 'HD {so}[ {ngay}]', { nhanSo: ['Số hóa đơn', 'Số (No.)', 'Số'] }),
+    L('inv', 'INV', 'Commercial invoice', ['Commercial invoice', 'Proforma invoice', 'Hóa đơn thương mại', 'Invoice'], 'INV {so}', { nhanSo: ['Invoice number', 'Invoice no', 'Inv no', 'Số hóa đơn'], nhanNgay: ['Invoice date', 'Date'] }),
+    L('pl', 'PL', 'Packing list', ['Packing list', 'Detailed packing list', 'Phiếu đóng gói', 'Weight list'], 'PL {so}', { nhanSo: ['Packing list no', 'PL no', 'Invoice number', 'Invoice no'], nhanNgay: ['Date'] }),
+    L('bl', 'BL', 'Vận đơn đường biển', ['Bill of lading', 'Sea waybill', 'Vận đơn', 'Ocean bill of lading', 'Multimodal transport bill of lading'], 'BL {so}', { nhanSo: ['B/L number', 'B/L no', 'Bill of lading no', 'Waybill no', 'Số vận đơn'] }),
+    L('awb', 'AWB', 'Vận đơn hàng không', ['Air waybill', 'House air waybill'], 'AWB {so}', { nhanSo: ['Air waybill no', 'AWB no', 'HAWB no', 'MAWB no'] }),
+    L('co', 'CO', 'Chứng nhận xuất xứ', ['Certificate of origin', 'Giấy chứng nhận xuất xứ'], 'CO {so}', { nhanSo: ['Reference no', 'Certificate no'] }),
+    L('cq', 'CQ', 'Chứng nhận chất lượng', ['Certificate of quality', 'Mill test certificate', 'Certificate of analysis', 'Inspection certificate', 'Giấy chứng nhận chất lượng'], 'CQ[ {so}][ {ngay}]', { nhanSo: ['Certificate no'] }),
+    L('bh', 'BH', 'Đơn bảo hiểm', ['Insurance policy', 'Insurance certificate', 'Đơn bảo hiểm', 'Giấy chứng nhận bảo hiểm', 'Hợp đồng bảo hiểm'], 'BH {so}', { nhanSo: ['Policy no', 'Certificate no', 'Số đơn', 'Số'] }),
+    L('lc', 'LC', 'Thư tín dụng', ['Letter of credit', 'Documentary credit', 'Thư tín dụng', 'Đề nghị phát hành thư tín dụng'], 'LC {so}', { nhanSo: ['Documentary credit number', 'L/C no', 'Credit number'] }),
+    L('plhd', 'PLHD', 'Phụ lục hợp đồng', ['Phụ lục hợp đồng', 'Phụ lục', 'Appendix', 'Contract amendment'], 'PLHD {so}[ {ngay}]'),
+    L('hdmb', 'HDMB', 'Hợp đồng mua bán, kinh tế', ['Hợp đồng mua bán', 'Hợp đồng kinh tế', 'Hợp đồng nguyên tắc', 'Hợp đồng cung cấp', 'Hợp đồng thi công', 'Hợp đồng dịch vụ', 'Hợp đồng thuê', 'Sales contract', 'Sale contract', 'Purchase contract'], 'HDMB {so}[ {ngay}]', { nhanSo: ['Contract no', 'Số hợp đồng', 'Số'] }),
+    L('po', 'PO', 'Đơn đặt hàng', ['Purchase order', 'Đơn đặt hàng', 'Đơn hàng'], 'PO {so}', { nhanSo: ['PO number', 'PO no', 'Order no', 'Số đơn hàng', 'Số'] }),
+    L('bg', 'BG', 'Báo giá', ['Bảng báo giá', 'Báo giá', 'Quotation'], 'BG[ {so}][ {ngay}]'),
+    L('bckt', 'BCKT', 'Báo cáo kiểm toán', ['Báo cáo kiểm toán độc lập', 'Báo cáo tài chính đã được kiểm toán', 'Báo cáo tài chính đã kiểm toán'], 'BCKT {ky}[ {ten:ngan}]'),
+    L('bctc', 'BCTC', 'Báo cáo tài chính', ['Báo cáo tài chính', 'Bảng cân đối kế toán', 'Báo cáo tình hình tài chính', 'Báo cáo kết quả hoạt động kinh doanh', 'Kết quả hoạt động kinh doanh', 'Báo cáo lưu chuyển tiền tệ', 'Bản thuyết minh báo cáo tài chính', 'Thuyết minh báo cáo tài chính'], 'BCTC {ky}[ {ten:ngan}]'),
+    L('cdps', 'CDPS', 'Bảng cân đối phát sinh', ['Bảng cân đối số phát sinh', 'Bảng cân đối tài khoản', 'Bảng cân đối phát sinh'], 'CDPS {ky}'),
+    L('sct', 'SCT', 'Sổ chi tiết, sổ cái', ['Sổ chi tiết', 'Sổ cái', 'Sổ nhật ký chung'], 'SCT[ {ky}]'),
+    L('cn', 'CONGNO', 'Đối chiếu công nợ', ['Biên bản đối chiếu công nợ', 'Biên bản xác nhận công nợ', 'Đối chiếu công nợ', 'Tổng hợp công nợ', 'Chi tiết công nợ'], 'CONGNO[ {ngay}][ {ten:ngan}]'),
+    L('tkvat', 'TKGTGT', 'Tờ khai thuế GTGT', ['Tờ khai thuế giá trị gia tăng', 'Tờ khai thuế GTGT'], 'TKGTGT {ky}'),
+    L('qttndn', 'QTTNDN', 'Quyết toán thuế TNDN', ['Tờ khai quyết toán thuế thu nhập doanh nghiệp', 'Quyết toán thuế thu nhập doanh nghiệp'], 'QTTNDN {ky}'),
+    L('gnt', 'GNT', 'Giấy nộp tiền NSNN', ['Giấy nộp tiền vào ngân sách nhà nước', 'Giấy nộp tiền'], 'GNT[ {so}] {ngay}'),
+    L('unc', 'UNC', 'Ủy nhiệm chi', ['Ủy nhiệm chi', 'Lệnh chi', 'Payment order', 'Lệnh chuyển tiền'], 'UNC[ {so}] {ngay}'),
+    L('sk', 'SAOKE', 'Sao kê tài khoản', ['Sao kê tài khoản', 'Sao kê', 'Sổ phụ', 'Account statement', 'Statement of account'], 'SAOKE[ {ky}]'),
+    L('bk', 'BK', 'Bảng kê', ['Bảng kê chứng từ', 'Bảng kê hóa đơn', 'Bảng kê rút vốn', 'Bảng kê'], 'BK[ {so}][ {ngay}]'),
+    L('bbgn', 'BBGN', 'Biên bản giao nhận', ['Biên bản giao nhận', 'Biên bản bàn giao', 'Phiếu giao hàng', 'Delivery note'], 'BBGN[ {so}][ {ngay}]'),
+    L('bbnt', 'BBNT', 'Biên bản nghiệm thu', ['Biên bản nghiệm thu', 'Biên bản nghiệm thu thanh lý'], 'BBNT[ {so}][ {ngay}]', { nhanSo: ['Số biên bản', 'Số'] }),
+    L('pnk', 'PNK', 'Phiếu nhập kho', ['Phiếu nhập kho'], 'PNK[ {so}][ {ngay}]'),
+    L('pxk', 'PXK', 'Phiếu xuất kho', ['Phiếu xuất kho', 'Phiếu xuất kho kiêm vận chuyển nội bộ'], 'PXK[ {so}][ {ngay}]'),
+    L('dkkd', 'DKKD', 'Đăng ký doanh nghiệp', ['Giấy chứng nhận đăng ký doanh nghiệp', 'Giấy chứng nhận đăng ký kinh doanh', 'Giấy xác nhận về việc thay đổi nội dung đăng ký doanh nghiệp', 'Giấy chứng nhận đăng ký đầu tư'], 'DKKD {mst}[ {ten:ngan}]'),
+    L('dl', 'DIEULE', 'Điều lệ công ty', ['Điều lệ công ty', 'Điều lệ tổ chức và hoạt động', 'Điều lệ'], 'DIEULE[ {ten:ngan}]'),
+    L('bbh', 'BBH', 'Biên bản họp', ['Biên bản họp'], 'BBH[ {so}][ {ngay}]'),
+    L('nq', 'NQ', 'Nghị quyết', ['Nghị quyết'], 'NQ[ {so}][ {ngay}]'),
+    L('qd', 'QD', 'Quyết định', ['Quyết định'], 'QD[ {so}][ {ngay}]'),
+    L('uq', 'UQ', 'Giấy ủy quyền', ['Giấy ủy quyền', 'Hợp đồng ủy quyền'], 'UQ[ {so}][ {ngay}]'),
+    L('gcn', 'GCNQSDD', 'Quyền sử dụng đất', ['Giấy chứng nhận quyền sử dụng đất', 'Giấy chứng nhận quyền sở hữu nhà ở'], 'GCNQSDD[ {so}]', { nhanSo: ['Số vào sổ cấp GCN', 'Số vào sổ'] }),
+    L('dg', 'DINHGIA', 'Thẩm định giá', ['Chứng thư thẩm định giá', 'Báo cáo thẩm định giá', 'Biên bản định giá'], 'DINHGIA[ {so}][ {ngay}]'),
+    L('cic', 'CIC', 'Báo cáo CIC', ['Báo cáo thông tin tín dụng', 'Thông tin quan hệ tín dụng', 'Báo cáo tổng hợp thông tin quan hệ tín dụng'], 'CIC[ {ten:ngan}][ {ngay}]'),
+    L('pakd', 'PAKD', 'Phương án kinh doanh', ['Phương án sản xuất kinh doanh', 'Phương án kinh doanh', 'Phương án sử dụng vốn', 'Phương án vay vốn'], 'PAKD[ {ky}][ {ten:ngan}]'),
+    L('cv', 'CV', 'Công văn', ['Công văn'], 'CV[ {so}][ {ngay}]'),
+  ];
+  const CU_PHAP = ['{loai} {so}', '{loai} {so} {ngay}', '{loai}_{so}_{ngay:yyyymmdd}', '{ngay:yyyymmdd}_{loai}_{so}', '{stt:3}. {loai} {so}', '{ten:ngan} - {loai} {so}', '{loai} {ky} {ten:ngan}', '{loai} {ngay} - {goc}'];
+  const api = { LOAI, CU_PHAP };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MAU = api;
+})(this);

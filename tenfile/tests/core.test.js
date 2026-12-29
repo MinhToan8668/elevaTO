@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { docTrang, chotFile, tenMoi } = require('../core.js');
+const { docTrang, chotFile } = require('../core.js');
 // Số giả. Chữ sai dấu mô phỏng đúng kiểu OCR trả về.
 const DAU = '© <IMP> 1/52\nTd khai hang héa nhap khau (théng bao phan ludng)\n';
 
@@ -42,11 +42,4 @@ test('chốt file: 2 trang cùng số là đủ; file gộp lấy hết số', (
   const k = chotFile([p(1, '101234567890', true), p(3, '301234567890')], true);
   assert.deepEqual([k.tt, k.trang], ['xem', 3]);
   assert.equal(chotFile([]).tt, 'khong');
-});
-test('tên mới: mẫu, ký tự cấm, trùng tên', () => {
-  assert.equal(tenMoi('TKHQ {so}', '101234567890', 'a.PDF', new Set()), 'TKHQ 101234567890.pdf');
-  assert.equal(tenMoi('TKHQ', '1', 'a.pdf', new Set()), 'TKHQ 1.pdf');
-  assert.equal(tenMoi('TK/HQ_{so}', '1', 'a.pdf', new Set()), 'TK HQ_1.pdf');
-  assert.equal(tenMoi('TKHQ {so}', '1', 'a.pdf', new Set(['tkhq 1.pdf', 'tkhq 1 (2).pdf'])), 'TKHQ 1 (3).pdf');
-  assert.equal(tenMoi('TKHQ {so}', '1', 'TKHQ 1.pdf', new Set(['tkhq 1.pdf'])), 'TKHQ 1.pdf');
 });
