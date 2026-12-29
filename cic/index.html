@@ -19,7 +19,7 @@ code{background:#eef2f7;padding:1px 6px;border-radius:4px;word-break:break-all}
 .y{background:#dcfae6;color:#067647}.wt{background:#fff4d6;color:#b54708}.x{background:#fee4e2;color:#b42318}
 </style></head><body><div class="w">
 <h1>Tool CIC – Hỏi tin + Lấy báo cáo (1 nút)</h1>
-<p class="sub">Một bảng điều khiển duy nhất: lưu danh sách công ty theo <b>nhóm</b>, hỏi tin, lấy báo cáo S10A/R20, lấy bù các bản CIC trả muộn vào <b>đúng thứ tự</b>, in PDF bằng <b>Ctrl + P</b> ngay trong lúc lấy báo cáo với tên file đặt sẵn theo kiểu của bạn, in xong tự đóng cửa sổ.</p>
+<p class="sub">Một bảng điều khiển duy nhất: lưu danh sách công ty theo <b>nhóm</b>, hỏi tin, lấy báo cáo S10A/R20, lấy bù các bản CIC trả muộn vào <b>đúng thứ tự</b>, rồi tải PDF cả nhóm một lần với <b>tên file đặt sẵn</b> theo kiểu của bạn.</p>
 
 <div class="card"><h2>Bước 1: Cài tool (chỉ làm 1 lần)</h2>
 <ol>
@@ -35,7 +35,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <ol>
 <li>Dán chung được: dòng có <b>MST 10 số</b> (hoặc 10-3 số) là <b>công ty</b>; dòng có <b>CCCD 12 số</b> hoặc <b>CMND 9 số</b> là <b>cá nhân 👤</b>. CCCD bị Excel làm mất số 0 đầu (còn 11 số) tool tự thêm lại.</li>
 <li><b>Hỏi tin:</b> với cá nhân, tool điền Tên khách hàng, <b>Số CMND/Hộ chiếu</b> và Địa chỉ. Khi chuyển từ công ty sang cá nhân (hoặc ngược lại), tool tự đổi “Loại khách hàng” rồi <b>dừng</b> để bạn chọn lại “Loại sản phẩm”, bấm Tiếp tục là chạy tiếp. Nên xếp các cá nhân liền nhau.</li>
-<li><b>Lấy báo cáo:</b> cá nhân tra bằng CCCD/CMND. Ô <b>“Cá nhân 👤”</b> mặc định <code>*</code> = lấy <b>mọi loại báo cáo đã trả</b> (S11A, R21…; mỗi loại bản mới nhất). Muốn chỉ vài loại thì gõ mã, ví dụ <code>S11A, R21</code>.</li>
+<li><b>Lấy báo cáo:</b> tool tự nhận ra cá nhân, tra bằng CCCD/CMND và lấy <b>mọi loại báo cáo đã trả</b> (S11A, R21…; mỗi loại bản mới nhất). Không phải chọn gì thêm.</li>
 <li>Dòng <b>“Lỗi hỏi tin trong 24H”</b> (hỏi lại trong cùng ngày) không có báo cáo: tool bỏ qua và lấy bản <b>“Đã trả gói tin”</b> cùng ngày.</li>
 </ol></div>
 
@@ -51,7 +51,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <ol>
 <li>Mở trang CIC, bấm <b>⚡ Tool CIC</b>. Bảng điều khiển hiện ở góc phải dưới (nút <b>⇆</b> để chuyển sang góc trái).</li>
 <li>Bấm <b>📋 Dán danh sách công ty</b>, dán các cột <b>Tên công ty + MST</b> (thêm cột <b>Tên viết tắt</b> nếu có) từ Excel/Word, bấm <b>＋ Lưu thành nhóm mới</b> và đặt tên nhóm.</li>
-<li>Lần sau chỉ cần chọn nhóm ở ô <b>Nhóm</b>, không phải dán lại. Mỗi nhóm nhớ riêng tiến độ hỏi tin, báo cáo đã lấy và bản đã in.</li>
+<li>Lần sau chỉ cần chọn nhóm ở ô <b>Nhóm</b>, không phải dán lại. Mỗi nhóm nhớ riêng tiến độ hỏi tin, báo cáo đã lấy và bản đã tải PDF.</li>
 <li><b>Thêm công ty</b> vào nhóm đã có: chọn nhóm, dán các dòng Tên công ty + MST của cty mới vào ô 📋, bấm <b>Thêm vào nhóm này</b>. Cty mới nằm cuối nhóm (MST đã có thì tool bỏ qua), bấm Tiếp tục / Lấy báo cáo là tool làm tiếp các cty mới.</li>
 <li><b>Sửa danh sách</b>: bấm <b>✏️ Sửa danh sách</b> dưới ô Nhóm. Mỗi dòng công ty có: <b>⠿</b> kéo thả hoặc <b>▲▼</b> để đổi thứ tự, <b>✎</b> để sửa tên công ty / MST / tên viết tắt (tên đặt file), <b>✕</b> để bớt công ty khỏi nhóm (báo cáo đã lấy của cty đó cũng bị xóa khỏi nhóm). Sửa xong bấm <b>✓ Xong sửa danh sách</b>. Thứ tự mới được dùng cho hỏi tin, file Word gộp và thứ tự in.</li>
 <li><b>Thay DS nhóm này</b> thay cả danh sách nhưng giữ báo cáo đã lấy của các MST còn lại. Nút <b>✎ Tên nhóm</b> đổi tên nhóm, 🗑 xóa nhóm.</li>
@@ -65,24 +65,24 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <li>Bấm vào 1 công ty trong danh sách để hỏi tiếp từ công ty đó. <b>Copy kết quả</b> để dán Mã yêu cầu vào Excel.</li>
 </ol></div>
 
-<div class="card"><h2>Bước 4: Lấy báo cáo và in PDF (tab “Lấy báo cáo &amp; In”)</h2>
-<p>Lấy và in làm trong <b>cùng một lượt</b>, từng báo cáo một:</p>
+<div class="card"><h2>Bước 4: Lấy báo cáo và tải PDF (tab “Lấy báo cáo &amp; PDF”)</h2>
+<p>Tool lấy hết cả nhóm rồi bạn tải PDF một lần:</p>
 <ol>
 <li>Mở trang <b>Tra cứu theo khách hàng</b>, chọn nhóm, tick <b>S10A / R20</b>, bấm <b>▶ Lấy báo cáo</b>.</li>
-<li>Với mỗi báo cáo, tool tự nhập MST, Tra cứu, chọn bản mới nhất <b>“Đã trả gói tin”</b>, bấm Xác nhận cam kết rồi <b>mở cửa sổ báo cáo</b>. Tool lưu nội dung và <b>đặt sẵn tên file</b> làm tiêu đề cửa sổ. Dưới đáy cửa sổ có dải vàng nhắc việc cần làm (dải này không bị in ra).</li>
+<li>Với mỗi báo cáo, tool tự nhập MST, Tra cứu, chọn bản mới nhất <b>“Đã trả gói tin”</b>, bấm Xác nhận cam kết rồi <b>mở cửa sổ báo cáo</b>. Tool lưu nội dung và <b>đặt sẵn tên file</b> làm tiêu đề cửa sổ.</li>
 <li>Lấy xong bản nào, tool tự đóng cửa sổ bản đó và chạy tiếp tới hết nhóm. <b>Không phải nhấn Ctrl + P.</b></li>
 <li>Lấy xong bấm <b>⬇ Tải PDF</b>: tool tự tạo PDF cho cả nhóm, mỗi báo cáo 1 file, <b>tên đặt sẵn</b>. Lần đầu Edge hỏi cho tải nhiều file thì bấm <b>Allow</b>. Muốn gom vào một chỗ: bấm <b>📁 Lưu PDF vào thư mục…</b> rồi chọn thư mục.</li>
 <li>Báo cáo lưu trong trình duyệt nên tải PDF lúc nào cũng được, kể cả bản đã lấy từ trước. Tải riêng 1 công ty: bấm vào công ty đó, chọn <b>⬇ PDF cty này</b>. Tải theo từng kỳ: mục <b>⬇ Xuất Word / PDF / Excel</b>.</li>
-<li>PDF do tool dựng lại từ nội dung báo cáo (chữ tìm và copy được), tool tự đếm chữ để chắc không thiếu. Cách ngắt trang có thể khác bản Ctrl + P. Cần đúng bản in của trình duyệt thì tick <b>“Muốn tự in từng báo cáo bằng Ctrl+P lúc lấy”</b>: tool đặt sẵn tên, bạn nhấn <b>Ctrl + P → Save</b>, xong tool tự đóng cửa sổ.</li>
+<li>PDF do tool dựng lại từ nội dung báo cáo (chữ tìm và copy được), tool tự đếm chữ để chắc không thiếu. Cách ngắt trang có thể khác bản tự in bằng Ctrl + P.</li>
 <li>Mỗi công ty có nhãn theo từng loại báo cáo:
-  <span class="tag y">✓</span> đã lấy (<span class="tag y">✓🖨</span> đã tải PDF hoặc đã in),
+  <span class="tag y">✓</span> đã lấy (<span class="tag y">✓🖨</span> đã tải PDF),
   <span class="tag wt">⏳</span> CIC chưa trả,
   <span class="tag x">✗</span> không có bản tin,
   <span class="tag">·</span> chưa lấy.</li>
 <li><b>Lấy bù bản CIC trả muộn:</b> khi CIC trả xong, bấm lại <b>▶ Lấy báo cáo</b>. Tool chỉ mở và in các bản còn thiếu, xếp vào <b>đúng vị trí</b> trong nhóm. Nếu bản mới nhất còn chờ CIC trả, tool báo <span class="tag wt">⏳</span> chứ <b>không lấy nhầm bản cũ</b>. Muốn giới hạn theo đợt thì điền <b>“Chỉ lấy bản hỏi từ ngày”</b>.</li>
-<li><b>Lấy &amp; in lại:</b> bấm vào công ty trong danh sách, chọn <b>Chỉ cty này</b> hoặc <b>Từ cty này đến hết</b>.</li>
+<li><b>Lấy lại:</b> bấm vào công ty trong danh sách, chọn <b>Chỉ cty này</b> hoặc <b>Từ cty này đến hết</b>.</li>
 <li><b>Lấy bản của tháng cũ:</b> ô <b>Lấy bản</b> chọn <b>“của tháng”</b> rồi chọn tháng, ví dụ 02/2026. Tool tự điền Từ ngày 01/02/2026 – Đến ngày 28/02/2026 trên trang khi tra, và chỉ lấy báo cáo <b>hỏi trong tháng đó</b>. Tháng đó tra nhiều lần thì lấy <b>bản mới nhất của tháng</b>. Mỗi tháng lưu riêng: dấu ✓, Word gộp và Copy đều theo tháng đang chọn. Bản của tháng khác và bản mới nhất vẫn giữ nguyên.</li>
-<li><b>Lấy cả chuỗi tháng:</b> chọn thêm ô <b>“đến”</b>, ví dụ 01/2026 đến 06/2026. Nút chạy đổi thành <b>▶ Lấy 6 tháng</b>. Tool đi <b>lần lượt từng tháng</b>: lấy (và in) hết cả nhóm của tháng 1, ghi lại bản nào còn thiếu, rồi sang tháng 2… tới hết chuỗi. Công ty nào lỗi tra cứu thì ghi chú rồi đi tiếp.</li>
+<li><b>Lấy cả chuỗi tháng:</b> chọn thêm ô <b>“đến”</b>, ví dụ 01/2026 đến 06/2026. Nút chạy đổi thành <b>▶ Lấy 6 tháng</b>. Tool đi <b>lần lượt từng tháng</b>: lấy hết cả nhóm của tháng 1, ghi lại bản nào còn thiếu, rồi sang tháng 2… tới hết chuỗi. Công ty nào lỗi tra cứu thì ghi chú rồi đi tiếp.</li>
 <li><b>Tra theo đúng ngày</b> (CIC có lúc chỉ hiện khi tra đúng ngày đã tra trước đây):
   <ul><li>Ô <b>“Ngày tra thêm”</b> (ví dụ 18/05/2026, 20/06/2026): ngày bạn nhập được tra <b>trước tiên</b>, rồi mới tra cả tháng.</li>
   <li>Nút <b>📅</b> (ở từng dòng thiếu trong 📝 Còn thiếu, hoặc trong menu khi bấm vào công ty): nhập đúng ngày cho riêng công ty đó, tool tra đúng ngày ấy.</li>
@@ -90,13 +90,13 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <li><b>Chống lưu nhầm:</b> trước khi lưu, tool đối chiếu <b>mã số phiếu, MST</b> in trong báo cáo với dòng đang lấy. Cửa sổ “lạc” (ví dụ báo cáo lần trước mở muộn) bị đóng và mở lại cho đúng. Mỗi lần mở tool, các báo cáo đã lỡ lưu nhầm (sai mã phiếu, sai MST, sai tháng) được tự gỡ ra và đưa vào 📝 Còn thiếu để lấy lại. Bạn tự mở tay một báo cáo không thuộc tháng đang chọn thì tool không lưu.</li>
 <li><b>Tháng cũ có lần hỏi bị kẹt “chưa trả”:</b> khi lấy theo tháng, tool lấy <b>bản đã trả mới nhất trong tháng</b>. Chỉ báo ⏳ khi cả tháng không có bản nào đã trả.</li>
 <li><b>📝 Còn thiếu:</b> danh sách thiếu theo từng tháng (công ty, loại, lý do), có nút Copy. Mỗi tháng có:
-  <ul><li><b>👁 Xem tháng này</b>: chuyển danh sách sang tháng đó để xem dấu ✓ / ⏳ / ✗ của từng công ty, rồi bấm vào công ty để lấy &amp; in lại.</li>
+  <ul><li><b>👁 Xem tháng này</b>: chuyển danh sách sang tháng đó để xem dấu ✓ / ⏳ / ✗ của từng công ty, rồi bấm vào công ty để lấy lại.</li>
   <li><b>↻ Lấy lại phần thiếu</b>: lấy lại tất cả bản thiếu của tháng đó.</li>
   <li>Mỗi dòng thiếu có <b>🔍</b>: điền MST và ngày của tháng đó lên trang rồi bấm Tra cứu cho bạn xem. Thấy báo cáo thì bấm mở bằng tay, tool tự lưu vào đúng tháng và đúng vị trí. Nút <b>↻</b> bên cạnh lấy lại riêng công ty đó.</li></ul></li>
-<li>Bạn tự bấm mở báo cáo trên trang cũng được: tool lưu vào đúng vị trí của công ty đó, đặt tên file rồi tự đóng cửa sổ (đang bật kiểu in Ctrl+P thì chờ bạn in xong mới đóng). Cửa sổ nào không phải báo cáo S10A/R20 thì tool để yên.</li>
+<li>Bạn tự bấm mở báo cáo trên trang cũng được: tool lưu vào đúng vị trí của công ty đó, đặt tên file rồi tự đóng cửa sổ. Cửa sổ nào không phải báo cáo CIC thì tool để yên.</li>
 </ol></div>
 
-<div class="card"><h2>Đặt tên file PDF (mục “📝 Đặt tên file PDF” trong tab Lấy báo cáo &amp; In)</h2>
+<div class="card"><h2>Đặt tên file PDF (mục “📝 Đặt tên file PDF” trong tab Lấy báo cáo &amp; PDF)</h2>
 <ol>
 <li><b>Kiểu</b>: chọn nhanh kiểu có sẵn. <b>Mặc định</b> ra <code>VN SOLUTIONS S10A 04.11.26</code>. <b>Đánh số</b> ra <code>1. VN SOLUTIONS - CIC QHTD 04.11.2026</code> và <code>1. VN SOLUTIONS - CIC TSBĐ 04.11.2026</code>, xếp đúng thứ tự trong thư mục. Muốn kiểu khác thì sửa ô Mẫu bên dưới.</li>
 <li><b>Mẫu</b>: ghép <code>{ten}</code> (tên viết tắt công ty), <code>{loai}</code> (loại báo cáo), <code>{ngay}</code> (ngày CIC trả), <code>{mst}</code>, <code>{stt}</code> (số thứ tự trong nhóm: 1, 2…), <code>{stt0}</code> (01, 02…) với chữ tùy ý. Mặc định <code>{ten} {loai} {ngay}</code>.</li>
@@ -115,10 +115,10 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <div class="card"><h2>Dọn dữ liệu đã lưu trong máy (tab “🧹 Dọn”)</h2>
 <ol>
 <li>Tool chỉ giữ <b>1 bản mới nhất</b> cho mỗi công ty và mỗi loại báo cáo. Tra lại hay lấy lại nhiều lần cũng không lưu thêm bản mới, và không ghi thêm nhật ký mỗi lần tra.</li>
-<li>Tab <b>🧹 Dọn</b> cho biết tool đang chiếm bao nhiêu dung lượng, và từng nhóm có bao nhiêu báo cáo, đã in bao nhiêu, dùng lần cuối khi nào. Nhóm lâu không dùng xếp trên cùng.</li>
+<li>Tab <b>🧹 Dọn</b> cho biết tool đang chiếm bao nhiêu dung lượng, và từng nhóm có bao nhiêu báo cáo, đã tải PDF bao nhiêu, dùng lần cuối khi nào. Nhóm lâu không dùng xếp trên cùng.</li>
 <li><b>♻ Làm mới</b>: xóa báo cáo đã lưu, tiến độ hỏi tin và trạng thái lấy/in của nhóm, nhưng <b>giữ danh sách công ty</b> để đợt sau dùng lại.</li>
 <li><b>🗑</b>: xóa hẳn nhóm. Bấm <b>Chọn nhóm không dùng quá 30 ngày</b> rồi <b>Xóa các nhóm đã chọn</b> để dọn một lần nhiều nhóm.</li>
-<li><b>Xóa báo cáo ĐÃ IN ở mọi nhóm</b>: giữ nhóm và trạng thái, chỉ bỏ nội dung các bản đã in xong.</li>
+<li><b>Xóa báo cáo ĐÃ TẢI PDF ở mọi nhóm</b>: giữ nhóm và trạng thái, chỉ bỏ nội dung các bản đã tải PDF.</li>
 <li><b>Xóa dữ liệu tool cũ</b>: dọn những gì bản 6 trở về trước còn để lại trong máy.</li>
 <li>Báo cáo của công ty đã bị bớt khỏi nhóm, hoặc của nhóm đã xóa, được tool tự dọn mỗi lần mở.</li>
 </ol></div>
@@ -138,7 +138,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <script type="text/plain" id="src">(function () {
   'use strict';
   if (window.__cicAll) { window.__cicAll.show(); return; }
-  var VER = 'bản 29/12b';
+  var VER = 'bản 29/12c';
 
   /* ================= tiện ích chung ================= */
   var running = '', stopFlag = false, skipFlag = false;
@@ -322,9 +322,10 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   try { S = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { S = {}; }
   S.groups = S.groups || {}; S.cfg = S.cfg || {};
   var C = S.cfg;
-  var DEF = { addr: 'Việt Nam', autoXn: false, delay: 800, s10: true, r20: true, autoGrab: true, month: '', mto: '', xdays: '', dfmt: 'dd.mm.yy', doPrint: false, tnc: '*', autoAn: false, tab: '', left: false, fpat: '{ten} {loai} {ngay}', lbl: { S10A: 'S10A', R20: 'R20' } };
+  var DEF = { addr: 'Việt Nam', autoXn: false, delay: 800, s10: true, r20: true, autoGrab: true, month: '', mto: '', xdays: '', dfmt: 'dd.mm.yy', autoAn: false, tab: '', left: false, fpat: '{ten} {loai} {ngay}', lbl: { S10A: 'S10A', R20: 'R20' } };
   Object.keys(DEF).forEach(function (k) { if (C[k] === undefined) C[k] = DEF[k]; });
-  if (C.v !== 5) { C.v = 5; C.doPrint = false; delete C.pmode; }   // bản 5: tool tự dựng PDF, Ctrl+P chỉ còn là tùy chọn
+  ['pmode', 'doPrint', 'tnc'].forEach(function (k) { delete C[k]; });   // cài đặt của bản cũ, không dùng nữa
+  C.v = 6;
   if (C.tab === 'learn' || C.tab === 'out') C.tab = 'rep';
   delete C.from;
   if (!C.lbl.S10A) C.lbl.S10A = 'S10A'; if (!C.lbl.R20) C.lbl.R20 = 'R20';
@@ -559,7 +560,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 
   /* ================= TOOL 2: LẤY BÁO CÁO S10A / R20 ================= */
   var PRODUCTS = [{ k: 's10', code: 'S10A' }, { k: 'r20', code: 'R20' }];
-  // Kỳ đang lấy: '' = bản mới nhất, '2026-02' = bản của tháng 2/2026. Mỗi kỳ lưu riêng (trạng thái, báo cáo, đã in),
+  // Kỳ đang lấy: '' = bản mới nhất, '2026-02' = bản của tháng 2/2026. Mỗi kỳ lưu riêng (trạng thái, báo cáo, đã tải PDF),
   // nên đổi qua lại giữa "mới nhất" và các tháng không làm mất bản đã lấy của kỳ khác.
   function per() { return C.month || ''; }
   function perText(p) { p = p === undefined ? per() : p; return p ? 'tháng ' + p.slice(5, 7) + '/' + p.slice(0, 4) : 'bản mới nhất'; }
@@ -632,65 +633,23 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   /* --- bắt cửa sổ báo cáo do trang mở ra --- */
   var lastWin = null, lastReport = null, openCalls = 0, patched = [], opened = [];
   function closeAll() { opened.forEach(function (x) { try { x.close(); } catch (e) {} }); opened = []; }
-  /* Canh cửa sổ báo cáo NGAY KHI VỪA MỞ (trước khi báo cáo tải xong):
-     - có tên file (tool tự mở) -> đặt tiêu đề = tên file liên tục, kể cả khi trang CIC ghi đè tiêu đề lúc tải
-     - chưa sẵn sàng -> chặn Ctrl+P (nhấn sớm sẽ in ra tên gốc "Báo cáo S10A - Credit information system")
-     - bắt sự kiện in (beforeprint/afterprint) từ đầu, gắn lại nếu trang ghi đè tài liệu */
+  // Cửa sổ báo cáo tool mở: đặt tiêu đề = tên file (trang CIC ghi đè tiêu đề lúc tải nên đặt lại liên tục tới khi xong)
   var pendingName = '', popStates = [];
   function popState(w) { for (var i = 0; i < popStates.length; i++) if (popStates[i].w === w) return popStates[i]; return null; }
   function guardPopup(w, fname) {
     var st = popState(w);
     if (st) { if (fname) st.fname = fname; return st; }
-    st = { w: w, fname: fname || '', ready: false, b: false, a: false, done: false, label: '' };
+    st = { w: w, fname: fname || '', done: false };
     popStates.push(st); if (popStates.length > 30) popStates.shift();
-    st.onKey = function (e) {
-      if (!(e.ctrlKey || e.metaKey) || (e.key || '').toLowerCase() !== 'p') return;
-      if (st.ready && st.fname) { setTitle(); return; }
-      e.preventDefault(); e.stopImmediatePropagation();
-      showHint(true);
-    };
-    st.onBefore = function () { st.b = true; setTitle(); };
-    st.onAfter = function () { st.a = true; };
-    function setTitle() { try { if (st.fname && w.document.title !== st.fname) w.document.title = st.fname; } catch (e) {} }
-    function showHint(wait) {
-      try {
-        var d = w.document; if (!d.body) return;
-        if (!d.getElementById('cic-hint-css')) {
-          var css = d.createElement('style'); css.id = 'cic-hint-css';
-          css.textContent = '#cic-hint{position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#f5b400;color:#1d2939;font:600 15px Segoe UI,Arial,sans-serif;padding:8px 14px;text-align:center}#cic-hint.wait{background:#fde7a9}#cic-hint b{background:#fff;border-radius:4px;padding:1px 6px}@media print{#cic-hint,#cic-hint-css{display:none!important}}';
-          (d.head || d.documentElement).appendChild(css);
-        }
-        var bar = d.getElementById('cic-hint');
-        if (!bar) { bar = d.createElement('div'); bar.id = 'cic-hint'; d.body.appendChild(bar); }
-        var html = st.ready && st.fname
-          ? '🖨 ' + esc(st.label) + 'Nhấn <b>Ctrl + P</b> rồi bấm <b>Save</b> – tên file: <b>' + esc(st.fname) + '</b> · In xong cửa sổ tự đóng. Không muốn in: đóng cửa sổ này.'
-          : '⏳ Đợi chút, tool đang đặt tên file' + (wait ? ' – nhấn lại <b>Ctrl + P</b> khi dải này chuyển màu vàng đậm.' : '…');
-        if (bar.getAttribute('data-h') !== html) { bar.innerHTML = html; bar.setAttribute('data-h', html); }
-        bar.className = st.ready && st.fname ? '' : 'wait';
-      } catch (e) {}
-    }
-    st.setTitle = setTitle; st.showHint = showHint;
     st.timer = setInterval(function () {
       var dead; try { dead = w.closed; } catch (e) { dead = true; }
       if (dead || st.done) { clearInterval(st.timer); return; }
-      try {
-        // gắn lại (trình duyệt tự bỏ qua nếu đã có); trang CIC ghi báo cáo bằng document.write có thể xóa sự kiện cũ
-        w.addEventListener('keydown', st.onKey, true);
-        w.addEventListener('beforeprint', st.onBefore);
-        w.addEventListener('afterprint', st.onAfter);
-      } catch (e) {}
-      setTitle();
-      if (C.doPrint) showHint(false);
+      try { if (st.fname && w.document.title !== st.fname) w.document.title = st.fname; } catch (e) {}
     }, 100);
     return st;
   }
-  // thả cửa sổ ra (không canh nữa, Ctrl+P dùng bình thường)
-  function releasePopup(w) {
-    var st = popState(w); if (!st) return;
-    st.done = true; clearInterval(st.timer);
-    try { w.removeEventListener('keydown', st.onKey, true); w.removeEventListener('beforeprint', st.onBefore); w.removeEventListener('afterprint', st.onAfter); } catch (e) {}
-    try { var d = w.document, h = d.getElementById('cic-hint'), c = d.getElementById('cic-hint-css'); if (h) h.remove(); if (c) c.remove(); } catch (e) {}
-  }
+  // thả cửa sổ ra (không canh nữa)
+  function releasePopup(w) { var st = popState(w); if (st) { st.done = true; clearInterval(st.timer); } }
   function patchOpen(win) {
     try {
       if (!win || win.__cicOpenWrap && win.open === win.__cicOpenWrap) return;
@@ -882,7 +841,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       msg('Đang lấy dữ liệu báo cáo vừa mở...');
       if (!(await waitReady(w, 60000))) { releasePopup(w); msg('Báo cáo không tải xong, popup để nguyên cho bạn xem.', true); return; }
       var txt = w.document.body.innerText;
-      if (!/mã số phiếu/i.test(txt) || !/S10|R20/i.test(txt)) { releasePopup(w); msg('Cửa sổ vừa mở không phải báo cáo S10A/R20 – tool để nguyên.'); return; }
+      if (!/mã số phiếu/i.test(txt) || !/Số:\s*[SR]\d{2}/i.test(txt)) { releasePopup(w); msg('Cửa sổ vừa mở không phải báo cáo CIC – tool để nguyên.'); return; }
       var ex = extract(w);
       function field(re) { var m = txt.match(re); return m ? m[1].trim() : ''; }
       var code = normCode(field(/Số:\s*([A-Z0-9]+)/));
@@ -906,15 +865,9 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       save();
       render();
       var where = c ? 'vào đúng vị trí số ' + (i + 1) + ' của nhóm' : '(MST không có trong nhóm – xếp cuối file)';
-      var printed = false;
-      if (C.doPrint) {
-        stopFlag = false; skipFlag = false;
-        printed = await printInPopup(w, fname, '');
-        if (printed) { g.rep.printed[k] = ma || '?'; save(); render(); }
-      }
       opened = opened.filter(function (x) { return x !== w; }); try { w.close(); } catch (e) {}
       window.focus();
-      msg('✓ Đã lưu ' + fname + ' ' + where + (printed ? ', đã in' : '') + ' và đóng cửa sổ báo cáo.');
+      msg('✓ Đã lưu ' + fname + ' ' + where + ' và đóng cửa sổ báo cáo.');
     } catch (e) {
       releasePopup(w); msg('Không lấy được báo cáo vừa mở: ' + (e.message || e), true);
     } finally { grabbing = false; }
@@ -951,7 +904,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
           return r;
         };
         var codes = codesFor(c);
-        if (c.kind === 'tn' && tnCodes().indexOf('*') >= 0 && (force || (opt && opt.day) || !codes.length || codes.some(function (cd) { return !isOk(stOf(c.mst, cd)); }))) {
+        if (c.kind === 'tn' && (force || (opt && opt.day) || !codes.length || codes.some(function (cd) { return !isOk(stOf(c.mst, cd)); }))) {
           // CÁ NHÂN, lấy mọi loại: tra để biết có những loại báo cáo nào (S11A, S11T, R21…)
           g.rep.cur = i; render();
           msg(tag + '(' + (i + 1) + '/' + g.list.length + ') 👤 ' + c.name + '\nĐang tra cứu…');
@@ -1034,10 +987,6 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
           await dbPut(k, { g: S.cur, mst: c.mst, sp: p.code, name: c.name, ma: row.ma, css: ex.css, links: ex.links, html: ex.html, std: ex.std, fname: fname, dt: dt, per: per(), t: Date.now() });
           setSt(c.mst, p.code, { ma: row.ma, f: fname, dt: dt, hoi: row.hoi, jid: opt && opt.jid });
           got++; save(); render();
-          if (C.doPrint) {
-            var pr = await printInPopup(w, fname, tag + '(' + (i + 1) + '/' + g.list.length + ') ');
-            if (pr) { g.rep.printed[k] = row.ma; save(); render(); }
-          }
           try { w.close(); } catch (e) {}
           closeAll(); window.focus();
           if (stopFlag) break;
@@ -1073,7 +1022,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     return { got: got, miss: missing().length };
   }
   /* LẤY NHIỀU THÁNG: chạy lần lượt từng tháng (từ tháng … đến tháng …) cho cả nhóm.
-     Mỗi tháng = 1 lượt "lấy theo tháng": bản mới nhất hỏi trong tháng đó, in với tên file theo ngày của tháng đó. */
+     Mỗi tháng = 1 lượt "lấy theo tháng": bản mới nhất hỏi trong tháng đó, tên file theo ngày của tháng đó. */
   function monthsBetween(a, b) {
     if (a > b) { var t = a; a = b; b = t; }
     var out = [], y = +a.slice(0, 4), m = +a.slice(5, 7);
@@ -1165,11 +1114,10 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     runRep({ only: i, day: normDay(v) });
   }
   function goPer(k) { C.month = k === 'latest' ? '' : k; C.mto = ''; save(); rowMenu = -1; render(); try { pageDates(); } catch (e) {} }
-  function tnCodes() { return String(C.tnc || '*').toUpperCase().split(/[\s,;]+/).filter(Boolean); }
+
   // các loại báo cáo cần lấy cho 1 khách ở kỳ đang chọn
   function codesFor(c) {
     if (c.kind !== 'tn') return PRODUCTS.filter(function (p) { return C[p.k]; }).map(function (p) { return p.code; });
-    var w = tnCodes(); if (w.length && w.indexOf('*') < 0) return w;
     var g = G(), o = (g && g.rep.st[c.mst]) || {}, suf = per() ? '@' + per() : '', out = [];
     Object.keys(o).forEach(function (k) {
       var base = suf ? (k.slice(-suf.length) === suf ? k.slice(0, -suf.length) : null) : (k.indexOf('@') < 0 ? k : null);
@@ -1207,29 +1155,6 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 
   /* ================= IN PDF / XUẤT FILE ================= */
   function refreshPrint() { return Promise.resolve(); }
-
-  /* IN NGAY TRONG CỬA SỔ BÁO CÁO (nút Print của báo cáo bị hệ thống chặn, chỉ Ctrl+P dùng được):
-     tool đặt tiêu đề cửa sổ = tên file, hiện dải hướng dẫn trên đầu cửa sổ (không in ra),
-     bạn nhấn Ctrl+P → Save; hộp thoại in đóng (và hộp Lưu file đóng) thì tool tự đóng cửa sổ báo cáo.
-     Trả về: true = đã in, false = bạn tự đóng cửa sổ không in, null = bấm Dừng / Bỏ qua. */
-  async function printInPopup(w, fname, label) {
-    var st = guardPopup(w, fname);
-    function gone() { try { return !w || w.closed; } catch (e) { return true; } }
-    st.fname = fname; st.label = label; st.ready = true;
-    if (st.a || st.b) { st.a = st.b = false; }   // lần in trước khi tên sẵn sàng (nếu lọt) không tính
-    st.setTitle(); st.showHint(false);
-    try { w.focus(); } catch (e) {}
-    msg('🖨 ' + label + 'Bấm vào cửa sổ báo cáo, nhấn Ctrl + P rồi bấm Save.\nTên file đã đặt sẵn: ' + fname + '\nIn xong tool tự đóng cửa sổ và lấy bản kế. Không muốn in bản này: đóng cửa sổ báo cáo.', true);
-    var r = await waitFor(function () { return st.a || gone(); }, 0, 250);
-    if (r === null) { st.done = true; return null; }
-    if (!st.a) { st.done = true; return false; }
-    // hộp thoại in vừa đóng; nếu còn hộp "Lưu file" thì chờ đóng hẳn rồi mới đóng cửa sổ
-    await sleep(1500);
-    await waitFor(function () { if (gone()) return 1; try { return w.document.hasFocus() || document.hasFocus(); } catch (e) { return 1; } }, 120000, 300);
-    await sleep(700);
-    st.done = true;
-    return true;
-  }
 
   function buildDoc(recs, title) {
     var css = {}, links = {};
@@ -1332,7 +1257,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       C.trust = C.trust.concat(k).slice(-10); save();
     }
     job = { id: id, msts: list.map(function (c) { return c.mst; }) };
-    var old = { month: C.month, mto: C.mto, s10: C.s10, r20: C.r20, doPrint: C.doPrint }, sent = 0, miss = [], err = '', viaFile = false;
+    var old = { month: C.month, mto: C.mto, s10: C.s10, r20: C.r20 }, sent = 0, miss = [], err = '', viaFile = false;
     try {
       // nhóm trùng tên -> dùng lại, chỉ THÊM công ty còn thiếu (không xóa ai); chưa có -> tạo mới
       var gkey = Object.keys(S.groups).filter(function (x) { return norm(S.groups[x].name) === norm(name); })[0];
@@ -1343,7 +1268,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
         if (add.length) S.groups[gkey].list = fillAbbr(S.groups[gkey].list.concat(add));
       }
       S.cur = gkey; S.groups[gkey].used = Date.now();
-      C.tab = 'rep'; C.s10 = d.s10 !== false; C.r20 = d.r20 !== false; C.doPrint = !!d.print; C.mto = '';
+      C.tab = 'rep'; C.s10 = d.s10 !== false; C.r20 = d.r20 !== false; C.mto = '';
       if (!C.s10 && !C.r20) C.s10 = true;
       stopFlag = skipFlag = false;
       host.style.display = ''; save(); render();
@@ -1372,7 +1297,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       }
       if (!err && stopFlag) err = 'Bạn đã bấm Dừng.';
     } catch (e) { err = String(e.message || e); }
-    ['month', 'mto', 's10', 'r20', 'doPrint'].forEach(function (x) { C[x] = old[x]; });
+    ['month', 'mto', 's10', 'r20'].forEach(function (x) { C[x] = old[x]; });
     job = null; save(); render();
     toAnalyzer({ type: 'cic-tool-done', job: id, sent: sent, miss: miss.slice(0, 200), err: err });
     msg((err ? '⏸ ' + err + '\n' : '✅ Xong. ') + 'Đã gửi ' + sent + ' báo cáo về CIC Analyzer.' + (viaFile ? '\nCó gói không gửi thẳng được (Analyzer đã đóng?) nên đã tải thành file .cicpack.json.' : '') +
@@ -1780,7 +1705,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     '<div class="small">Copy từ Excel/Word: Tên + MST (công ty) hoặc CCCD/CMND (cá nhân 👤) (+ cột Tên viết tắt nếu có):</div>' +
     '<textarea id="data" placeholder="(Ô đang trống – dán danh sách vào đây)&#10;Ví dụ:&#10;1&#9;CÔNG TY TNHH ABC&#9;0123456789&#9;ABC&#10;2&#9;NGUYỄN VĂN A&#9;001090012345"></textarea>' +
     '<div class="row"><button class="btn go" id="gnew">＋ Lưu thành nhóm mới</button><button class="btn" id="gadd">Thêm vào nhóm này</button><button class="btn" id="grep">Thay DS nhóm này</button></div></details></div>' +
-    '<div class="tabs"><button data-t="ask">Hỏi tin</button><button data-t="rep">Lấy báo cáo &amp; In</button><button data-t="clean">🧹 Dọn</button></div>' +
+    '<div class="tabs"><button data-t="ask">Hỏi tin</button><button data-t="rep">Lấy báo cáo &amp; PDF</button><button data-t="clean">🧹 Dọn</button></div>' +
     /* --- tab hỏi tin --- */
     '<div class="pane" id="p-ask">' +
     '<div class="row">Địa chỉ: <input type="text" id="addr" style="flex:1"></div>' +
@@ -1790,15 +1715,14 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     /* --- tab lấy báo cáo & in --- */
     '<div class="pane" id="p-rep">' +
     '<div class="row">Công ty: <label><input type="checkbox" id="s10"> <span id="nS10">S10A</span></label><label><input type="checkbox" id="r20"> <span id="nR20">R20</span></label>' +
-    '<span style="margin-left:10px">Cá nhân 👤: <input type="text" id="tnc" style="width:90px" placeholder="*" title="* = mọi loại báo cáo đã trả (S11A, R21…); hoặc gõ mã, vd S11A, R21"></span></div>' +
+    '<span class="small" style="margin-left:10px">Cá nhân 👤: tự lấy đủ loại</span></div>' +
     '<div class="row"><button class="btn go" id="toAn">📊 Gửi sang CIC Analyzer</button><label><input type="checkbox" id="autoAn"> Lấy xong tự gửi</label></div>' +
     '<div class="row">Lấy bản: <select id="pmode"><option value="">mới nhất</option><option value="m">của tháng</option></select><input type="month" id="month"><span id="mtoBox"> đến <input type="month" id="mto"></span><span class="small" id="pnote"></span></div>' +
     '<div class="row" id="xdBox">Ngày tra thêm (khi tra cả tháng không ra): <input type="text" id="xdays" style="flex:1;min-width:150px" placeholder="vd 18/05/2026, 20/06/2026"></div>' +
         '<div class="row"><label><input type="checkbox" id="autoGrab"> Tôi tự bấm mở báo cáo cũng được: tool lưu đúng vị trí rồi đóng</label></div>' +
     '<div class="row"><button class="btn go" id="rRun">▶ Lấy báo cáo (các bản còn thiếu)</button><button class="btn stop act-stop">⏸ Dừng</button><button class="btn" id="rSkip">Bỏ qua cty</button></div>' +
     '<div class="row"><button class="btn dl" id="pdfAll">⬇ Tải PDF</button><button class="btn" id="pdfDir" title="Chọn 1 thư mục, tool ghi hết PDF vào đó">📁 Lưu PDF vào thư mục…</button></div>' +
-    '<div class="row"><label class="small"><input type="checkbox" id="doPrint"> Muốn tự in từng báo cáo bằng Ctrl+P lúc lấy (không cần nếu dùng ⬇ Tải PDF)</label></div>' +
-    '<div class="small">Bấm vào 1 công ty để lấy &amp; in lại riêng cty đó, hoặc từ cty đó đến hết. ✓ đã lấy · 🖨 đã có PDF · ⏳ CIC chưa trả · ✗ không có bản tin.</div>' +
+    '<div class="small">Bấm vào 1 công ty để lấy lại, tải PDF riêng cty đó, hoặc từ cty đó đến hết. ✓ đã lấy · 🖨 đã tải PDF · ⏳ CIC chưa trả · ✗ không có bản tin.</div>' +
     '<details class="nm" id="nmBox"><summary><b>📝 Đặt tên file PDF</b> <span class="small" id="fcur"></span></summary>' +
     '<div class="row" style="margin:3px 0">Kiểu: <select id="fpre" style="flex:1">' + PRESETS.map(function (p) { return '<option value="' + p.id + '">' + esc(p.t) + '</option>'; }).join('') + '<option value="custom">Tự đặt theo mẫu bên dưới</option></select></div>' +
     '<div class="row" style="margin:3px 0">Mẫu: <input type="text" id="fpat" style="flex:1"></div>' +
@@ -1836,7 +1760,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     var s = stOf(c.mst, code), g = G(), pr = isOk(s) && g.rep.printed[key(c.mst, code)] === s.ma;
     var cls = isOk(s) ? 'y' : s === 'none' ? 'x' : s && s.wait ? 'w' : '';
     var sym = isOk(s) ? (pr ? '✓🖨' : '✓') : s === 'none' ? '✗' : s && s.wait ? '⏳' : '·';
-    var tip = isOk(s) ? 'Đã lấy, mã ' + s.ma + (pr ? ', đã tải PDF / đã in' : '') : s === 'none' ? 'Không có bản tin' : s && s.wait ? 'CIC chưa trả (' + s.wait + ')' : 'Chưa lấy';
+    var tip = isOk(s) ? 'Đã lấy, mã ' + s.ma + (pr ? ', đã tải PDF' : '') : s === 'none' ? 'Không có bản tin' : s && s.wait ? 'CIC chưa trả (' + s.wait + ')' : 'Chưa lấy';
     return '<span class="bd ' + cls + '" title="' + esc(code + ': ' + tip) + '">' + esc(C.lbl[code] || code) + ' ' + sym + '</span>';
   }
   var editMode = false, editing = -1, dragFrom = -1;
@@ -1849,7 +1773,6 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     $('q').style.maxHeight = editMode ? '55vh' : '';
     $('addr').value = C.addr; $('autoXn').checked = C.autoXn; $('delay').value = C.delay;
     $('s10').checked = C.s10; $('r20').checked = C.r20; $('autoGrab').checked = C.autoGrab; $('autoAn').checked = C.autoAn;
-    if (root.activeElement !== $('tnc')) $('tnc').value = C.tnc;
     $('pmode').value = C.month ? 'm' : ''; $('month').style.display = C.month ? '' : 'none';
     if (root.activeElement !== $('month')) $('month').value = C.month;
     $('mtoBox').style.display = C.month ? '' : 'none';
@@ -1861,7 +1784,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     var mtx = missText(), mn = (mtx.match(/^   /gm) || []).length;
     $('missCnt').textContent = mn ? '(' + mn + ' bản)' : '(không có)';
     renderMiss();
-    $('doPrint').checked = C.doPrint; $('dfmt').value = C.dfmt;
+    $('dfmt').value = C.dfmt;
     $('nS10').textContent = C.lbl.S10A; $('nR20').textContent = C.lbl.R20;
     $('fcur').textContent = '– đang dùng: ' + C.fpat.replace('{loai}', C.lbl.S10A + '/' + C.lbl.R20);
     if (root.activeElement !== $('fpat')) $('fpat').value = C.fpat;
@@ -1911,7 +1834,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       }
       html += '<div class="' + cls + '" data-i="' + i + '"><span class="n">' + n + '</span><span class="t" title="' + esc(c.name + ' – ' + c.mst) + '">' + (c.kind === 'tn' ? '👤 ' : '') + esc(c.name) + '</span>' + right + '</div>';
       if (tab !== 'ask' && rowMenu === i && !running) {
-        var what = (C.doPrint ? 'Lấy & in lại ' : 'Lấy lại ') + '(' + perText() + '):';
+        var what = 'Lấy lại ' + '(' + perText() + '):';
         html += '<div class="rm"><span>' + what + '</span><button class="btn sm go" data-r="one">Chỉ cty ' + (i + 1) + '</button>' +
           (i < g.list.length - 1 ? '<button class="btn sm go" data-r="from">Từ cty ' + (i + 1) + ' đến hết (' + (g.list.length - i) + ' cty)</button>' : '') +
           (C.month ? '<button class="btn sm" data-r="day">📅 Tra đúng ngày…</button>' : '') +
@@ -1987,7 +1910,6 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   $('month').onchange = function () { if (/^\d{4}-\d{2}$/.test(this.value)) setMonth(this.value); };
   $('pdfAll').onclick = function () { savePdfs({}); };
   $('pdfDir').onclick = function () { savePdfs({ dir: true }); };
-  $('doPrint').onchange = function () { C.doPrint = this.checked; save(); };
   $('dfmt').onchange = function () { C.dfmt = this.value; save(); render(); refreshPrint(); };
   function namePreview() {
     var g = G(), c = g && g.list[0];
@@ -2037,7 +1959,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     if (running) { msg('Tool đang chạy, bấm Dừng trước.', true); return; }
     var a = b.getAttribute('data-mm'), k = b.getAttribute('data-k'), i = +b.getAttribute('data-i'), g = G();
     goPer(k);
-    if (a === 'view') { msg('Đang xem ' + perText() + ': nhãn ✓ / ⏳ / ✗ trong danh sách là của tháng này. Bấm vào 1 cty để lấy & in lại.'); try { $('q').scrollIntoView({ block: 'nearest' }); } catch (x) {} return; }
+    if (a === 'view') { msg('Đang xem ' + perText() + ': nhãn ✓ / ⏳ / ✗ trong danh sách là của tháng này. Bấm vào 1 cty để lấy lại.'); try { $('q').scrollIntoView({ block: 'nearest' }); } catch (x) {} return; }
     if (a === 'all') { runRep(); return; }
     if (a === 'one') { runRep({ only: i, miss: true }); return; }
     if (a === 'day') { askDay(i); return; }
@@ -2047,12 +1969,11 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       setVal(kw, c.mst); pageDates(userDays(C.month)[0]); await sleep(300); fb.click();
       var kd = knownDays(C.month);
       msg('🔍 Đã tra ' + c.name + ' (' + c.mst + ') – ' + perText() + ' trên trang.' + (kd.length ? '\nNếu không ra, thử tra đúng ngày: ' + kd.join(', ') + '.' : '\nNếu không ra, sửa Từ ngày / Đến ngày đúng ngày đã tra rồi bấm Tra cứu.') +
-        '\nThấy báo cáo thì bấm mở bằng tay: tool tự lưu vào ' + perText() + ', vị trí số ' + (i + 1) + ', chờ in rồi đóng.', true);
+        '\nThấy báo cáo thì bấm mở bằng tay: tool tự lưu vào ' + perText() + ', vị trí số ' + (i + 1) + ' rồi đóng.', true);
     }
   };
   $('mCopy').onclick = function () { var t = missText(); msg(t ? (copyText(G().name + ' – danh sách CIC còn thiếu\n' + t) ? 'Đã copy danh sách còn thiếu.' : 'Không copy được.') : 'Không có bản nào thiếu.'); };
   $('mClr').onclick = function () { var g = G(); if (!g || !confirm('Xóa ghi chú "còn thiếu" của nhóm này? (Không ảnh hưởng báo cáo đã lấy.)')) return; g.rep.miss = {}; save(); render(); };
-  $('tnc').onchange = function () { C.tnc = this.value.trim() || '*'; save(); render(); };
   $('autoAn').onchange = function () { C.autoAn = this.checked; save(); };
   $('toAn').onclick = function () { if (running) { msg('Tool đang chạy, đợi chạy xong hoặc bấm Dừng.', true); return; } sendToAnalyzer(); };
   $('xdays').onchange = function () { C.xdays = this.value.trim(); save(); msg(C.xdays ? 'Khi tra cả tháng không ra, tool sẽ thử thêm các ngày: ' + C.xdays + ' (cùng với các ngày các công ty khác trong nhóm đã tra).' : 'Đã xóa ngày tra thêm.'); };
@@ -2230,13 +2151,13 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     h += ids.map(function (id) {
       var g = S.groups[id], p = per[id] || { n: 0, z: 0, pr: 0 };
       return '<div class="cg"><input type="checkbox" data-g="' + id + '"><span class="t"><b>' + esc(g.name) + '</b>' + (id === S.cur ? ' (đang chọn)' : '') +
-        '<span class="s">' + g.list.length + ' cty · ' + p.n + ' báo cáo (' + kb(p.z) + ')' + (p.n ? ' · đã in ' + p.pr + '/' + p.n : '') + ' · dùng ' + ago(g.used || g.t) + '</span></span>' +
+        '<span class="s">' + g.list.length + ' cty · ' + p.n + ' báo cáo (' + kb(p.z) + ')' + (p.n ? ' · đã tải PDF ' + p.pr + '/' + p.n : '') + ' · dùng ' + ago(g.used || g.t) + '</span></span>' +
         '<button class="btn sm" data-c="fresh" data-g="' + id + '" title="Xóa báo cáo đã lưu + tiến độ, giữ danh sách công ty để dùng cho đợt sau">♻ Làm mới</button>' +
         '<button class="btn sm" data-c="del" data-g="' + id + '" title="Xóa hẳn nhóm">🗑</button></div>';
     }).join('');
     h += '<div class="row"><button class="btn sm" data-c="sel30">Chọn nhóm không dùng quá 30 ngày</button></div>' +
       '<div class="row"><button class="btn sm" data-c="freshSel">♻ Làm mới các nhóm đã chọn</button><button class="btn sm stop" data-c="delSel">🗑 Xóa các nhóm đã chọn</button></div>' +
-      '<div class="row"><button class="btn sm" data-c="printed">Xóa báo cáo ĐÃ IN ở mọi nhóm (giữ nhóm)</button></div>' +
+      '<div class="row"><button class="btn sm" data-c="printed">Xóa báo cáo ĐÃ TẢI PDF ở mọi nhóm (giữ nhóm)</button></div>' +
       '<div class="small">♻ Làm mới = xóa báo cáo đã lưu, tiến độ hỏi tin và trạng thái lấy/in, <b>giữ nguyên danh sách công ty</b> để đợt sau dùng lại. Danh sách nhóm chỉ tốn vài KB.</div>';
     $('cl').innerHTML = h;
   }
@@ -2278,9 +2199,9 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       for (var i = 0; i < sel.length; i++) { if (c === 'delSel') await delGroup(sel[i]); else await freshGroup(sel[i]); }
       msg('Đã ' + (c === 'delSel' ? 'xóa ' : 'làm mới ') + sel.length + ' nhóm.');
     } else if (c === 'printed') {
-      if (!confirm('Xóa nội dung các báo cáo ĐÃ IN ở mọi nhóm?\n(Nhóm, danh sách và trạng thái ✓ vẫn giữ; chỉ không xuất Word / in lại được các bản này nữa.)')) return;
+      if (!confirm('Xóa nội dung các báo cáo ĐÃ TẢI PDF ở mọi nhóm?\n(Nhóm, danh sách và trạng thái ✓ vẫn giữ; chỉ không xuất Word / tải lại PDF được các bản này nữa.)')) return;
       var all = await dbAll(), del = all.filter(function (r) { var gg = S.groups[r.g]; return gg && gg.rep.printed[r.k] === r.ma; }).map(function (r) { return r.k; });
-      await dbDelKeys(del); msg('Đã xóa ' + del.length + ' báo cáo đã in.');
+      await dbDelKeys(del); msg('Đã xóa ' + del.length + ' báo cáo đã tải PDF.');
     }
     render(); refreshPrint(); renderClean();
   }
