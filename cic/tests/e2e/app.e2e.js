@@ -268,5 +268,17 @@ test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ 
   assert.deepEqual(await page.evaluate(async () => { const o = []; for await (const [n, h] of (await navigator.storage.getDirectory()).entries()) o.push([n, (await h.getFile()).size > 20000]); return o.sort(); }),
     [['ALPHA GIẢ LẬP R20 01.11.26.pdf', true], ['ALPHA GIẢ LẬP S10A 01.11.26.pdf', true]]);
   assert.equal(dl.length, 2, 'không tải trùng vào Downloads');
+  // máy giữ file vừa tạo: S10A ghi hỏng 2 lần đầu (để lại 0 KB) rồi được; R20 hỏng mãi -> dọn file rỗng, tải về Downloads, báo lỗi
+  await page.evaluate(() => {
+    window.DISK = {}; window.TRY = {};
+    window.showDirectoryPicker = async () => ({ name: 'Thử', removeEntry: async n => { delete DISK[n]; },
+      getFileHandle: async n => { if (!(n in DISK)) DISK[n] = 0; let b = 0; return { getFile: async () => ({ size: DISK[n] }), createWritable: async () => ({ write: async u => { b = u.length; }, abort: async () => {},
+        close: async () => { TRY[n] = (TRY[n] || 0) + 1; if (/R20/.test(n) || TRY[n] < 3) throw new DOMException('file đang bị giữ', 'NoModificationAllowedError'); DISK[n] = b; } }) }; } });
+  });
+  await page.click(T + '#pdfDir'); await waitIdle(page);
+  const disk = await page.evaluate(() => DISK);
+  assert.deepEqual(Object.keys(disk), ['ALPHA GIẢ LẬP S10A 01.11.26.pdf'], 'không để lại file 0 KB'); assert.ok(Object.values(disk)[0] > 20000);
+  assert.deepEqual(dl.slice(2).map(d => d.suggestedFilename()), ['ALPHA GIẢ LẬP R20 01.11.26.pdf']);
+  assert.match(await msgT(page), /Đã lưu 1\/2[\s\S]*1 file máy không cho ghi[\s\S]*R20[\s\S]*NoModificationAllowedError/);
   await ctx.close();
 });
