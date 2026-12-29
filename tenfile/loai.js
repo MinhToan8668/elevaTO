@@ -47,6 +47,19 @@
     const max = m < 7 ? 0 : Math.floor(m * 0.16);
     const at = s.indexOf(p); if (at >= 0) return { sai: 0, tu: at };
     if (!max) return null;
+    // thiếu quá nhiều chữ cái thì khỏi so từng ký tự
+    const a = demChu(p), c0 = demChu(s); let hut = 0; for (let i = 0; i < 36; i++) if (a[i] > c0[i] && (hut += a[i] - c0[i]) > max) return null;
+    const khoa = p + '|' + s, nho = NHO.get(khoa); if (nho !== undefined) return nho;
+    const kq = soKyTu(p, s, m, n, max); if (NHO.size > 60000) NHO.clear(); NHO.set(khoa, kq); return kq;
+  }
+  // Nhớ kết quả: cùng một tiêu đề được so đi so lại mỗi lần tính lại bảng
+  const NHO = new Map(), CHU = new Map();
+  function demChu(t) {
+    let d = CHU.get(t); if (d) return d;
+    d = new Uint8Array(36); for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i), k = c >= 97 && c <= 122 ? c - 97 : c >= 48 && c <= 57 ? c - 22 : -1; if (k >= 0 && d[k] < 255) d[k]++; }
+    if (CHU.size > 20000) CHU.clear(); CHU.set(t, d); return d;
+  }
+  function soKyTu(p, s, m, n, max) {
     let d = new Uint16Array(n + 1), b = Uint16Array.from({ length: n + 1 }, (_, i) => i);
     for (let i = 1; i <= m; i++) {
       const e = new Uint16Array(n + 1), c = new Uint16Array(n + 1); e[0] = i; let min = i;

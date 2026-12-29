@@ -122,6 +122,8 @@ test('loại lạ: xem trước, gán 1 lần → các báo cáo cùng loại nh
   let d = await docs(page); assert.deepEqual(d.map((x) => [x.tt, x.chon]), Array(3).fill(['khong', false]), 'chưa gán thì không tự đổi tên');
   await page.locator('button', { hasText: 'Xem và đặt tên' }).first().click();
   await page.waitForFunction(() => document.getElementById('trAnh').naturalWidth > 500);
+  // gõ tên không được soi lại cả lô mỗi phím (từng gây lag)
+  await page.evaluate(() => { const g = cungLoai; window.SOI = 0; cungLoai = () => { SOI++; return g(); }; }); await page.click('#fTen'); await page.keyboard.type('Tên thử gõ nhanh hai mươi phím'); assert.equal(await page.evaluate(() => SOI), 0);
   await page.fill('#fTen', 'Biên bản kiểm kê'); await page.fill('#fMa', 'KIEMKE'); await page.fill('#fMau', '{loai}_{so}_{ngay:yyyymmdd}');
   await chup(page, 'xem');
   assert.equal(await page.textContent('#fKq'), 'KIEMKE_KK-0001_20240820.pdf');
@@ -200,6 +202,7 @@ test('an toàn: lọc, gõ số, số thứ tự, trùng tên ZIP, dừng giữa
   await page.click('#loc >> text=Đã khớp'); await page.click('#all'); await page.click('#all');
   assert.deepEqual((await docs(page)).map((x) => x.chon), [true, false]);
   await page.click('#loc >> text=Cần xem'); await page.getByLabel('Số của 2.pdf').click({ clickCount: 3 }); await page.keyboard.type('102223334441', { delay: 15 });
+  await page.waitForTimeout(300);
   assert.equal((await docs(page))[1].moi, 'TKHQ 102223334441.pdf');
   // ZIP: tên mới trùng tên cũ của file khác
   await page.setInputFiles('#inFile', up({ 'a.pdf': F['09 hoa don.pdf'], 'HĐ GTGT 00000123 05.07.2024.pdf': HD2 })); await xong(page);
