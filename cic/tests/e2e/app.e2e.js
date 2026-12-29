@@ -7,7 +7,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import { execSync } from 'node:child_process';
-import { inflateSync } from 'node:zlib';
+import zlib, { inflateSync } from 'node:zlib';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -232,7 +232,7 @@ function readPdf(buf) {
   return { raw: pages.map(p => inf(p.match(/Contents (\d+)/)[1])).join('\n'), pages: pages.length, text, title: Buffer.from(raw.match(/\/Title <feff(\w+)>/)[1], 'hex').swap16().toString('utf16le') };
 }
 
-test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ chữ, không cắt ngang dòng bảng; lưu vào thư mục', async () => {
+test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ chữ, không cắt ngang dòng bảng; gom cả nhóm vào 1 file ZIP', async () => {
   const ctx = await browser.newContext({ acceptDownloads: true });
   const page = await ctx.newPage(), dl = [];
   page.on('download', d => dl.push(d));
@@ -250,7 +250,7 @@ test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ 
   await newGroup(page, LIST.split('\n')[0]);
   await page.click(T + '.tabs button[data-t=rep]');
   await page.click(T + '#rRun'); await waitIdle(page);   // Ctrl+P tắt sẵn: chạy một mạch
-  assert.match(await page.$eval(T + '#pdfAll', e => e.textContent), /2 file/);
+  assert.match(await page.$eval(T + '#pdfZip', e => e.textContent), /2 file/);
   await page.click(T + '#pdfAll'); await waitIdle(page);
   assert.deepEqual(dl.map(d => d.suggestedFilename()), ['ALPHA GIẢ LẬP S10A 01.11.26.pdf', 'ALPHA GIẢ LẬP R20 01.11.26.pdf']);
   const pdf = readPdf(await readFile(await dl[0].path())), all = pdf.text.join('');
@@ -263,23 +263,22 @@ test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ 
     const at = pdf.text.map((t, p) => (t.includes('dòng-' + i + '\n') ? 'd' + p : '') + (t.includes('ghi chú-' + i + '\n') ? 'g' + p : '')).join('');
     assert.match(at, /^d(\d+)g\1$/, 'dòng ' + i + ' đủ và nằm trọn 1 trang: ' + at);
   }
-  // lưu thẳng vào thư mục (dùng thư mục riêng của trình duyệt thay hộp chọn thư mục)
-  await page.evaluate(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); });
-  await page.click(T + '#pdfDir'); await waitIdle(page);
-  assert.deepEqual(await page.evaluate(async () => { const o = []; for await (const [n, h] of (await navigator.storage.getDirectory()).entries()) o.push([n, (await h.getFile()).size > 20000]); return o.sort(); }),
-    [['ALPHA GIẢ LẬP R20 01.11.26.pdf', true], ['ALPHA GIẢ LẬP S10A 01.11.26.pdf', true]]);
-  assert.equal(dl.length, 2, 'không tải trùng vào Downloads');
-  // máy giữ file vừa tạo: S10A ghi hỏng 2 lần đầu (để lại 0 KB) rồi được; R20 hỏng mãi -> dọn file rỗng, tải về Downloads, báo lỗi
-  await page.evaluate(() => {
-    window.DISK = {}; window.TRY = {};
-    window.showDirectoryPicker = async () => ({ name: 'Thử', removeEntry: async n => { delete DISK[n]; },
-      getFileHandle: async n => { if (!(n in DISK)) DISK[n] = 0; let b = 0; return { getFile: async () => ({ size: DISK[n] }), createWritable: async () => ({ write: async u => { b = u.length; }, abort: async () => {},
-        close: async () => { TRY[n] = (TRY[n] || 0) + 1; if (/R20/.test(n) || TRY[n] < 3) throw new DOMException('file đang bị giữ', 'NoModificationAllowedError'); DISK[n] = b; } }) }; } });
-  });
-  await page.click(T + '#pdfDir'); await waitIdle(page);
-  const disk = await page.evaluate(() => DISK);
-  assert.deepEqual(Object.keys(disk), ['ALPHA GIẢ LẬP S10A 01.11.26.pdf'], 'không để lại file 0 KB'); assert.ok(Object.values(disk)[0] > 20000);
-  assert.deepEqual(dl.slice(2).map(d => d.suggestedFilename()), ['ALPHA GIẢ LẬP R20 01.11.26.pdf']);
-  assert.match(await msgT(page), /Đã lưu 1\/2[\s\S]*1 file máy không cho ghi[\s\S]*R20[\s\S]*NoModificationAllowedError/);
+  // gom cả nhóm vào 1 file ZIP: chỉ 1 lượt tải, tên tiếng Việt đúng, nội dung y hệt bản tải rời
+  dl.length = 0;
+  await page.click(T + '#pdfZip'); await waitIdle(page);
+  assert.equal(dl.length, 1); assert.match(dl[0].suggestedFilename(), / - CIC \d\d\.\d\d\.\d{4}\.zip$/);
+  const z = await readFile(await dl[0].path()), end = z.length - 22, got = [];
+  assert.equal(z.readUInt32LE(end), 0x06054b50); assert.equal(z.readUInt16LE(end + 10), 2);
+  assert.equal(z.readUInt32LE(end + 16) + z.readUInt32LE(end + 12), end);
+  for (let p = z.readUInt32LE(end + 16); p < end;) {
+    assert.equal(z.readUInt32LE(p), 0x02014b50); assert.equal(z.readUInt16LE(p + 8), 0x800, 'tên UTF-8');
+    const size = z.readUInt32LE(p + 24), nl = z.readUInt16LE(p + 28), at = z.readUInt32LE(p + 42), name = z.toString('utf8', p + 46, p + 46 + nl);
+    assert.equal(z.readUInt32LE(at), 0x04034b50); assert.equal(z.toString('utf8', at + 30, at + 30 + nl), name);
+    const body = z.subarray(at + 30 + nl, at + 30 + nl + size); assert.equal(zlib.crc32(body), z.readUInt32LE(p + 16), 'CRC ' + name);
+    assert.equal(readPdf(body).title + '.pdf', name); assert.ok(size > 20000); got.push(name); p += 46 + nl;
+  }
+  assert.deepEqual(got, ['ALPHA GIẢ LẬP S10A 01.11.26.pdf', 'ALPHA GIẢ LẬP R20 01.11.26.pdf']);
+  assert.match(await msgT(page), /Đã gom 2\/2 file PDF vào 1 file ZIP/);
+  if (process.env.ZIP_OUT) await dl[0].saveAs(process.env.ZIP_OUT);
   await ctx.close();
 });
