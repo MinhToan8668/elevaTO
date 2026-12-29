@@ -4,91 +4,39 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đặt tên hồ sơ</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%23005baa'/%3E%3Cpath d='M20 22h24M32 22v24' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
-<style>
-:root{--navy:#002855;--blue:#005baa;--blue-bg:#EAF2FA;--bg:#F7F3EC;--card:#fff;--ink:#20160F;--ink2:#5E5346;--line:#E6DECF;
---ok:#1F7A4D;--ok-bg:#E7F3EC;--err:#B03224;--err-bg:#FBEAE8;--warn:#8A5A0B;--warn-bg:#FBF1DC}
-*{box-sizing:border-box;margin:0}
-body{font:14px/1.45 'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--ink)}
-button,input,select,textarea{font:inherit;color:inherit}
-header{background:var(--navy);color:#fff;padding:14px 20px 0}
-header .in,main{max-width:1360px;margin:0 auto}
-header h1{font-size:19px}header p{opacity:.8;font-size:13px}
-.tabs{display:flex;gap:4px;margin-top:10px}
-.tabs button{border:0;background:none;color:#fff;opacity:.75;padding:9px 16px;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0}
-.tabs button[aria-selected=true]{background:var(--bg);color:var(--navy);opacity:1}
-main{padding:16px 20px 60px}
-.drop{background:var(--card);border:2px dashed #b9c9da;border-radius:12px;padding:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.drop.over{border-color:var(--blue);background:var(--blue-bg)}.drop span{color:var(--ink2)}
-.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 13px;font-weight:600;cursor:pointer}
-.btn:hover{border-color:var(--blue)}.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
-.btn.sm{padding:3px 9px;font-size:12.5px}.btn:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-.opts,.bar{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin:12px 0}
-.bar{gap:8px}.sp{flex:1}
-input[type=text],select,textarea{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff}
-#tien{font-weight:600}progress{width:150px}
-.loc button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px;cursor:pointer}
-.loc button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
-.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%}#bang{min-width:1080px}
-th{text-align:left;font-size:12.5px;color:var(--ink2);background:#FAF6EF;padding:8px 10px;white-space:nowrap}
-td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:middle}
-tr.nhom td{background:#FAF6EF;font-weight:600;padding:6px 10px}
-td.cu{color:var(--ink2);max-width:190px;overflow-wrap:anywhere}
-.ten{width:100%;min-width:300px;font-weight:600}.so{width:150px;font-variant-numeric:tabular-nums}
-.anh{padding:0;border:1px solid var(--line);background:#fff;cursor:pointer;display:block;border-radius:4px;overflow:hidden;width:250px;min-height:40px;color:var(--ink2)}
-.anh img{display:block;width:100%}
-.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-weight:600;font-size:12.5px;background:#EFEAE0;color:var(--ink2);white-space:nowrap}
-.tag.ok,.tag.xong{background:var(--ok-bg);color:var(--ok)}.tag.xem{background:var(--warn-bg);color:var(--warn)}.tag.khong,.tag.loi{background:var(--err-bg);color:var(--err)}.tag.tay,.tag.loai{background:var(--blue-bg);color:var(--blue)}
-td small{display:block;color:var(--ink2);margin:3px 0;max-width:230px}
-.bao{border-radius:8px;padding:10px 12px;margin:12px 0;background:var(--ok-bg);color:var(--ok);white-space:pre-line}.bao.loi{background:var(--err-bg);color:var(--err)}
-[hidden]{display:none!important}
-dialog{border:0;border-radius:12px;padding:0;width:min(1400px,97vw);height:94vh;max-width:none;max-height:none;margin:auto}
-dialog::backdrop{background:rgba(0,20,45,.6)}
-.pn{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(400px,1fr);height:100%}
-.pn .xem{background:#4a4f57;display:flex;flex-direction:column;min-height:0}
-.pn .xem .khung{flex:1;overflow:auto;padding:12px}.pn .xem img{display:block;width:100%;background:#fff}
-.pn .nav{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#33373d;color:#fff}.pn .nav .btn{color:var(--ink)}
-.pn .dat{overflow:auto;padding:14px 18px 0;display:flex;flex-direction:column;gap:12px;scroll-padding-bottom:120px}
-.pn h2{font-size:16px}.pn h3{font-size:13.5px;margin-bottom:6px}
-.f{display:grid;grid-template-columns:110px 1fr;gap:7px 10px;align-items:center}.f input,.f select,.f textarea{width:100%}
-.chips{display:flex;gap:5px;flex-wrap:wrap}
-.chip{border:1px solid #c9d8e8;background:var(--blue-bg);color:var(--navy);border-radius:7px;padding:3px 8px;cursor:pointer;font-size:12.5px;text-align:left;max-width:100%;overflow-wrap:anywhere}
-.chip:hover{border-color:var(--blue)}.chip.on{background:var(--blue);color:#fff}
-.kq{background:var(--ok-bg);color:var(--ok);border-radius:8px;padding:9px 12px;font-weight:700;overflow-wrap:anywhere}.kq.thieu{background:var(--warn-bg);color:var(--warn)}
-.nho{color:var(--ink2);font-size:12.5px}
-.cuoi{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;margin-top:auto;background:#fff;padding:10px 0 14px;border-top:1px solid var(--line)}
-.the{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
-.the summary{display:grid;grid-template-columns:22px 92px 1.1fr 1.3fr auto;gap:10px;align-items:center;padding:7px 12px;cursor:pointer;list-style:none}
-.the summary::-webkit-details-marker{display:none}.the.tat{opacity:.55}.the code,.nho code,.cpl code{font:13px Consolas,monospace;color:var(--blue)}
-.the .f{padding:10px 14px 14px;border-top:1px solid var(--line)}
-.cpl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.cpl span{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 10px}
-section h2{font-size:16px;margin:18px 0 6px}
-@media(max-width:900px){.pn{grid-template-columns:1fr;height:auto}.pn .xem .khung{max-height:45vh}dialog{overflow:auto}.the summary{grid-template-columns:22px 80px 1fr auto}.the summary code{display:none}}
-</style>
-</head>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%2316C291'/%3E%3Cpath d='M20 22h24M32 22v24' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="kinh.css?v=4">
+<script>try{const t=localStorage.getItem('tenfile_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
-<header><div class="in"><h1>Đặt tên hồ sơ</h1><p>Đọc tiêu đề, số, ngày trong PDF scan ngay trên máy bạn, không gửi file đi đâu.</p>
-<div class="tabs" role="tablist"><button role="tab" id="tab1" aria-selected="true">Đặt tên</button><button role="tab" id="tab2" aria-selected="false">Loại báo cáo và cú pháp</button></div></div></header>
+<header>
+<svg class="logo" viewBox="0 0 52 52" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2EDDAB"/><stop offset="1" stop-color="#0C9871"/></linearGradient></defs><rect width="52" height="52" rx="15" fill="url(#lg1)"/><rect x="10" y="16" width="14" height="25" rx="4" fill="#fff" opacity=".42"/><path d="M21 11h12l8 8v20a4 4 0 0 1-4 4H21a4 4 0 0 1-4-4V15a4 4 0 0 1 4-4z" fill="#fff"/><path d="M33 11l8 8h-6a2 2 0 0 1-2-2z" fill="#F7C65B"/><path d="M22 28h14M22 34h9" stroke="#12A67D" stroke-width="3" stroke-linecap="round"/></svg>
+<h1>Đặt tên <span>Hồ sơ</span></h1>
+<p class="ky"><b>Toàn đẹp trai</b><i>•</i>Chạy hoàn toàn trên máy bạn</p>
+<p class="mota">Đọc tiêu đề, số, ngày, số LC và số tiền trong bản scan rồi đặt tên cả loạt theo cú pháp của bạn. Không có gì được gửi lên mạng.</p>
+<button class="btn" id="nen" type="button" aria-label="Đổi nền sáng, tối" title="Đổi nền sáng, tối"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.500v2M4.6 4.600l1.500 1.500M17.900 17.900l1.500 1.500M2.500 12h2M19.500 12h2M4.600 19.400l1.500-1.500M17.900 6.100l1.500-1.500"/></svg></button>
+</header>
 <main>
+<div class="tabs" role="tablist"><button role="tab" id="tab1" aria-selected="true"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M9 13h6M9 17h4"/></svg></span>Đặt tên</button><button role="tab" id="tab2" aria-selected="false"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span>Loại báo cáo và cú pháp</button></div>
 <div id="bao" class="bao" role="status" hidden></div>
 <section id="p1" role="tabpanel">
   <div class="drop" id="drop">
-    <button class="btn pri" id="chonTM">Chọn thư mục</button><button class="btn" id="chonFile">Chọn file</button>
-    <span>hoặc kéo thả file, thư mục vào đây (PDF, JPG, PNG)</span>
+    <h2>Thả file PDF, ảnh hoặc thư mục vào đây</h2>
+    <p>Chọn cả thư mục để đổi tên ngay tại chỗ. Chọn file lẻ thì tải về bản đã đặt tên.</p>
+    <div class="nut"><button class="btn pri" id="chonTM">Chọn cả thư mục</button><button class="btn" id="chonFile">Chọn file</button></div>
     <input type="file" id="inFile" multiple accept=".pdf,.jpg,.jpeg,.png" hidden>
   </div>
   <div class="opts">
     <label>File có nhiều loại báo cáo <select id="cach">
       <option value="uutien">Lấy tên loại ưu tiên nhất (nhanh)</option><option value="tach">Tách mỗi báo cáo thành 1 file</option><option value="ghep">Giữ 1 file, ghép tên các loại</option></select></label>
     <label>Cú pháp <select id="chung"></select></label>
+    <label><input type="checkbox" id="khongDau"> Tên file không dấu</label>
   </div>
   <div id="kq" hidden>
-    <div class="bar"><span id="tien" role="status"></span><progress id="pg" max="1" value="0"></progress><button class="btn sm" id="dung">Dừng</button><span class="sp"></span>
-      <button class="btn" id="copy">Copy danh sách</button><button class="btn" id="zip">Tải ZIP</button><button class="btn pri" id="doi" hidden>Đổi tên</button></div>
     <div class="bar loc" id="loc"></div>
-    <div class="wrap"><table id="bang"><thead><tr><th><input type="checkbox" id="all" aria-label="Chọn tất cả"></th><th>Đầu trang</th><th>File cũ</th><th>Loại</th><th>Số</th><th>Tên mới</th><th>Kết quả</th></tr></thead></table></div>
+    <div class="wrap"><table id="bang"><thead><tr><th><input type="checkbox" id="all" aria-label="Chọn tất cả"></th><th>Đầu trang</th><th>File cũ</th><th>Loại</th><th>Số, LC, số tiền</th><th>Tên mới</th><th>Kết quả</th></tr></thead></table></div>
+    <div class="thanh"><span id="tien" role="status"></span><progress id="pg" max="1" value="0" aria-label="Tiến độ đọc"></progress><button class="btn sm" id="dung">Dừng</button>
+      <button class="btn" id="moi" title="Xóa danh sách trên màn hình để làm hồ sơ khác, file trong máy giữ nguyên">Làm bộ mới</button><button class="btn" id="docLai" hidden>Đọc lại thư mục</button>
+      <button class="btn" id="copy">Copy danh sách</button><button class="btn" id="zip">Tải ZIP</button><button class="btn pri" id="doi" hidden>Đổi tên</button></div>
   </div>
 </section>
 <section id="p2" role="tabpanel" hidden>
@@ -105,25 +53,28 @@ section h2{font-size:16px;margin:18px 0 6px}
 </section>
 </main>
 <dialog id="dlg" aria-label="Xem và đặt tên"><div class="pn">
-  <div class="xem"><div class="nav"><button class="btn sm" id="trTruoc">Trang trước</button><span id="trSo"></span><button class="btn sm" id="trSau">Trang sau</button><span class="sp"></span><button class="btn sm" id="phong">Phóng to</button></div><div class="khung"><img id="trAnh" alt="Trang đang xem"></div></div>
+  <div class="xem"><div class="nav"><button class="btn sm" id="trTruoc">Trang trước</button><span id="trSo"></span><button class="btn sm" id="trSau">Trang sau</button><span class="sp"></span><button class="btn sm" id="xoay" title="Trang bị ngược hoặc nằm ngang: xoay rồi đọc lại">Xoay và đọc lại</button><button class="btn sm" id="docKy">Đọc kỹ lại trang này</button><button class="btn sm" id="phong">Phóng to</button></div><p class="nho" style="padding:7px 14px">Kéo chuột khoanh một vùng trên trang để đọc riêng chỗ đó.</p><div class="khung"><div class="giay" id="giay"><img id="trAnh" alt="Trang đang xem"><div class="vung" id="vung" hidden></div><div class="kqv" id="kqv" hidden></div></div></div></div>
   <div class="dat">
     <div class="bar" style="margin:0"><h2 id="fTieuDe" style="flex:1;overflow-wrap:anywhere"></h2><button class="btn sm" id="dong">Đóng</button></div>
     <div id="fPhan"></div>
     <div><h3>1. Đây là báo cáo gì?</h3><div class="f"><label for="fLoai">Loại</label><select id="fLoai"></select><label for="fTen">Tên loại</label><input type="text" id="fTen"><label for="fMa">Viết tắt</label><input type="text" id="fMa"><label for="fDong">Nhận diện bằng tiêu đề</label><input type="text" id="fDong"></div>
-      <p class="nho" style="margin:6px 0">Bấm dòng tiêu đề đọc được trên trang:</p><div class="chips" id="cDong"></div></div>
-    <div><h3>2. Giá trị đọc được</h3><div class="f"><label for="fSo">Số</label><input type="text" id="fSo"><label for="fNgay">Ngày</label><input type="text" id="fNgay" placeholder="dd/mm/yyyy"><label for="fKy">Kỳ báo cáo</label><input type="text" id="fKy" placeholder="Q2.2024, T06.2024, 2024"><label for="fCty">Tên công ty</label><input type="text" id="fCty"></div>
-      <p class="nho" style="margin:6px 0" id="fNhan"></p><div class="chips" id="cSo"></div></div>
-    <div><h3>3. Cú pháp</h3><input type="text" id="fMau" style="width:100%" spellcheck="false" aria-label="Cú pháp"><div class="chips" style="margin-top:6px" id="cBien"></div><div class="chips" style="margin-top:6px" id="cMau"></div></div>
+      <div id="oDong"><p class="nho" style="margin:6px 0">Bấm dòng tiêu đề đọc được trên trang:</p><div class="chips" id="cDong"></div></div></div>
+    <div><h3>2. Giá trị đọc được</h3><div class="f4">
+        <label>Số<input type="text" id="fSo"></label><label>Số LC<input type="text" id="fLc"></label>
+        <label>Số tiền<input type="text" id="fTien" placeholder="USD 1,234.56"></label><label>Ngày<input type="text" id="fNgay" placeholder="dd/mm/yyyy"></label>
+        <label>Kỳ báo cáo<input type="text" id="fKy" placeholder="Q2.2024, T06.2024, 2024"></label><label>Tên công ty<input type="text" id="fCty"></label></div>
+      <p class="nho" style="margin:7px 0" id="fNhan"></p><div class="chips" id="cSo"></div></div>
+    <div><h3>3. Cú pháp</h3><input type="text" id="fMau" style="width:100%" spellcheck="false" aria-label="Cú pháp"><p class="nho" id="fChung" hidden></p><div class="chips" style="margin-top:6px" id="cBien"></div><div class="chips" style="margin-top:6px" id="cMau"></div></div>
     <div class="cuoi"><div class="kq" id="fKq" style="flex:1 0 100%"></div><button class="btn pri" id="fLuu"></button><button class="btn" id="fRieng">Chỉ đặt cho file này</button><button class="btn" id="fTiep">File cần xem tiếp theo</button></div>
   </div></div></dialog>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/tesseract.min.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
-<script src="core.js?v=2"></script>
-<script src="mau.js?v=2"></script>
-<script src="loai.js?v=2"></script>
-<script src="doc.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="core.js?v=4"></script>
+<script src="mau.js?v=4"></script>
+<script src="loai.js?v=4"></script>
+<script src="doc.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

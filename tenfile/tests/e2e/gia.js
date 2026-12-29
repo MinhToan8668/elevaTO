@@ -27,20 +27,20 @@ function pdfAnh(anh) {
   const x = len; w(`xref\n0 ${off.length}\n0000000000 65535 f \n` + off.slice(1).map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
   return Buffer.concat(p);
 }
-async function scan(page, html, goc = 0) {
+async function scan(page, html, goc = 0, mau = false, nghieng = 0.5) {
   await page.setContent(CSS + html);
   const png = (await page.screenshot({ clip: { x: 0, y: 0, width: 1170, height: 1655 } })).toString('base64');
-  return page.evaluate(async ([png, goc]) => {
+  return page.evaluate(async ([png, goc, mau, nghieng]) => {
     const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode();
     const k = 1.4, W = im.width * k, H = im.height * k, n = goc % 180 !== 0, c = document.createElement('canvas');
     c.width = n ? H : W; c.height = n ? W : H;
     const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-    x.translate(c.width / 2, c.height / 2); x.rotate((goc + 0.5) * Math.PI / 180); x.drawImage(im, -W / 2, -H / 2, W, H);
+    x.translate(c.width / 2, c.height / 2); x.rotate((goc + nghieng) * Math.PI / 180); x.drawImage(im, -W / 2, -H / 2, W, H);
     const d = x.getImageData(0, 0, c.width, c.height); let s = 7;
-    for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; let v = d.data[i] + (s % 121) - 60 > 140 ? 255 : 0; if (s % 1500 === 0) v = 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; }
+    for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; if (mau) { const e = (s % 31) - 15; for (const j of [0, 1, 2]) d.data[i + j] = Math.max(0, Math.min(255, d.data[i + j] + e)); continue; } let v = d.data[i] + (s % 121) - 60 > 140 ? 255 : 0; if (s % 1500 === 0) v = 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; }
     x.putImageData(d, 0, 0);
     return { w: c.width, h: c.height, b: c.toDataURL('image/jpeg', 0.8).split(',')[1] };
-  }, [png, goc]).then((r) => ({ ...r, b: Buffer.from(r.b, 'base64') }));
+  }, [png, goc, mau, nghieng]).then((r) => ({ ...r, b: Buffer.from(r.b, 'base64') }));
 }
 
 // ───── Chứng từ giả khác ─────
@@ -50,11 +50,26 @@ const h = (t, co = 30) => `<h1 style="text-align:center;font-size:${co}px;margin
 const giua = (t) => `<div style="text-align:center">${t}</div>`;
 const L = {
   hoaDon: (so, ngay = 'Ngày 05 tháng 07 năm 2024') => cty + h('HÓA ĐƠN GIÁ TRỊ GIA TĂNG') + giua(ngay) + giua('Ký hiệu: 1C24TAA') + giua(`Số: ${so}`) + '<p>Họ tên người mua hàng: Nguyễn Văn Mẫu</p><p>Tên đơn vị: CÔNG TY CỔ PHẦN THỬ NGHIỆM</p>' + than,
-  invoice: (so) => '<div>EXAMPLE TRADING CO LTD</div>' + h('COMMERCIAL INVOICE') + `<p>Invoice No: ${so}</p><p>Date: 01/07/2024</p>` + '<p>Automotive filter parts, 120 PCS, unit price 15.00 USD, amount 1,800.00 USD</p>'.repeat(9),
+  invoice: (so) => '<div>EXAMPLE TRADING CO LTD</div>' + h('COMMERCIAL INVOICE') + `<p>Invoice No: ${so}</p><p>Date: 01/07/2024</p>` + '<p>Automotive filter parts, 120 PCS, unit price 15.00 USD, amount 1,800.00 USD</p>'.repeat(9) + '<p>TOTAL AMOUNT: USD 16,200.00</p>',
   packing: (so) => '<div>EXAMPLE TRADING CO LTD</div>' + h('PACKING LIST') + `<p>Invoice No: ${so}</p><p>Date: 01/07/2024</p>` + '<p>Carton 1 to 10, automotive filter parts, net weight 120 KGS, gross weight 150 KGS</p>'.repeat(9),
   hopDong: (so) => giua('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM') + giua('Độc lập - Tự do - Hạnh phúc') + h('HỢP ĐỒNG MUA BÁN HÀNG HÓA') + giua(`Số: ${so}`) + '<p>Hôm nay, ngày 15 tháng 03 năm 2024, chúng tôi gồm:</p><p>BÊN A: CÔNG TY TNHH VÍ DỤ</p>' + than,
   canDoi: () => cty + h('BẢNG CÂN ĐỐI KẾ TOÁN') + giua('Tại ngày 31 tháng 12 năm 2024') + '<p>Tài sản ngắn hạn 100 1.234.567.890 1.034.567.890</p>'.repeat(14),
   kiemKe: (so, ngay = '20/08/2024') => cty + h('BIÊN BẢN KIỂM KÊ TÀI SẢN') + `<p>Số biên bản: ${so}</p><p>Ngày lập: ${ngay}</p>` + than,
   than: () => than + than,
+  // Chứng từ LC (số giả)
+  tb: (lc, ref, tien) => h('THÔNG BÁO', 22) + giua('<i>Bộ chứng từ hợp lệ</i>') + `<table style="width:100%;font-size:18px"><tr><td>Kính gửi:<td>VI DU MANUFACTURING<br>COMPANY LIMITED<td colspan=2 align=right>Ngày: 09-Dec-2026</table>
+    <table border=1 cellspacing=0 cellpadding=6 style="width:100%;font-size:18px;margin-top:30px"><tr><td>Số tham chiếu của VIB: ${ref}<td>Số tham chiếu của Ngân hàng xuất trình: 129BP0000092<tr><td>Thư tín dụng số: ${lc}<td>Ngân hàng xuất trình chứng từ: EXAMPLE BANK<tr><td>Đơn vị trả tiền: VI DU<td>Trị giá đòi tiền: ${tien}<tr><td>Trích ký quỹ khi thanh toán: 0.00<td>Ngày đáo hạn: 07-Jun-2027</table>
+    <p>Chứng từ</p><p>SIGNED COMMERCIAL INVOICE 3</p><p>BILL OF LADING 3</p><p>PACKING LIST 3</p><p>CERTIFICATE OF ORIGIN 1</p>`,
+  xngd: (lc, tien) => '<h3 style="margin-top:120px">XÁC NHẬN GIAO DỊCH KIỂM TRA CHỨNG TỪ THEO LC GỬI ĐI</h3>' + `<table style="width:100%;font-size:18px"><tr><td>Ngày: 09/12/2026<td>Testkey: 111/2222<tr><td>Mã Trung tâm kinh doanh: 111<td>Số LC: ${lc}<tr><td>Profit centre: 111<td>Trị giá đòi tiền: ${tien}<tr><td colspan=2>Tên khách hàng: CÔNG TY TNHH VÍ DỤ</table><p>Yêu cầu đặc biệt (nếu có):</p><p>Loại phí thu, Số tiền USD 25.00, VAT 10%</p>`,
+  thu: (lc, tien) => '<div>EXAMPLE MERCHANTS BANK</div>' + h('DOCUMENTS REMITTANCE', 24) + `<p>Our Ref No: 129BP0000092</p><p>L/C No: ${lc}</p><p>Total Amount: ${tien}</p><p>We enclose the following documents:</p><p>COMMERCIAL INVOICE 3</p><p>PACKING LIST 3</p><p>BILL OF LADING 3</p>`,
+  invLc: (so, lc, tien) => giua('EXAMPLE AXLE CO., LTD.') + giua('NO. 1 SAMPLE ROAD, SAMPLE CITY') + h('<u>Commercial Invoice</u>', 26) + `<p>Consignee: VI DU MANUFACTURING COMPANY LIMITED</p><table style="width:100%;font-size:18px"><tr><td>Contract No.:HD-250<td>Contract Date:10/09/2026<tr><td>Invoice No.:${so}<td>Invoice Date:11/11/2026<tr><td>L/C NUMBER:${lc}<td>Currency: USD</table>
+    <table border=1 cellspacing=0 cellpadding=6 style="width:100%;font-size:18px;margin-top:300px"><tr><td>Description<td>Qty<td>Unit price<td>Amount<tr><td>Axle type A<td>24<td>1,250.00<td>30,000.00<tr><td>Axle type B<td>30<td>1,500.00<td>45,000.00<tr><td>TOTAL:<td>54<td><td>${tien}</table>`,
+  // Hóa đơn cột "Amount" không ghi loại tiền, dòng TOTAL nằm thấp; nen = màu tô dòng tổng; moc = dấu đỏ đè lên số LC
+  invTo: (so, lc, { nen = '', dong = 12, tong = '80,000.00', moc = false } = {}) => giua('EXAMPLE AXLE CO., LTD.') + h('Commercial Invoice', 26) + `<p>Invoice No.: ${so}</p><p style="position:relative">L/C No.: ${lc} &nbsp; Currency: USD${moc ? '<span style="position:absolute;left:215px;top:-60px;width:150px;height:150px;border:7px solid #e0343c;border-radius:50%;box-sizing:border-box;color:#e0343c;font:700 15px Arial;padding:52px 14px;text-align:center">CONG TY VI DU</span>' : ''}</p>
+    <table border=1 cellspacing=0 cellpadding=6 style="width:100%;font-size:18px;margin-top:${moc ? 70 : 10}px"><tr><td>Description<td>Qty<td>Amount${`<tr><td>Axle<td>10<td>${dong > 1 ? '5,000.00' : tong}`.repeat(dong)}${tong ? `<tr style="background:${nen || '#fff'}"><td>TOTAL:<td>160<td>${tong}` : ''}</table>`,
+  plLc: (so, lc) => giua('EXAMPLE AXLE CO., LTD.') + h('<u>Packing List</u>', 26) + `<p>Invoice No.:${so}</p><p>L/C NUMBER:${lc}</p>` + '<p>Automotive axle, 54 packages, net weight 120 KGS, gross weight 150 KGS</p>'.repeat(8),
+  bill: (so, lc) => `<table border=1 cellspacing=0 cellpadding=6 style="width:100%;font-size:16px;font-family:'Courier New','Liberation Mono',monospace"><tr><td width=52%><small>Shipper</small><br>EXAMPLE AXLE CO., LTD.<br>ADD: 1 SAMPLE ROAD, SAMPLE CITY<td rowspan=3 valign=top><small>B/L No.</small><br>${so}<div style="color:#F29A4A;font:600 26px Arial;margin-top:14px">SAMPLE LUCKY LOGISTICS LTD.</div><div style="color:#F29A4A;font:22px Arial;text-align:center">as the Carrier<br>BILL OF LADING</div><div style="font:11px Arial">${'The Carrier received the goods below in apparent good order and condition, unless otherwise specified. '.repeat(5)}</div>
+    <tr><td><small>Consignee (if To Order so indicate)</small><br>TO ORDER OF EXAMPLE JOINT STOCK BANK<br>SAMPLE BRANCH<tr><td><small>Notify party (No claim shall attach)</small><br>VI DU MANUFACTURING COMPANY LIMITED<tr><td><small>Ocean vessel/Voyage No.</small><br>SAMPLE 2636S<td><small>Port of loading</small><br>SAMPLE PORT<tr><td><small>Port of discharge</small><br>VI DU PORT<td><small>Place of delivery</small><br>VI DU PORT</table>
+    <p style="font:16px 'Courier New','Liberation Mono',monospace;margin-top:60px">ABCU1234567 / 40'HQ / 24PACKAGES / 12,720.000KGS / 37.674CBM</p><p style="font:18px 'Courier New','Liberation Mono',monospace;margin-top:380px">L/C NO.:${lc}</p>`,
 };
 module.exports = { toKhai, hoaDon, CSS, pdfAnh, scan, L };
