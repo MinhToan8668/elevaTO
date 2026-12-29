@@ -229,7 +229,7 @@ function readPdf(buf) {
     cm[n] = {}; for (const x of inf(obj[id].match(/ToUnicode (\d+)/)[1]).matchAll(/<(\w{4})> <(\w{4})>/g)) cm[n][x[1]] = String.fromCharCode(parseInt(x[2], 16));
   }
   const text = pages.map(p => { let f = ''; return [...inf(p.match(/Contents (\d+)/)[1]).matchAll(/\/F(\w) [\d.]+ Tf|<(\w+)> Tj/g)].map(m => { if (m[1]) { f = m[1]; return ''; } return m[2].match(/.{4}/g).map(g => cm[f][g]).join('') + '\n'; }).join(''); });
-  return { pages: pages.length, text, title: Buffer.from(raw.match(/\/Title <feff(\w+)>/)[1], 'hex').swap16().toString('utf16le') };
+  return { raw: pages.map(p => inf(p.match(/Contents (\d+)/)[1])).join('\n'), pages: pages.length, text, title: Buffer.from(raw.match(/\/Title <feff(\w+)>/)[1], 'hex').swap16().toString('utf16le') };
 }
 
 test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ chữ, không cắt ngang dòng bảng; lưu vào thư mục', async () => {
@@ -243,7 +243,7 @@ test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ 
     ok.onclick = function () {
       modal.style.display = 'none'; const q = pending, w = window.open('', '_blank'); OPENED.push(q.r.ma);
       const rows = Array.from({ length: 90 }, (_, i) => '<tr><td>' + (i + 1) + '</td><td>Dư nợ cho vay ngắn hạn dòng-' + (i + 1) + '<br>ghi chú-' + (i + 1) + '</td><td align=right>1,234,' + (100 + i) + '</td></tr>').join('');
-      setTimeout(() => w.document.write('<html><head><style>table{border-collapse:collapse;width:100%}td{border:1px solid #000;padding:6px}@media print{.no{display:none}}</style></head><body><p class=no>CHỈ HIỆN TRÊN MÀN HÌNH</p><h2>BÁO CÁO TIẾNG VIỆT ĐẦY ĐỦ DẤU: ỡ ữ ặ ệ</h2><p>Số: ' + q.r.loai + '</p><p>Mã số phiếu: ' + q.r.ma + '</p><p><b>Tên:</b> <i>KH ' + q.m + '</i></p><table>' + rows + '</table></body></html>'), 150);
+      setTimeout(() => w.document.write('<html><head><style>table{border-collapse:collapse;width:100%}td{border:1px solid #000;padding:6px}@media print{.no{display:none}}</style><style media=screen>.hai{display:block}</style><style media=print>.hai{display:none}</style><style>body.bc .ba{display:none}.kh{border:1px solid #f00}.kh td{border:1px hidden #f00}</style></head><body class=bc><p class=no>CHỈ HIỆN TRÊN MÀN HÌNH</p><p class=hai>CHỈ HIỆN TRÊN MÀN HÌNH 2</p><p class=ba>CHỈ HIỆN TRÊN MÀN HÌNH 3</p><table class=kh><tr><td>Ô không khung</td></tr></table><h2>BÁO CÁO TIẾNG VIỆT ĐẦY ĐỦ DẤU: ỡ ữ ặ ệ</h2><p>Số: ' + q.r.loai + '</p><p>Mã số phiếu: ' + q.r.ma + '</p><p><b>Tên:</b> <i>KH ' + q.m + '</i></p><table>' + rows + '</table></body></html>'), 150);
     };
   }, DATA);
   await page.evaluate(TOOL);
@@ -258,6 +258,7 @@ test('tải PDF không cần Ctrl+P: mỗi báo cáo 1 file, đúng tên, đủ 
   assert.ok(pdf.pages >= 4, 'nhiều trang: ' + pdf.pages);
   assert.match(all, /BÁO CÁO TIẾNG VIỆT ĐẦY ĐỦ DẤU: ỡ ữ ặ ệ/); assert.match(all, /Mã số phiếu: 501/);
   assert.doesNotMatch(all, /MÀN HÌNH/);
+  assert.match(all, /Ô không khung/); assert.doesNotMatch(pdf.raw, /1 0 0 RG/, 'viền bị ô che (hidden) thì không kẻ');
   for (let i = 1; i <= 90; i++) {
     const at = pdf.text.map((t, p) => (t.includes('dòng-' + i + '\n') ? 'd' + p : '') + (t.includes('ghi chú-' + i + '\n') ? 'g' + p : '')).join('');
     assert.match(at, /^d(\d+)g\1$/, 'dòng ' + i + ' đủ và nằm trọn 1 trang: ' + at);

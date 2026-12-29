@@ -138,7 +138,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
 <script type="text/plain" id="src">(function () {
   'use strict';
   if (window.__cicAll) { window.__cicAll.show(); return; }
-  var VER = 'bản 29/12d';
+  var VER = 'bản 29/12e';
 
   /* ================= tiện ích chung ================= */
   var running = '', stopFlag = false, skipFlag = false;
@@ -584,7 +584,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   function dbPut(k, v) { v.k = k; return dbOp('readwrite', function (st) { return st.put(v, k); }); }
   function dbAll() { return dbOp('readonly', function (st) { return st.getAll(); }); }
   function dbDelKeys(keys) { if (!keys.length) return Promise.resolve(); return dbOp('readwrite', function (st) { keys.forEach(function (k) { st.delete(k); }); return null; }); }
-  function recSize(r) { return (r.html || '').length + (r.css || '').length + (r.links || '').length + 200; }
+  function recSize(r) { return (r.html || '').length + (r.css || '').length + (r.links || '').length + (r.head || '').length + 200; }
   // báo cáo không còn thuộc nhóm nào / MST đã bị bỏ khỏi nhóm -> xóa
   async function cleanOrphans() {
     var all = await dbAll(), del = [];
@@ -821,6 +821,11 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     var d = w.document;
     var css = arr(d.querySelectorAll('style')).filter(function (s) { return s.id !== 'cic-hint-css'; }).map(function (s) { return s.textContent; }).join('\n');
     var links = arr(d.querySelectorAll('link[rel=stylesheet]')).map(function (l) { return '<link rel="stylesheet" href="' + l.href + '">'; }).join('');
+    var head = arr(d.querySelectorAll('style,link[rel=stylesheet]')).filter(function (e) { return e.id !== 'cic-hint-css'; }).map(function (e) {
+      var m = e.getAttribute('media'); m = m ? ' media="' + esc(m) + '"' : '';
+      return e.tagName === 'STYLE' ? '<style' + m + '>' + e.textContent + '</style>' : '<link rel="stylesheet" href="' + esc(e.href) + '"' + m + '>';
+    }).join('');
+    var battr = ['class', 'id', 'style'].map(function (n) { var v = d.body.getAttribute(n); return v ? ' ' + n + '="' + esc(v) + '"' : ''; }).join('');
     var body = d.body.cloneNode(true);
     arr(body.querySelectorAll('script,noscript,#cic-hint,#cic-hint-css')).forEach(function (e) { e.remove(); });   // bỏ dải nhắc của tool
     arr(body.querySelectorAll('button,input[type=button]')).forEach(function (e) { if (/print|^in$/i.test((e.innerText || e.value || '').trim())) e.remove(); });
@@ -829,7 +834,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     var cvs = d.querySelectorAll('canvas');
     arr(body.querySelectorAll('canvas')).forEach(function (cv, i) { try { var im = d.createElement('img'), r = cvs[i].getBoundingClientRect(); im.src = cvs[i].toDataURL('image/png'); im.style.cssText = 'width:' + r.width + 'px;height:' + r.height + 'px'; cv.parentNode.replaceChild(im, cv); } catch (e) {} });
     var sent = parseDate(((d.body.innerText.match(/gửi báo cáo:?\s*([\d\/]+)/i) || [])[1]) || '');
-    return { css: css, links: links, html: body.innerHTML, sent: sent, std: d.compatMode === 'CSS1Compat' };
+    return { css: css, links: links, html: body.innerHTML, sent: sent, std: d.compatMode === 'CSS1Compat', head: head, battr: battr };
   }
 
   /* --- tự lưu khi BẠN tự bấm mở báo cáo (tool không chạy) --- */
@@ -860,7 +865,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       var i = idxOf(mst), c = i >= 0 ? g.list[i] : null;
       var fname = makeName({ abbr: (c && c.abbr) || autoAbbr(name || 'KH'), sp: code, dt: ex.sent, mst: mst, stt: i + 1 });
       var k = c ? key(mst, code) : S.cur + '|M_' + (ma || (mst || name) + '_' + code) + (per() ? '|' + per() : '');
-      await dbPut(k, { g: S.cur, mst: mst, sp: code, name: name, ma: ma || String(Date.now()), css: ex.css, links: ex.links, html: ex.html, std: ex.std, fname: fname, dt: ex.sent, abbr: c ? '' : autoAbbr(name || 'KH'), manual: !c, per: per(), t: Date.now() });
+      await dbPut(k, { g: S.cur, mst: mst, sp: code, name: name, ma: ma || String(Date.now()), css: ex.css, links: ex.links, html: ex.html, std: ex.std, head: ex.head, battr: ex.battr, fname: fname, dt: ex.sent, abbr: c ? '' : autoAbbr(name || 'KH'), manual: !c, per: per(), t: Date.now() });
       if (c) setSt(mst, code, { ma: ma || '?', f: fname, dt: ex.sent });
       save();
       render();
@@ -984,7 +989,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
           var dt = dt0 || ex.sent;
           var fname = makeName({ abbr: c.abbr || autoAbbr(c.name), sp: p.code, dt: dt, mst: c.mst, stt: i + 1 });
           var k = key(c.mst, p.code);
-          await dbPut(k, { g: S.cur, mst: c.mst, sp: p.code, name: c.name, ma: row.ma, css: ex.css, links: ex.links, html: ex.html, std: ex.std, fname: fname, dt: dt, per: per(), t: Date.now() });
+          await dbPut(k, { g: S.cur, mst: c.mst, sp: p.code, name: c.name, ma: row.ma, css: ex.css, links: ex.links, html: ex.html, std: ex.std, head: ex.head, battr: ex.battr, fname: fname, dt: dt, per: per(), t: Date.now() });
           setSt(c.mst, p.code, { ma: row.ma, f: fname, dt: dt, hoi: row.hoi, jid: opt && opt.jid });
           got++; save(); render();
           try { w.close(); } catch (e) {}
@@ -1388,7 +1393,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     document.body.appendChild(fr);
     var d = fr.contentDocument;
     d.open();
-    d.write((rec.std ? '<!doctype html>' : '') + '<html><head><meta charset="utf-8">' + (rec.links || '') + '<style>' + rec.css + '</style><style>html{overflow:hidden!important}body{margin:0!important}</style></head><body>' + rec.html + '</body></html>');
+    d.write((rec.std ? '<!doctype html>' : '') + '<html><head><meta charset="utf-8">' + (rec.head || (rec.links || '') + '<style>' + rec.css + '</style>') + '<style>html{overflow:hidden!important}body{margin:0!important}</style></head><body' + (rec.battr || '') + '>' + rec.html + '</body></html>');
     d.close();
     var t0 = Date.now();
     var pend = function () { return arr(d.images).some(function (i) { return i.getAttribute('src') && !i.complete; }) || arr(d.querySelectorAll('link[rel=stylesheet]')).some(function (l) { return !l.sheet; }); };
@@ -1396,6 +1401,8 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     while (pend() && Date.now() - t0 < 8000) await sleep(80);
     // áp kiểu "khi in" của báo cáo
     arr(d.styleSheets).forEach(function (s) {
+      var sm = s.media && s.media.mediaText;
+      if (sm) try { if (/\bprint\b/.test(sm)) s.media.mediaText = /not\s+print/.test(sm) ? 'not all' : 'all'; else if (/\bscreen\b/.test(sm)) s.media.mediaText = 'not all'; } catch (e) {}
       var rs; try { rs = s.cssRules; } catch (e) { return; }
       arr(rs).forEach(function (r) {
         if (!r.media) return; var mt = r.media.mediaText;
@@ -1423,7 +1430,8 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
     var F = pdfFonts(), d = f.d, V = d.defaultView, out = { bg: [], im: [], ln: [], tx: [], keep: [], brk: [], bottom: 0, lost: 0, chars: 0 }, cache = new Map();
     var st = function (e) { var c = cache.get(e); if (!c) { c = V.getComputedStyle(e); cache.set(e, c); } return c; };
     var low = function (b) { if (b > out.bottom) out.bottom = b; };
-    function line(x1, y1, x2, y2, w, c, s) { if (w > 0 && c && c.a > 0) { out.ln.push({ x1: x1, y1: y1, x2: x2, y2: y2, w: w, c: c, s: s, t: Math.min(y1, y2) - w / 2, b: Math.max(y1, y2) + w / 2 }); low(Math.max(y1, y2) + w / 2); } }
+    var hide = [];   // đoạn viền phải bỏ: [ngang?, vị trí, từ, đến, chỉ bỏ viền của bảng?, độ dày]
+    function line(x1, y1, x2, y2, w, c, s, k) { if (w > 0 && c && c.a > 0) { out.ln.push({ k: k, x1: x1, y1: y1, x2: x2, y2: y2, w: w, c: c, s: s, t: Math.min(y1, y2) - w / 2, b: Math.max(y1, y2) + w / 2 }); low(Math.max(y1, y2) + w / 2); } }
     function image(src, r) {
       try { out.im.push({ i: imgData(src, r.width, r.height), x: r.left, y: r.top, w: r.width, h: r.height, t: r.top, b: r.bottom }); low(r.bottom); out.keep.push([r.top, r.bottom]); } catch (e) { out.lost++; }
     }
@@ -1448,12 +1456,14 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       var col0 = c.borderCollapse === 'collapse' && /^table/.test(c.display), q = col0 ? 0 : 0.5;
       [['Top', 0], ['Bottom', 1], ['Left', 2], ['Right', 3]].forEach(function (z) {
         var bs = c['border' + z[0] + 'Style'], w = parseFloat(c['border' + z[0] + 'Width']);
+        var hz = z[1] < 2, k = col0 ? (tag === 'TABLE' ? 't' : 'c') : '';
+        if (k === 'c' && (bs === 'hidden' || (w && bs !== 'none'))) hide.push(hz ? [1, z[1] ? r.bottom : r.top, r.left, r.right, bs !== 'hidden', w] : [0, z[1] === 2 ? r.left : r.right, r.top, r.bottom, bs !== 'hidden', w]);
         if (!w || bs === 'none' || bs === 'hidden') return;
         var cc = rgba(c['border' + z[0] + 'Color']), h = w * q;
-        if (z[1] === 0) line(r.left, r.top + h, r.right, r.top + h, w, cc, bs);
-        else if (z[1] === 1) line(r.left, r.bottom - h, r.right, r.bottom - h, w, cc, bs);
-        else if (z[1] === 2) line(r.left + h, r.top, r.left + h, r.bottom, w, cc, bs);
-        else line(r.right - h, r.top, r.right - h, r.bottom, w, cc, bs);
+        if (z[1] === 0) line(r.left, r.top + h, r.right, r.top + h, w, cc, bs, k);
+        else if (z[1] === 1) line(r.left, r.bottom - h, r.right, r.bottom - h, w, cc, bs, k);
+        else if (z[1] === 2) line(r.left + h, r.top, r.left + h, r.bottom, w, cc, bs, k);
+        else line(r.right - h, r.top, r.right - h, r.bottom, w, cc, bs, k);
       });
       if (tag === 'TR') out.keep.push([r.top, r.bottom, 1]);
       if (/always|page|left|right/.test(c.breakBefore || '') && r.top > 1) out.brk.push(r.top);
@@ -1514,6 +1524,26 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
       if (/checkbox|radio|hidden|button|submit/.test(e.type)) return; var r = e.getBoundingClientRect(), v = e.tagName === 'SELECT' ? (e.selectedOptions[0] || {}).text : e.value; if (!r.width || !v) return;
       var c = st(e), fs = parseFloat(c.fontSize), y = (r.top + r.bottom) / 2; put(v, { left: r.left + 3, right: 0, top: y - fs * 0.55, bottom: y + fs * 0.55 }, c, true);
     });
+    if (hide.length) {
+      // xếp đoạn cần bỏ vào lưới theo vị trí (2px) và theo chiều dài (200px): mỗi nét chỉ so với vài đoạn cạnh nó, báo cáo trăm trang vẫn nhanh
+      var kept = [], near = {};
+      hide.forEach(function (v) {
+        for (var j = Math.floor(v[2] / 200); j <= Math.floor(v[3] / 200); j++) { var k = v[0] + '|' + Math.floor(v[1] / 2) + '|' + j; (near[k] = near[k] || []).push(v); }
+      });
+      out.ln.forEach(function (g) {
+        if (!g.k) { kept.push(g); return; }
+        var hz = g.y1 === g.y2, at = hz ? g.y1 : g.x1, seg = [hz ? [g.x1, g.x2] : [g.y1, g.y2]];
+        var b = Math.floor(at / 2), cand = [];
+        for (var j = Math.floor(seg[0][0] / 200); j <= Math.floor(seg[0][1] / 200); j++) for (var n = b - 1; n <= b + 1; n++) (near[(hz ? 1 : 0) + '|' + n + '|' + j] || []).forEach(function (v) { cand.push(v); });
+        for (var i = 0; i < cand.length && seg.length; i++) {
+          var v = cand[i];
+          if (Math.abs(v[1] - at) > 1.6 || (v[4] && (g.k !== 't' || v[5] < g.w))) continue;
+          seg = [].concat.apply([], seg.map(function (q) { return v[3] <= q[0] || v[2] >= q[1] ? [q] : [[q[0], v[2]], [v[3], q[1]]].filter(function (x) { return x[1] - x[0] > 1.6; }); }));
+        }
+        seg.forEach(function (q) { var o = {}; for (var p in g) o[p] = g[p]; if (hz) { o.x1 = q[0]; o.x2 = q[1]; } else { o.y1 = q[0]; o.y2 = q[1]; o.t = q[0] - g.w / 2; o.b = q[1] + g.w / 2; } kept.push(o); });
+      });
+      out.ln = kept;
+    }
     out.total = total;
     return out;
   }
@@ -1599,14 +1629,16 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
   }
   // Ghi 1 file vào thư mục rồi ĐỌC LẠI kiểm tra đủ dung lượng. Trên Windows, diệt virus / trình xem PDF / cửa sổ thư mục có thể giữ
   // file vừa tạo làm Edge ghi hỏng, để lại file 0 KB -> đợi rồi thử lại; hết lượt thì dọn file rỗng và báo lỗi.
-  async function writeToDir(dir, name, blob) {
+  async function writeToDir(dir, name, blob, tries) {
     var u8 = new Uint8Array(await blob.arrayBuffer()), err = null, h = null;
-    for (var k = 0; k < 5; k++) {
-      if (k) { msg('📄 ' + name + '\nMáy đang giữ file, thử ghi lại lần ' + (k + 1) + '/5…'); await sleep(500 * k); }
+    for (var k = 0; k < tries; k++) {
+      if (k) { msg('📄 ' + name + '\nMáy đang giữ file, thử ghi lại lần ' + (k + 1) + '/' + tries + '…'); await sleep(400 * k); }
       var w = null;
       try {
         h = await dir.getFileHandle(name, { create: true });
-        w = await h.createWritable(); await w.write(u8); await w.close(); w = null;
+        w = await h.createWritable(); await w.write(u8);
+        await sleep(300 + 1200 * k);   // Edge ghi ra file tạm rồi mới đổi tên: để diệt virus quét xong file tạm rồi hãy chốt, lần sau chờ lâu hơn
+        await w.close(); w = null;
         var z = (await h.getFile()).size;
         if (z === u8.length) return;
         err = new Error('ghi được ' + z + '/' + u8.length + ' byte');
@@ -1639,7 +1671,7 @@ Chuột phải thanh Favorites, chọn <b>Add page</b> (Thêm trang), đặt tê
           var pdf = await makePdf(r, nm);
           if (stopFlag) break;
           if (dir) {
-            try { await writeToDir(dir, nm + '.pdf', pdf.blob); ok++; }
+            try { await writeToDir(dir, nm + '.pdf', pdf.blob, alt.length > 1 ? 2 : 5); ok++; }
             catch (e) { alt.push(nm + ' (' + (e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || e) + ')'); saveBlob(nm + '.pdf', pdf.blob); await sleep(400); }
           } else { saveBlob(nm + '.pdf', pdf.blob); await sleep(400); ok++; }
           if (pdf.lost) lost.push(nm);
