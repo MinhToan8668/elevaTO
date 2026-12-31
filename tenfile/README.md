@@ -11,6 +11,7 @@ OCR chạy ngay trong trình duyệt, không gửi file ra ngoài, không cần 
 | `loai.js` | Hàm thuần: nhận loại theo tiêu đề, lấy số/ngày/kỳ/tên, chia file thành từng báo cáo, dựng tên theo cú pháp |
 | `mau.js` | Thư viện loại có sẵn và cú pháp mẫu (thêm loại mới ở đây) |
 | `ai.js` | Nhờ Gemini đọc báo cáo máy chưa chắc (người dùng tự nạp key, tự bấm) |
+| `hoc.js` | Hàm thuần: từ tên người dùng gõ suy ra cú pháp, giá trị đã sửa, chữ đứng trước giá trị |
 | `core.js` | Hàm thuần riêng cho tờ khai hải quan |
 | `vendor/` | pdf.js, tesseract.js + dữ liệu `vie`, `eng` (4.0.0_best_int), JSZip, pdf-lib |
 
@@ -29,6 +30,14 @@ Mỗi giá trị mang theo `ngo` (lý do chưa chắc) tới tận trạng thái
 **Nhờ AI (Gemini):** chỉ chạy khi người dùng bấm hoặc bật "tự nhờ AI", hỏi đồng ý lần đầu; gửi ảnh tối đa 3 trang mỗi báo cáo. AI chỉ điền giá trị: máy OCR cả trang đó rồi đối chiếu,
 giá trị nào máy cũng thấy và không trái với ô máy đọc chắc thì mới "Đã khớp", còn lại vẫn "Cần xem lại". Key ở `localStorage['finlens_ai_settings_v1']` (chung với FinLens / e-Invoice), gửi trong header, không vào file xuất thiết lập.
 KHÔNG ghi key vào repo. Key miễn phí: Google được dùng nội dung gửi lên và cho người duyệt đọc, nên giao diện phải giữ dòng cảnh báo này.
+
+**Phân loại:** tiêu đề in trên trang quyết định. AI chọn loại mà tiêu đề nó chép lại thuộc loại khác, hoặc cùng họ nhưng khác việc (thanh toán / kiểm tra), thì không theo AI.
+Thêm tiêu đề cho loại có sẵn trong `mau.js` thì tăng `BAN` để thiết lập đã lưu của người dùng được bổ sung.
+
+**Tự học (`hocTu` trong `app.js`):** chỉ học khi người dùng đã duyệt tên (bấm Đổi tên / Tải ZIP). Học cách đặt tên (theo số đông trong lô; tên có chữ riêng thì gặp lần 2 mới nhớ), tiêu đề AI nhận ra, chữ đứng trước giá trị đúng, tên công ty sửa lỗi đọc, loại mới.
+Điều nào học xong mà làm báo cáo khác vừa duyệt đọc sai đi thì không nhớ. Mọi thứ bỏ được ở tab thiết lập. Tên công ty chỉ nằm trong trình duyệt, không vào file xuất.
+
+**Đổi tên trên máy:** file chọn lẻ thì xin quyền đúng thư mục chứa nó, chỉ đổi file trùng tên và giống từng byte. Chrome chặn sửa thẳng trong Downloads / Desktop / Documents, phải là thư mục con.
 
 **Tốc độ:** file nhiều chứng từ chỉ đọc sâu những báo cáo sẽ dùng để đặt tên; đọc 20% đầu trang, cần mới đọc tiếp tới 30% / 60%; tờ khai in "1/52" thì đọc trang cuối rồi bỏ qua các trang giữa; trang trắng bỏ qua; số bộ OCR theo số nhân máy.
 

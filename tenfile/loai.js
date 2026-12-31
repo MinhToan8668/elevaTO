@@ -123,6 +123,19 @@
   // "Sửa đổi thư tín dụng", "Biên bản thanh lý hợp đồng"… không phải chính chứng từ đó
   const KHAC_NGHIA = /suadoi|tuchinh|amendment|thanhly|phuluc|dieuchinh|huybo|cancel|chamdut|denghi|yeucau|application/;
   /** trang: { lines, tk } → { id, diem, tieuDe } */
+  // Sai vài chữ mà mất hẳn một từ thì là văn bản khác: "Xác nhận giao dịch THANH TOÁN…" không phải "…KIỂM TRA…"
+  const duTu = (k, s) => boDau(k).split(/[^a-z0-9]+/).filter((w) => w.length >= 4).every((w) => s.includes(w) || soKyTu(w, s, w.length, s.length, Math.floor(w.length * 0.4)));
+  /** Chỉ có dòng tiêu đề (do AI chép) → id loại, '' nếu không loại nào có tiêu đề đó */
+  function loaiTheoTieuDe(t, loai) {
+    const ws = String(t || '').toUpperCase().split(/\s+/).filter(Boolean); if (!ws.length) return ''; const w = Math.min(0.06, 0.9 / ws.length), x = 0.5 - ws.length * w / 2;
+    return phanLoai({ lines: [taoDong(ws.map((s, i) => ({ t: s, c: 95, x0: x + i * w, x1: x + i * w + w * 0.85, y0: 0.1, y1: 0.118 })))] }, loai).id;
+  }
+  /** Tiêu đề cùng họ với loại r nhưng khác việc ("Xác nhận giao dịch phát hành LC" với "Xác nhận giao dịch kiểm tra chứng từ") */
+  function khacViec(t, r) {
+    const tu = (s) => boDau(s).split(/[^a-z0-9]+/).filter(Boolean), T = new Set(tu(t)); let ho = false;
+    for (const k of r.tuKhoa) { const w = tu(k), co = w.filter((x) => T.has(x)).length; if (co === w.length) return false; if (co >= 2) ho = true; }
+    return ho;
+  }
   function phanLoai(trang, loai) {
     const cs = trang._cs || (trang._cs = cacCum(trang.lines)), thay = new Map(); let tot = null;
     for (const r of loai) {
@@ -135,6 +148,7 @@
           const m = timGan(p, c.g); if (!m) continue;
           // sai vài chữ mà rơi đúng vào "LC" / "thư tín dụng" thì là văn bản khác: "…phát hành bảo lãnh", "…phát hành thẻ tín dụng"
           if (m.sai && ((/lc$/.test(p) && !/[lu1i]c/.test(c.g.slice(m.tu + p.length - 4, m.tu + p.length + m.sai))) || (/thutindung/.test(p) && /thetindung/.test(c.g)))) continue;
+          if (m.sai > 2 && !duTu(k, c.g)) continue;
           const phu = p.length / c.g.length, du = c.g.slice(0, m.tu) + '|' + c.g.slice(m.tu + p.length + m.sai), khacNghia = KHAC_NGHIA.test(du) && !KHAC_NGHIA.test(p);
           if (m.tu > 3 && phu < 0.5) continue;                           // nhắc tới giữa câu, không phải tiêu đề
           if (c.hoa < 0.6 && phu < 0.45 && r.id !== 'tkhq') continue;
@@ -500,7 +514,7 @@ if (/^\W*[\d.,/:-]+\W*$/.test(t) || (/\d/.test(t) && !/[^\x00-\x7f]/.test(w.t)))
 
   // Gợi ý cho báo cáo chưa có loại: viết tắt chữ đầu, cú pháp theo những gì đọc được
   const RUT = [['xác nhận giao dịch', 'XNGD'], ['thông báo', 'TB'], ['bộ chứng từ', 'BCT'], ['biên bản', 'BB'], ['hợp đồng', 'HĐ'], ['giấy đề nghị', 'ĐN'], ['đề nghị', 'ĐN'], ['báo cáo', 'BC'], ['giấy chứng nhận', 'GCN'], ['chứng nhận', 'CN'], ['chứng từ', 'CT'], ['thư tín dụng', 'LC'], ['ủy nhiệm chi', 'UNC'], ['công ty', 'CTY'], ['certificate', 'Cert'], ['letter of credit', 'LC']];
-  const thuong = (t) => { const x = t.normalize('NFC').toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+  const thuong = (t) => { const x = t.normalize('NFC').toLowerCase(); return (x.charAt(0).toUpperCase() + x.slice(1)).replace(/(?<![\p{L}\d])(lc|upas|vat|gtgt|cic|vib)(?![\p{L}\d])/giu, (w) => w.toUpperCase()); };
   function tenGon(tieuDe) {                                              // "XÁC NHẬN GIAO DỊCH KIỂM TRA CHỨNG TỪ" → "XNGD kiểm tra CT"
     let t = tieuDe.normalize('NFC').toLowerCase();
     for (const [a, b] of RUT) t = t.replace(a, b);
@@ -536,6 +550,6 @@ if (/^\W*[\d.,/:-]+\W*$/.test(t) || (/\d/.test(t) && !/[^\x00-\x7f]/.test(w.t)))
 
   const laTieuDe = (t) => !!t && DANH.test(gon(t));
   const maTien = (t) => DVT[t.toLowerCase().replace(/^[^a-z$€¥£đ]+|[^a-z$€¥£đ]+$/g, '')] || '';
-  const api = { maTien, timGan, khoaSo, laTong, boDanLuat, gon, suaDau, laTieuDe, chuDong, taoDong, xepDong, tienTrong, chuTien, docTien, tenGon, timBo, cum, cacCum, phanLoai, layGiaTri, gopDoc, soTrang, chiaBaoCao, docNgay, docKy, dungTen, tranhTrung, goiY, nhanTruoc, gonTieuDe, BIEN };
+  const api = { loaiTheoTieuDe, khacViec, maTien, timGan, khoaSo, laTong, boDanLuat, gon, suaDau, laTieuDe, chuDong, taoDong, xepDong, tienTrong, chuTien, docTien, tenGon, timBo, cum, cacCum, phanLoai, layGiaTri, gopDoc, soTrang, chiaBaoCao, docNgay, docKy, dungTen, tranhTrung, goiY, nhanTruoc, gonTieuDe, BIEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BC = api;
 })(this);

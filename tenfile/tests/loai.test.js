@@ -209,6 +209,13 @@ test('vòng 3: bảo lãnh, thẻ không phải LC; số trùng năm; trị giá
   assert.equal(id('DONGGUAN VIDU HARDWARE FACTORY\n^COMMERCIAL INVOICE\nInvoice No: A-1'), 'inv'); assert.equal(id('^ASEAN TRADE IN GOODS AGREEMENT\n^CERTIFICATE OF ORIGIN'), 'co');
   const c = B.chiaBaoCao([trang(1, '^BẢNG CÂN ĐỐI KẾ TOÁN'), trang(2, 'VI. THÔNG TIN BỔ SUNG CHO CÁC KHOẢN MỤC TRÌNH BÀY\n' + than), trang(3, 'VII. NHỮNG THÔNG TIN KHÁC\n' + than)], loai()); assert.equal(c.length, 1);
 });
+test('phân loại theo đúng việc trong tiêu đề', () => {
+  const id = (t) => B.phanLoai(trang(1, '^' + t + '\n' + than), loai()).id;
+  for (const x of ['XÁC NHẬN GIAO DỊCH THANH TOÁN BỘ CHỨNG TỪ THEO LC GỬI ĐI', 'XÁC NHẬN GIAO DỊCH THANH TOÁN']) assert.equal(id(x), 'xngdtt', x);
+  for (const x of ['XÁC NHẬN GIAO DỊCH KIỂM TRA CHỨNG TỪ THEO LC GỬI ĐI', 'XÁC NHẬN GIAO DỊCH KlỂM TRA CHUNG TỪ THEO LC GƯI ĐI']) assert.equal(id(x), 'xngd', x);
+  for (const x of ['XÁC NHẬN GIAO DỊCH PHÁT HÀNH LC', 'THÔNG BÁO THANH TOÁN BỘ CHỨNG TỪ', 'PHÊ DUYỆT THANH TOÁN LC']) assert.equal(id(x), '', x);
+  const xn = loai().find((l) => l.id === 'xngd'); assert.ok(B.khacViec('Xác nhận giao dịch thanh toán', xn)); assert.ok(!B.khacViec('Xác nhận giao dịch kiểm tra chứng từ LC', xn)); assert.equal(B.loaiTheoTieuDe('Xác nhận giao dịch thanh toán bộ chứng từ', loai()), 'xngdtt');
+});
 test('thư viện loại: id không trùng, cú pháp chạy được', () => {
   assert.equal(new Set(LOAI.map((r) => r.id)).size, LOAI.length);
   const g = { so: '1', ngay: { d: 1, m: 1, y: 2024 }, ky: '2024', ten: 'CÔNG TY A', mst: '1', lc: '2', tien: { tt: 'USD', so: 5, le: 2 } };

@@ -16,7 +16,7 @@
   test trình duyệt `cd haiquan && npm run e2e` (trang HQ giả lập, không gọi customs.gov.vn).
   Không đưa số tờ khai / MST / CCCD thật hay Gemini key vào repo.
 - Tool đặt tên hồ sơ ở `tenfile/` (OCR PDF scan ngay trong trình duyệt, nhận loại báo cáo theo tiêu đề, đặt tên theo cú pháp từng loại; loại có sẵn ở `mau.js`,
-  sửa `.js` nào thì tăng `?v=` của tệp đó; file chưa chắc không được tự đổi tên; Gemini ở `ai.js` chỉ gửi khi người dùng bấm, kết quả AI phải đối chiếu với OCR, KHÔNG ghi key vào repo):
+  sửa `.js` nào thì tăng `?v=` của tệp đó; file chưa chắc không được tự đổi tên; Gemini ở `ai.js` chỉ gửi khi người dùng bấm, kết quả AI phải đối chiếu với OCR, tiêu đề in trên trang quyết định loại; tự học ở `hoc.js` chỉ từ tên người dùng đã duyệt, KHÔNG ghi key vào repo):
   test unit `cd tenfile && npm test`, test trình duyệt `cd tenfile && npm run e2e` (PDF scan giả). Không đưa hồ sơ thật vào repo.
 - Tool tra CIF ở `cif/` (1 file `index.html`, bookmarklet giống Tool CIC: chạy trên trang Know Your Customer, dán DS MST,
   tự điền ID Number + bấm Get Customer Information, đọc bảng Existing Customer Information, copy cột CIF / CSV): test trình duyệt
