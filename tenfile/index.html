@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đặt tên hồ sơ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%2316C291'/%3E%3Cpath d='M20 22h24M32 22v24' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="kinh.css?v=6">
+<link rel="stylesheet" href="kinh.css?v=8">
 <script>try{const t=localStorage.getItem('tenfile_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
 <header>
@@ -18,10 +18,11 @@
 <main>
 <div class="tabs" role="tablist"><button role="tab" id="tab1" aria-selected="true"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M9 13h6M9 17h4"/></svg></span>Đặt tên</button><button role="tab" id="tab2" aria-selected="false"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span>Loại báo cáo và cú pháp</button></div>
 <div id="bao" class="bao" role="status" hidden></div>
+<div id="hocTB" class="hocTB" role="status" hidden></div>
 <section id="p1" role="tabpanel">
   <div class="drop" id="drop">
     <h2>Thả file PDF, ảnh hoặc thư mục vào đây</h2>
-    <p>Chọn cả thư mục để đổi tên ngay tại chỗ. Chọn file lẻ thì tải về bản đã đặt tên.</p>
+    <p>Đổi tên thẳng trên máy, không cần tải về. Trình duyệt sẽ hỏi quyền sửa thư mục một lần.</p>
     <div class="nut"><button class="btn pri" id="chonTM">Chọn cả thư mục</button><button class="btn" id="chonFile">Chọn file</button></div>
     <input type="file" id="inFile" multiple accept=".pdf,.jpg,.jpeg,.png" hidden>
   </div>
@@ -46,6 +47,10 @@
   <div class="bar"><input type="password" id="aiKey" size="42" placeholder="Dán Gemini API key" aria-label="Gemini API key" autocomplete="new-password" spellcheck="false"><button class="btn pri" id="aiLuu">Lưu key</button><button class="btn" id="aiThu">Thử key</button><button class="btn" id="aiXoa">Xóa key</button><label>Model <select id="aiModel"></select></label></div>
   <label><input type="checkbox" id="aiTuDong"> Đọc xong thì tự nhờ AI với các báo cáo chưa chắc</label>
   <p class="nho" id="aiTT" role="status" style="margin-top:6px"></p>
+  <h2>Tool đã học từ bạn</h2>
+  <p class="nho">Sửa tên hoặc số trong bảng, hay nhờ AI đọc, rồi bấm đổi tên: tool nhớ cách đặt tên, tiêu đề và chỗ lấy số cho lần sau. Tất cả nằm trong trình duyệt này, tên công ty không đi theo file xuất thiết lập.</p>
+  <label><input type="checkbox" id="tuHoc"> Tự học từ tên tôi đã duyệt</label>
+  <div id="dsHoc"></div>
   <h2>Cú pháp hay dùng</h2>
   <p class="nho">Chọn ở ô "Cú pháp" để áp một kiểu cho mọi loại, hoặc bấm khi sửa từng loại. <code>[...]</code> là phần tự bỏ khi không đọc được giá trị.</p>
   <div class="cpl" id="cpl"></div>
@@ -77,11 +82,12 @@
 <script src="vendor/tesseract.min.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
-<script src="core.js?v=6"></script>
-<script src="mau.js?v=7"></script>
-<script src="loai.js?v=7"></script>
-<script src="doc.js?v=6"></script>
-<script src="ai.js?v=6"></script>
-<script src="app.js?v=7"></script>
+<script src="core.js?v=8"></script>
+<script src="mau.js?v=8"></script>
+<script src="loai.js?v=8"></script>
+<script src="doc.js?v=8"></script>
+<script src="hoc.js?v=8"></script>
+<script src="ai.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

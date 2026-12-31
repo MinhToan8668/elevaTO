@@ -7,13 +7,15 @@ const DUOI = /\.(pdf|jpe?g|png)$/i;
 // ───────── Thiết lập (lưu trên trình duyệt) ─────────
 const KHOA = 'tenfile_v3';
 const banSao = (r) => ({ id: r.id, ma: r.ma, ten: r.ten, tuKhoa: [...r.tuKhoa], mau: r.mau, nhanSo: [...r.nhanSo], nhanNgay: [...r.nhanNgay], nhanTen: [...r.nhanTen], nhanLc: [...(r.nhanLc || [])], nhanTien: [...(r.nhanTien || [])], bat: r.bat !== false, ...(r.dauHieu ? { dauHieu: r.dauHieu, dangSo: r.dangSo } : {}), ...(r.giuHd ? { giuHd: true } : {}), ...(r.ngayRieng ? { ngayRieng: true } : {}), ...(r.gom ? { gom: r.gom } : {}), ...(r.rieng ? { rieng: true } : {}) });
-const macDinh = () => ({ v: 3, loai: MAU.LOAI.map(banSao), cuPhap: [...MAU.CU_PHAP], xoa: [], cach: 'uutien', chung: '', khongDau: false, aiTuDong: false });
+const macDinh = () => ({ v: 3, loai: MAU.LOAI.map(banSao), cuPhap: [...MAU.CU_PHAP], xoa: [], cach: 'uutien', chung: '', khongDau: false, aiTuDong: false, tuHoc: true, hoc: [], choHoc: [], ban: MAU.BAN });
 // Tên viết tắt bản trước tự sinh ("BIÊN BẢN KIỂM KÊ" → BBKK): ai chưa sửa thì đổi sang tên dễ đọc
 const tatCu = (t) => TK.boDau(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w && !['va', 'cua', 'cho', 'the', 'of', 'and', 've', 'viec'].includes(w)).map((w) => w[0]).join('').toUpperCase().slice(0, 7);
 function chuan(d) {                              // kiểm dữ liệu nạp vào (localStorage hoặc file người khác gửi)
   if (!d || ![2, 3].includes(d.v) || !Array.isArray(d.loai)) throw new Error('không phải file thiết lập của tool này');
   const chu = (x, n = 200) => String(x ?? '').slice(0, n), ds = (x) => (Array.isArray(x) ? x : []).map((s) => chu(s)).filter(Boolean).slice(0, 60);
-  const o = { v: 3, cuPhap: ds(d.cuPhap), xoa: ds(d.xoa), cach: ['uutien', 'tach', 'ghep'].includes(d.cach) ? d.cach : 'uutien', chung: chu(d.chung), khongDau: !!d.khongDau, aiTuDong: !!d.aiTuDong, loai: [] };
+  const o = { v: 3, cuPhap: ds(d.cuPhap), xoa: ds(d.xoa), cach: ['uutien', 'tach', 'ghep'].includes(d.cach) ? d.cach : 'uutien', chung: chu(d.chung), khongDau: !!d.khongDau, aiTuDong: !!d.aiTuDong, tuHoc: d.tuHoc !== false, ban: MAU.BAN, loai: [],
+    hoc: (Array.isArray(d.hoc) ? d.hoc : []).filter((h) => h && ['mau', 'nhan', 'tieude', 'loai', 'ten'].includes(h.k) && typeof h.den === 'string').slice(-200).map((h) => ({ k: h.k, id: chu(h.id, 40), o: chu(h.o, 10), tu: chu(h.tu), den: chu(h.den), maTu: chu(h.maTu, 60), maDen: chu(h.maDen, 60) })),
+    choHoc: (Array.isArray(d.choHoc) ? d.choHoc : []).filter((h) => h && h.id && h.mau).slice(-50).map((h) => ({ id: chu(h.id, 40), mau: chu(h.mau), ma: chu(h.ma, 60) })) };
   for (const r of d.loai) {
     if (!r || !r.id || o.loai.some((x) => x.id === String(r.id))) continue;
     const g = MAU.LOAI.find((x) => x.id === r.id), m = banSao({ id: chu(r.id, 40), ma: chu(r.ma, 60), ten: chu(r.ten), tuKhoa: ds(r.tuKhoa), mau: chu(r.mau), nhanSo: ds(r.nhanSo), nhanNgay: ds(r.nhanNgay), nhanTen: ds(r.nhanTen), nhanLc: ds(r.nhanLc), nhanTien: ds(r.nhanTien), bat: r.bat !== false, rieng: !g, dauHieu: g?.dauHieu, dangSo: g?.dangSo, gom: g?.gom, giuHd: g?.giuHd, ngayRieng: g?.ngayRieng });
@@ -24,6 +26,7 @@ function chuan(d) {                              // kiểm dữ liệu nạp và
       if (MAU.LOAI.some((x) => x.tuKhoa.some((k) => BC.gon(k) === BC.gon(m.tuKhoa[0]) || (BC.gon(k).length > 14 && BC.gon(m.tuKhoa[0]).includes(BC.gon(k)))))) continue;   // giờ đã có loại sẵn tốt hơn
       m.ma = BC.tenGon(m.tuKhoa[0]);
     }
+    if (d.v === 3 && g && !(d.ban >= MAU.BAN)) for (const k of ['tuKhoa', 'nhanSo', 'nhanNgay', 'nhanTen', 'nhanLc', 'nhanTien']) m[k] = [...new Set([...m[k], ...g[k]])];
     o.loai.push(m);
   }
   if (d.v === 2) for (const c of MAU.CU_PHAP) if (/\{(lc|tien)/.test(c) && !o.cuPhap.includes(c)) o.cuPhap.push(c);
@@ -42,6 +45,7 @@ function luuTL() { try { localStorage.setItem(KHOA, JSON.stringify({ ...TL, loai
 const timLoai = (id) => TL.loai.find((r) => r.id === id);
 
 // ───────── Trạng thái ─────────
+let neo = null, muon = false;                    // neo: file đã chọn, để mở đúng thư mục chứa nó ; muon: thư mục chỉ mượn để đổi tên các file chọn lẻ
 let files = [], thuMuc = null, tenTM = new Set(), luot = 0, dangChay = false, dangGhi = false, locTT = '';
 const NHAN = { cho: 'Chờ đọc', ok: 'Đã khớp', xem: 'Cần xem lại', khong: 'Chưa biết loại', loi: 'Lỗi', tay: 'Bạn đã đặt', xong: 'Đã đổi tên' };
 function bao(t, loi) { $('bao').textContent = t; $('bao').className = 'bao' + (loi ? ' loi' : ''); $('bao').hidden = !t; }
@@ -136,6 +140,7 @@ function giaTri(r, d) {                          // giá trị đọc được +
   const o = { ...tenSo(g) }; if (g.tien?.sai) o.tien = undefined; for (const k of COT) if (t[k] !== undefined) o[k] = t[k];
   return { g, o };
 }
+const tenDaSua = (v) => { const g = v && BC.gon(v); return g ? TL.hoc.findLast((h) => h.k === 'ten' && BC.gon(h.tu) === g)?.den : ''; };   // chỉ khi đọc ra y hệt lần trước
 const suaTayCo = (t) => COT.some((k) => t[k] !== undefined);
 // ───────── Kết quả AI: giá trị nào máy cũng đọc thấy trên trang thì mới coi là chắc ─────────
 const dongCua = (r, s) => r.pages.filter((p) => p && p.n >= s.tu && p.n <= s.den).flatMap((p) => [...(p.lines || []), ...(p.het || [])]);
@@ -148,14 +153,18 @@ function khopAI(r, s, k, v) {
   const m = BC.khoaSo(v); return L.some((l) => l.ws.some((w, i) => { let t = ''; for (let j = i; j < l.ws.length && j < i + 5; j++) { t += l.ws[j].t; if (BC.khoaSo(t) === m || BC.khoaSo(t.replace(/^[^:]*:/, '')) === m) return true; } return false; }));
 }
 function chotDoan(r, s) {                        // 1 đoạn trang → loại, giá trị, tên gốc, độ chắc
-  const t = r.tay.get(s.khoa) || {}, ai = r.ai.get(s.khoa), laAI = !t.loai && ai?.loai && timLoai(ai.loai)?.bat ? timLoai(ai.loai) : null, loai = t.loai ? timLoai(t.loai) : laAI || timLoai(s.id);
+  const t = r.tay.get(s.khoa) || {}, ai = r.ai.get(s.khoa);
+  // Tiêu đề in trên trang quyết định loại. AI chọn loại mà tiêu đề nó chép lại là loại khác thì theo tiêu đề
+  const theo = !t.loai && ai?.tieuDe && ai.loai !== s.id ? BC.loaiTheoTieuDe(ai.tieuDe, TL.loai) : '', chonAI = !t.loai && timLoai(theo || ai?.loai), khacTD = !!chonAI && !theo && chonAI.id !== s.id && !!ai.tieuDe && BC.khacViec(ai.tieuDe, chonAI);
+  const laAI = chonAI && chonAI.bat && !khacTD ? chonAI : null, loai = t.loai ? timLoai(t.loai) : laAI || timLoai(s.id);
   const d = { ...s, tieuDe: !loai && ai?.tieuDe || s.tieuDe, loai, tt: 'ok', ly: '' }, { g, o } = giaTri(r, d), coAI = (k) => ai?.[k] !== undefined && t[k] === undefined;
   if (ai) for (const k of COT) if (coAI(k)) o[k] = ai[k];
-  const y = loai ? null : ai && (ai.tieuDe || ai.tenLoai) ? { ...BC.goiY(ai.tieuDe || ai.tenLoai, { so: o.so && (g.so || {}), lc: o.lc, tien: o.tien, ngay: o.ngay }), ...(ai.tenLoai ? { ten: ai.tenLoai } : {}), ...(ai.vietTat ? { ma: ai.vietTat } : {}) } : s.tieuDe ? BC.goiY(s.tieuDe, g) : null, l = loai || y;
+  const tenSua = t.ten === undefined && tenDaSua(o.ten); if (tenSua) o.ten = tenSua;
+  const y = loai ? null : ai && (ai.tieuDe || ai.tenLoai) ? { ...BC.goiY(ai.tieuDe || ai.tenLoai, { so: o.so && (g.so || {}), lc: o.lc, tien: o.tien, ngay: o.ngay }), ...(ai.tenLoai && !khacTD ? { ten: ai.tenLoai } : {}), ...(ai.vietTat && !khacTD ? { ma: ai.vietTat } : {}) } : s.tieuDe ? BC.goiY(s.tieuDe, g) : null, l = loai || y;
   d.goiY = y; d.gt = { ...o, loai: l?.ma, tenloai: l?.ten, goc: r.ten.replace(/\.[^.]+$/, ''), trang: s.tu === s.den ? String(s.tu) : `${s.tu}-${s.den}` };
   d.mau = t.mau || (loai && TL.chung) || l?.mau || ''; d.doc = g; d.them = [];
   if (!l) { d.tt = 'khong'; d.ly = 'Không thấy tiêu đề quen, mở xem để đặt tên'; return d; }
-  if (y) { d.tt = 'khong'; d.ly = ai ? `AI đọc: ${ai.tenLoai || ai.tieuDe}. Mở xem và bấm Lưu để tool nhớ loại này` : `Tiêu đề: ${s.tieuDe}`; return d; }
+  if (y) { d.tt = 'khong'; d.ly = ai ? `AI đọc: ${khacTD ? ai.tieuDe : ai.tenLoai || ai.tieuDe}. Mở xem và bấm Lưu để tool nhớ loại này` : `Tiêu đề: ${s.tieuDe}`; return d; }
   if (t.xacNhan) { d.tt = 'tay'; return d; }      // đã bấm Lưu trong khung xem
   const dung = BC.dungTen(d.mau, { ...d.gt, stt: 1 }).dung, co = (k) => dung.includes(k) && t[k] === undefined, lo = [];   // ô nào người dùng đã sửa thì không nghi nữa
   const chuGT = (k, v) => (k === 'tien' ? BC.chuTien(v) : k === 'ngay' ? ngayChu(v) : v), giong = (k, a, b) => (k === 'tien' ? bangTien(a, b) : k === 'ngay' ? ngayChu(a) === ngayChu(b) : BC.khoaSo(String(a)) === BC.khoaSo(String(b)));
@@ -174,7 +183,7 @@ function chotDoan(r, s) {                        // 1 đoạn trang → loại, 
     if (k.tt === 'ok') d.ly = k.ly; else if (!(ai?.so && k.so[0] === ai.so)) { if (coAI('so') && /^[13]\d{11}$/.test(ai.so)) { d.gt.so = ai.so; chuaDoi('so', 'Số'); } else lo.push(k.ly); }
   } else if (loai.id !== 'tkhq') {
     if (laAI && laAI.id !== s.id && s.id && s.khop >= 0.88) lo.push(`AI nhận là ${laAI.ten}, máy đọc tiêu đề ra ${timLoai(s.id)?.ten}`);
-    else if (laAI) { if (laAI.id !== s.id && !dongCua(r, s).some((x) => BC.timGan(BC.gon(ai.tieuDe).slice(0, 60), BC.gon(BC.chuDong(x))))) lo.push('Loại do AI nhận, máy không thấy tiêu đề này'); }
+    else if (laAI) { if (laAI.id !== s.id && !theo) lo.push(ai.tieuDe ? `Tiêu đề in là "${ai.tieuDe}", xem có đúng loại ${laAI.ma} không` : 'Loại do AI nhận, trang không có tiêu đề'); else if (laAI.id !== s.id && !dongCua(r, s).some((x) => BC.timGan(BC.gon(ai.tieuDe).slice(0, 60), BC.gon(BC.chuDong(x))))) lo.push('Loại do AI nhận, máy không thấy tiêu đề này'); }
     else if (s.khop < 0.88 && !t.loai && !suaTayCo(t)) lo.push('Tiêu đề đọc chưa rõ');
     xet('so', 'Số', g.so);
     d.ly = ['so', 'lc', 'tien'].some((k) => dung.includes(k)) ? 'Số đọc 2 lần khớp nhau' : 'Đúng tiêu đề';
@@ -183,7 +192,7 @@ function chotDoan(r, s) {                        // 1 đoạn trang → loại, 
   if (['ngay', 'thang', 'nam'].some((k) => dung.includes(k)) && t.ngay === undefined && coAI('ngay')) chuaDoi('ngay', 'Ngày');
   else if (['ngay', 'thang', 'nam'].some((k) => dung.includes(k)) && t.ngay === undefined && g.ngay) { if (!daKiem(g.ngay)) lo.push('Ngày đọc 2 lần chưa khớp'); else if (g.ngay.ngo) lo.push(g.ngay.ngo); }
   xet('ky', 'Kỳ báo cáo', g.ky);
-  if (co('ten') && coAI('ten')) chuaDoi('ten', 'Tên công ty'); else if (co('ten') && g.ten && g.ten.ws.reduce((a, w) => a + w.c, 0) / g.ten.ws.length < 82) lo.push('Tên công ty đọc chưa rõ');
+  if (co('ten') && coAI('ten')) chuaDoi('ten', 'Tên công ty'); else if (co('ten') && !tenSua && g.ten && g.ten.ws.reduce((a, w) => a + w.c, 0) / g.ten.ws.length < 82) lo.push('Tên công ty đọc chưa rõ');
   if (/\{tien/.test(d.mau) && !d.gt.tien) { if ((loai.id === 'inv' || g.tien?.sai) && t.tien === undefined) lo.push(g.tien?.ngo || 'Không thấy số tiền'); else d.them.push('Không thấy số tiền'); }   // invoice luôn có số tiền
   if (/\{lc/.test(d.mau) && !d.gt.lc) { if (g.lcMat) lo.push('Có ô số LC nhưng chưa đọc được'); else d.them.push('Không thấy số LC'); }
   if (loai.ngayRieng && /\{ngay/.test(d.mau) && !d.gt.ngay && !t.xacNhan) lo.push('Chưa đọc được ngày, có thể là chữ viết tay');
@@ -204,7 +213,7 @@ function theoTenCu(r, d) {
 }
 function lapBo(r, ds) {                          // file là bộ chứng từ LC → 1 báo cáo "bộ" thay cho từng chứng từ lẻ
   const loai = TL.loai.find((l) => l.gom && l.bat); if (r.tay.get('bo')?.boBo) return null; const b = loai && (() => { const chac = (d) => d.gt.lc && d.doc?.lc?.v === d.gt.lc && d.doc.lc.ws.every((w) => w.kt), co = ds.some(chac); return BC.timBo(ds.map((d) => ({ id: d.loai?.id, tu: d.tu, so: d.gt.so, lc: !co || chac(d) ? d.gt.lc : '', tien: d.gt.tien })), loai); })(); if (!b) return null;
-  const t = r.tay.get('bo') || {}, inv = ds.find((d) => d.loai?.id === loai.gom.can), g = inv.doc || {}, o = { lc: b.lc, tien: b.tien, ngay: g.ngay?.v, ten: g.ten?.v, so: g.so?.v, ky: g.ky?.v }; const ai = r.ai.get('bo') || {}, khopBo = (k) => ai[k] !== undefined && t[k] === undefined && khopAI(r, { tu: 1, den: r.N }, k, ai[k]);
+  const t = r.tay.get('bo') || {}, inv = ds.find((d) => d.loai?.id === loai.gom.can), g = inv.doc || {}, o = { lc: b.lc, tien: b.tien, ngay: g.ngay?.v, ten: tenDaSua(g.ten?.v) || g.ten?.v, so: g.so?.v, ky: g.ky?.v }; const ai = r.ai.get('bo') || {}, khopBo = (k) => ai[k] !== undefined && t[k] === undefined && khopAI(r, { tu: 1, den: r.N }, k, ai[k]);
   for (const k of ['lc', 'tien', 'so', 'ngay']) if (ai[k] !== undefined) o[k] = ai[k];
   for (const k of COT) if (t[k] !== undefined) o[k] = t[k];
   const d = { ...inv, khoa: 'bo', bo: true, id: loai.id, loai, tieuDe: '', doc: g, them: [], gt: { ...o, loai: loai.ma, tenloai: loai.ten, goc: r.ten.replace(/\.[^.]+$/, ''), trang: `1-${r.N}` }, mau: t.mau || TL.chung || loai.mau };
@@ -333,7 +342,7 @@ function dongMoi(r, khoa) {
   e.ck.onchange = () => { d().chon = e.ck.checked; capNhat(); };
   e.so.oninput = () => henSo(() => { if (d()) sua(r, d(), { so: e.so.value.trim(), tenMoi: undefined }); });
   e.ten.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); e.ten.blur(); } };
-  e.ten.onchange = () => { const v = e.ten.value.trim().replace(DUOI, '').replace(/[\\/:*?"<>|]/g, '-'); sua(r, d(), { tenMoi: v || undefined }); };
+  e.ten.onchange = () => { const v = e.ten.value.trim().replace(DUOI, '').replace(/[\\/:*?"<>|]/g, '-'); sua(r, d(), { tenMoi: v || undefined, khongHoc: undefined }); hieuTenMoi(r, khoa); };
   e.so.onblur = e.ten.onblur = () => sauNhan(() => { nhanSo(); hen(); });
   e.anh.onclick = e.xem.onclick = () => moXem(r, khoa);
   e.ck.setAttribute('aria-label', 'Chọn ' + r.ten); e.so.setAttribute('aria-label', 'Số của ' + r.ten); e.ten.setAttribute('aria-label', 'Tên mới của ' + r.ten);
@@ -376,9 +385,9 @@ function capNhat() {
   $('pg').value = files.length ? xong / files.length : 0; $('pg').hidden = $('dung').hidden = !dangChay;
   $('loc').replaceChildren(...[['', 'Tất cả', ds.length], ['ok', 'Đã khớp', dem('ok')], ['xem', 'Cần xem', dem('xem', 'khong', 'loi')], ['tay', 'Bạn đã đặt', dem('tay')], ['xong', 'Đã đổi tên', dem('xong')]].filter((x) => !x[0] || x[2] || x[0] === locTT)
     .map(([k, t, n]) => { const b = tao('button', { type: 'button', textContent: `${t} ${n}`, onclick: () => { locTT = k; capNhat(); } }); b.setAttribute('aria-pressed', locTT === k); return b; }));
-  $('drop').classList.toggle('gon', files.length > 0); document.body.classList.toggle('co', files.length > 0); $('docLai').hidden = !thuMuc; $('moi').disabled = $('docLai').disabled = dangGhi;
-  $('doi').hidden = !thuMuc; $('doi').textContent = `Đổi tên ${chon} file`; $('zip').textContent = `Tải ZIP ${chon} file`; const nAI = canAI().length; $('ai').hidden = !files.length || dangChay || (!nAI && !dangAI); $('ai').textContent = dangAI ? 'Dừng AI' : `Nhờ AI đọc ${nAI} báo cáo`; $('ai').disabled = dangGhi;
-  $('zip').classList.toggle('pri', !thuMuc);
+  $('drop').classList.toggle('gon', files.length > 0); document.body.classList.toggle('co', files.length > 0); $('docLai').hidden = !thuMuc || muon; $('moi').disabled = $('docLai').disabled = dangGhi;
+  const doiDuoc = !!thuMuc || !!window.showDirectoryPicker; $('doi').hidden = !doiDuoc; $('doi').textContent = `Đổi tên ${chon} file trên máy`; $('zip').textContent = `Tải ZIP ${chon} file`; const nAI = canAI().length; $('ai').hidden = !files.length || dangChay || (!nAI && !dangAI); $('ai').textContent = dangAI ? 'Dừng AI' : `Nhờ AI đọc ${nAI} báo cáo`; $('ai').disabled = dangGhi;
+  $('zip').classList.toggle('pri', !doiDuoc);
   $('doi').disabled = $('zip').disabled = !chon || dangChay || dangGhi || dangAI; $('chonTM').disabled = $('chonFile').disabled = $('cach').disabled = dangGhi;
   const mo = ds.filter((d) => d.moi && d.tt !== 'xong' && khopLoc(d)); $('all').checked = mo.length > 0 && mo.every((d) => d.chon);
   if ($('dlg').open && !X.ban) veNutTiep();
@@ -423,6 +432,89 @@ async function nhoAI(ds) {
 }
 $('ai').onclick = () => { nhanSo(); if (dangAI) { dungAI(); files.forEach((r) => { if (r.dang === 'AI đang đọc') r.dang = ''; }); capNhat(); bao('Đã dừng AI.'); } else nhoAI(canAI()); };
 $('aiMot').onclick = async () => { const r = X.r, d = r?.docs.find((x) => x.khoa === X.khoa) || (r && chotDoan(r, doanXem())); if (!d) return; $('aiMot').disabled = true; $('aiMot').textContent = 'AI đang đọc…'; X.suaTay = {}; await nhoAI([[r, d]]); $('aiMot').disabled = false; $('aiMot').textContent = 'Nhờ AI đọc'; };
+
+// ───────── Tự học từ tên người dùng đã duyệt ─────────
+// Học lúc bấm Đổi tên / Tải ZIP (= đã đồng ý với tên). Chỉ học điều kiểm lại được, và luôn bỏ được ở tab Loại báo cáo.
+const NHAN_CUA = { so: 'nhanSo', lc: 'nhanLc', tien: 'nhanTien', ngay: 'nhanNgay', ten: 'nhanTen' };
+const doiLoai = (id, them) => { TL.loai = TL.loai.map((l) => l.id === id ? { ...banSao(l), ...them } : l); };
+const moTaMau = (m, ma) => m.replace(/\{loai[^}]*\}/, ma).replace(/\{([a-z]+)[^}]*\}/g, (x, k) => `<${BC.BIEN[k] || k}>`).replace(/[[\]]/g, '');
+function hieuTen(r, d) {                         // tên gõ tay → { mau, ma, la } (cách đặt tên mới) hoặc { gt } (chỉ sửa giá trị)
+  const l = d.loai || d.goiY; if (!d.tenTay || d.ghep || !l) return null; const mau = d.mau || l.mau, kq = TL.chung && d.loai ? null : HOC.suyMau(d.tenTay, d.gt, mau, TL.khongDau);
+  if (kq && !kq.la.length) return kq; const gt = HOC.docTheoMau(d.tenTay, d.gt, mau, TL.khongDau);
+  if (gt && Object.keys(gt).length && (!gt.ten || !kq || HOC.hopTen(d.gt.ten || '', gt.ten))) return { gt }; return kq;
+}
+function tbHoc(t, nut = []) { $('hocTB').hidden = !t; $('hocTB').replaceChildren(...(t ? [tao('span', { textContent: t }), ...nut.map(([n, fn]) => tao('button', { type: 'button', className: 'btn sm', textContent: n, onclick: fn })), tao('button', { type: 'button', className: 'btn sm', textContent: 'Đóng', onclick: () => tbHoc('') })] : [])); }
+/** Vừa gõ tên trong bảng: nói rõ tool hiểu gì, cho áp ngay sang các báo cáo cùng loại */
+function hieuTenMoi(r, khoa) {
+  const d = r.docs.find((x) => x.khoa === khoa); if (!TL.tuHoc || !d?.loai) { tbHoc(''); return; } const k = hieuTen(r, d); if (!k?.mau) { tbHoc(''); return; }
+  const id = d.loai.id, con = hetDocs().filter(([q, x]) => !(q === r && x.khoa === khoa) && x.loai?.id === id && !x.tenTay && x.tt !== 'xong').length;
+  tbHoc(`${d.loai.ten}: hiểu cách đặt tên mới là ${moTaMau(k.mau, k.ma)}. ` + (k.la.length ? 'Tên có thêm chữ riêng, bấm áp nếu loại này lúc nào cũng vậy.' : 'Bấm đổi tên là tool nhớ cho lần sau.'), [
+    [con ? `Áp luôn cho ${con} báo cáo cùng loại` : 'Áp cho loại này', () => { const ds = [nhoMau(id, k)]; xongHoc(ds, true); }],
+    ['Chỉ file này', () => { r.tay.set(khoa, { ...r.tay.get(khoa), khongHoc: true }); tbHoc(''); }]]);
+}
+function ghiHoc(h) { TL.hoc.push(h); if (TL.hoc.length > 200) TL.hoc.shift(); return h; }
+function nhoMau(id, k) { const l = timLoai(id), h = { k: 'mau', id, tu: l.mau, den: k.mau, maTu: l.ma, maDen: k.ma }; doiLoai(id, { mau: k.mau, ma: k.ma }); TL.choHoc = TL.choHoc.filter((x) => x.id !== id); return ghiHoc(h); }
+function moTaHoc(h) {
+  const l = timLoai(h.id), ten = l?.ten || h.id;
+  return h.k === 'mau' ? `${ten}: đặt tên theo ${moTaMau(h.den, h.maDen)}` : h.k === 'nhan' ? `${ten}: ${BC.BIEN[h.o]} lấy sau chữ "${h.den}"` : h.k === 'tieude' ? `Tiêu đề "${h.den}" là ${ten}` : h.k === 'loai' ? `Loại mới: ${h.den}` : `"${h.tu}" ghi là "${h.den}"`;
+}
+function boHoc(h) {                              // bỏ một điều đã học, không đụng những gì người dùng tự sửa sau đó
+  const l = timLoai(h.id); TL.hoc = TL.hoc.filter((x) => x !== h);
+  if (h.k === 'mau' && l && l.mau === h.den && l.ma === h.maDen) doiLoai(h.id, { mau: h.tu, ma: h.maTu });
+  if (h.k === 'nhan' && l && NHAN_CUA[h.o]) doiLoai(h.id, { [NHAN_CUA[h.o]]: l[NHAN_CUA[h.o]].filter((x) => x !== h.den) });
+  if (h.k === 'tieude' && l) doiLoai(h.id, { tuKhoa: l.tuKhoa.filter((x) => x !== h.den) });
+  if (h.k === 'loai') TL.loai = TL.loai.filter((x) => x.id !== h.id);
+}
+const DA_DUYET = new WeakSet();                  // báo cáo đã duyệt tên: học rồi thì tên đang hiện không được tự đổi theo
+function xongHoc(ds, caLo) {
+  ds = ds.filter(Boolean); if (!ds.length) return; luuTL(); veCaiDat(); files.forEach((r) => { if (caLo || !r.docs.some((d) => DA_DUYET.has(d))) chot(r); }); capNhat();
+  tbHoc('Đã nhớ cho lần sau:\n' + ds.map((h) => '• ' + moTaHoc(h)).join('\n'), [['Bỏ nhớ', () => { [...ds].reverse().forEach(boHoc); luuTL(); veCaiDat(); tinhLai(); tbHoc(''); bao('Đã bỏ, tool đặt tên như trước.'); }]]);
+}
+function hocTu(duyet) {
+  duyet = duyet.filter(([, d]) => !DA_DUYET.has(d)); duyet.forEach(([, d]) => DA_DUYET.add(d)); if (!TL.tuHoc) return; const moi = [];
+  const ds = duyet.filter(([r, d]) => !d.ghep && !d.muon && (d.loai || d.goiY) && !r.tay.get(d.khoa)?.khongHoc).map(([r, d]) => ({ r, d, t: r.tay.get(d.khoa) || {}, ai: r.ai.get(d.khoa) || {}, id: d.loai?.id || '', k: hieuTen(r, d) }));
+  const trangCua = (x) => x.d.dau?.lines?.length ? x.d.dau : null;
+  // 1. Loại lạ mà người dùng gõ tên rồi duyệt: nhớ luôn thành loại mới, nhận theo tiêu đề in trên trang
+  for (const x of ds) {
+    const td = x.d.goiY?.tuKhoa?.[0], p = trangCua(x); if (x.id || !x.k?.mau || x.k.la.length || !td || BC.gon(td).length < 8 || !BC.laTieuDe(td) || !p || !p.lines.some((l) => BC.timGan(BC.gon(td), BC.gon(BC.chuDong(l))))) continue;
+    if (BC.phanLoai(p, TL.loai).id) continue; const id = 'r' + Date.now().toString(36) + moi.length, m = { ...banSao({ ...x.d.goiY, id, ma: x.k.ma, mau: x.k.mau }), rieng: true }, thu = [m, ...TL.loai];
+    if (BC.phanLoai(p, thu).id !== id || files.some((r) => (r.doan || []).some((s) => s.id && s.dau?.lines?.length && BC.phanLoai(s.dau, thu).id === id))) continue;   // không được giành báo cáo của loại khác
+    TL.loai.splice(TL.loai[0]?.id === 'tkhq' ? 1 : 0, 0, m); moi.push(ghiHoc({ k: 'loai', id, den: m.ten })); x.id = id; x.k = null;
+  }
+  // 2. Cách đặt tên: theo số đông trong lô vừa duyệt. Tên có chữ riêng, hoặc chỉ là số ít, thì gặp lần thứ hai mới nhớ
+  for (const id of new Set(ds.filter((x) => x.id && x.k?.mau).map((x) => x.id))) {
+    const l = timLoai(id); if (!l) continue; const phieu = new Map(); let cu = 0;
+    for (const x of ds) if (x.id === id) { if (x.k?.mau) { const g = x.k.mau + '\n' + x.k.ma, p = phieu.get(g) || { n: 0, k: x.k }; p.n++; phieu.set(g, p); } else if (!x.d.tenTay) cu++; }
+    const xep = [...phieu.values()].sort((a, b) => b.n - a.n), p = xep[0]; if (l.mau === p.k.mau && l.ma === p.k.ma) continue;
+    const truoc = TL.choHoc.some((c) => c.id === id && c.mau === p.k.mau && c.ma === p.k.ma);
+    if (xep[1]?.n === p.n) continue; if (truoc || (!p.k.la.length && p.n > cu) || (p.n > 1 && p.n > cu)) moi.push(nhoMau(id, p.k)); else TL.choHoc = [...TL.choHoc.filter((c) => c.id !== id), { id, mau: p.k.mau, ma: p.k.ma }];
+  }
+  // 3. Tiêu đề mới do AI nhận ra và người dùng đã duyệt
+  for (const x of ds) {
+    const td = BC.gonTieuDe(x.ai.tieuDe || ''), l = timLoai(x.id), p = trangCua(x); if (!l || l.gom || !td || BC.gon(td).length < 8 || !BC.laTieuDe(td) || !p || BC.phanLoai(p, TL.loai).id === x.id) continue;
+    if (!p.lines.some((q) => BC.timGan(BC.gon(td), BC.gon(BC.chuDong(q))))) continue; const thu = TL.loai.map((q) => q.id === x.id ? { ...banSao(q), tuKhoa: [...q.tuKhoa, td] } : q);
+    if (BC.phanLoai(p, thu).id !== x.id || files.some((r) => (r.doan || []).some((s) => s.id && s.id !== x.id && s.dau?.lines?.length && BC.phanLoai(s.dau, thu).id !== BC.phanLoai(s.dau, TL.loai).id))) continue;
+    TL.loai = thu; moi.push(ghiHoc({ k: 'tieude', id: x.id, den: td }));
+  }
+  // 4. Giá trị máy đọc sai hoặc bỏ sót: nhớ chữ đứng trước giá trị đúng, với điều kiện đọc lại mọi báo cáo cùng loại vừa duyệt đều ra đúng
+  for (const x of ds) {
+    const l0 = timLoai(x.id), p = trangCua(x); if (!l0 || x.d.bo) continue; const dung = BC.dungTen(l0.mau, { ...x.d.gt, stt: 1 }).dung, sua = { ...x.ai, ...x.t, ...x.k?.gt };
+    for (const k of ['so', 'lc', 'tien', 'ngay', 'ten']) {
+      const v = sua[k], bang = (a, b) => !!a && !!b && (k === 'tien' ? bangTien(a, b) : k === 'ngay' ? ngayChu(a) === ngayChu(b) : k === 'ten' ? BC.gon(a) === BC.gon(b) : BC.khoaSo(String(a)) === BC.khoaSo(String(b))), may = x.d.doc?.[k]?.v; if (!v || !dung.includes(k) || bang(may, v)) continue;
+      const docRa = x.k?.gt?.ten || x.t.ten ? x.ai.ten || may : '';
+      if (k === 'ten' && docRa && HOC.hopTen(docRa, v)) { if (tenDaSua(docRa) !== v) { TL.hoc = TL.hoc.filter((h) => !(h.k === 'ten' && BC.gon(h.tu) === BC.gon(docRa))); moi.push(ghiHoc({ k: 'ten', id: '', tu: docRa, den: v })); } continue; }
+      if (x.id === 'tkhq' || !p) continue; const l = timLoai(x.id), nhan = HOC.timNhan(p.lines, k, v), N = NHAN_CUA[k]; if (!nhan || BC.gon(l[N][0] || '') === BC.gon(nhan)) continue;
+      const thu = { ...banSao(l), [N]: [nhan, ...l[N].filter((q) => BC.gon(q) !== BC.gon(nhan))] }; if (!bang(BC.layGiaTri(p, thu)[k]?.v, v)) continue;
+      if (ds.some((y) => y !== x && y.id === x.id && trangCua(y) && (() => { const dungLa = y.k?.gt?.[k] ?? y.d.gt[k], a = BC.layGiaTri(y.d.dau, l)[k]?.v, b = BC.layGiaTri(y.d.dau, thu)[k]?.v; return bang(a, dungLa) && !bang(b, dungLa); })())) continue;
+      if (l[N].some((q) => BC.gon(q) === BC.gon(nhan))) continue;   // nhãn đã có sẵn, chỉ khác thứ tự: không đụng
+      doiLoai(x.id, { [N]: thu[N] }); moi.push(ghiHoc({ k: 'nhan', id: x.id, o: k, den: nhan }));
+    }
+  }
+  if (moi.length) xongHoc(moi); else luuTL();
+}
+function veHoc() {
+  $('tuHoc').checked = TL.tuHoc; $('dsHoc').replaceChildren(...(TL.hoc.length ? [...TL.hoc].reverse().map((h) => { const b = tao('button', { type: 'button', className: 'btn sm', textContent: 'Bỏ', onclick: () => { boHoc(h); luuTL(); veCaiDat(); tinhLai(); } }); b.setAttribute('aria-label', 'Bỏ: ' + moTaHoc(h)); return tao('div', { className: 'hoc' }, tao('span', { textContent: moTaHoc(h) }), b); }) : [tao('p', { className: 'nho', textContent: 'Chưa học gì. Sửa tên trong bảng rồi bấm đổi tên, tool sẽ nhớ.' })]));
+}
 
 // ───────── Khung xem trước và đặt tên ─────────
 const X = { r: null, khoa: '', trang: 1, f: null, form: null, gt: null, ban: false, dich: 'so' };
@@ -532,12 +624,12 @@ $('fLuu').onclick = () => {
   const m = formLuu(), khoa = X.khoa, r = X.r;
   if (!m.id) { m.id = 'r' + Date.now().toString(36); m.rieng = true; TL.loai.splice(0, 0, m); if (TL.loai[1]?.id === 'tkhq') TL.loai.splice(0, 2, TL.loai[1], m); }
   else TL.loai = TL.loai.map((l) => l.id === m.id ? m : l);
-  const cu = r.tay.get(khoa) || {}; r.tay.set(khoa, { ...cu, mau: TL.chung && X.suaMau ? m.mau : undefined, tenMoi: undefined, xacNhan: true, ...tayForm(), ...(X.d.bo ? {} : { loai: m.id }) });
+  const cu = r.tay.get(khoa) || {}; r.tay.set(khoa, { ...cu, mau: TL.chung && X.suaMau ? m.mau : undefined, tenMoi: undefined, khongHoc: undefined, xacNhan: true, ...tayForm(), ...(X.d.bo ? {} : { loai: m.id }) });
   luuTL(); veCaiDat(); tinhLai(); docNot(); tiepTheo();
 };
 $('fRieng').onclick = () => {
   const r = X.r, d = r.docs.find((x) => x.khoa === X.khoa) || r.docs[0], ten = X.ten; if (!ten) return;
-  sua(r, d, { ...(d.khoa === X.khoa ? X.suaTay : {}), tenMoi: ten }); tiepTheo();
+  sua(r, d, { ...(d.khoa === X.khoa ? X.suaTay : {}), tenMoi: ten, khongHoc: true }); tiepTheo();
 };
 $('fTiep').onclick = tiepTheo; $('dong').onclick = dongXem;
 $('trTruoc').onclick = () => { X.trang--; vePhan(); veTrang(); }; $('trSau').onclick = () => { X.trang++; vePhan(); veTrang(); };
@@ -582,7 +674,7 @@ async function docLaiTrang(xoayThem) {           // đọc cả trang, nét hơn
 // ───────── Trang loại báo cáo và cú pháp ─────────
 const THU = { so: '0001234', ngay: { d: 5, m: 7, y: 2024 }, ky: 'Q2.2024', ten: 'CÔNG TY TNHH VÍ DỤ', mst: '0300000001', lc: '9990011500143', tien: { tt: 'USD', so: 111222.33, le: 2 }, loai: 'HD', tenloai: 'Hóa đơn', goc: 'scan01', stt: 1, trang: '1-3' };
 const thu = (mau, r) => { const x = BC.dungTen(mau, { ...THU, ...(r ? { loai: r.ma, tenloai: r.ten } : {}) }); return x.thieu.length ? 'Lỗi: ' + x.thieu.join(', ') : x.ten + '.pdf'; };
-function veCaiDat() {
+function veCaiDat() { veHoc();
   $('chung').replaceChildren(tao('option', { value: '', textContent: 'Theo từng loại báo cáo' }), ...TL.cuPhap.map((c) => tao('option', { value: c, textContent: c }))); if (TL.chung && !TL.cuPhap.includes(TL.chung)) TL.chung = ''; $('chung').value = TL.chung; $('cach').value = TL.cach; $('khongDau').checked = TL.khongDau;
   $('cpl').replaceChildren(...TL.cuPhap.map((c, i) => tao('span', { title: thu(c) }, tao('code', { textContent: c }), ' ', tao('button', { className: 'btn sm', textContent: 'Xóa', onclick: () => { TL.cuPhap.splice(i, 1); luuTL(); veCaiDat(); tinhLai(); } }))));
   const tim = BC.gon($('tim').value), mo = new Set([...$('dsLoai').querySelectorAll('details[open]')].map((e) => e.dataset.id));
@@ -614,10 +706,10 @@ $('cpMoi').oninput = () => { const v = $('cpMoi').value.trim(); $('cpThu').textC
 $('cpThem').onclick = () => { const v = $('cpMoi').value.trim(); if (!v) return; if (/^Lỗi/.test(thu(v)) || !/\{/.test(v)) { bao('Cú pháp chưa đúng: ' + (/\{/.test(v) ? thu(v) : 'cần ít nhất một biến như {so}'), true); return; } bao(''); if (!TL.cuPhap.includes(v)) TL.cuPhap.push(v); $('cpMoi').value = $('cpThu').textContent = ''; luuTL(); veCaiDat(); };
 $('themLoai').onclick = () => { const m = { id: 'r' + Date.now().toString(36), ma: 'MOI', ten: 'Loại mới', tuKhoa: [], mau: '{loai} {so}', nhanSo: [], nhanNgay: [], nhanTen: [], nhanLc: [], nhanTien: [], bat: true, rieng: true }; TL.loai.unshift(m); $('tim').value = ''; luuTL(); veCaiDat(); $('dsLoai').firstChild.open = true; };
 const taiVe = (blob, ten) => { const a = tao('a', { href: URL.createObjectURL(blob), download: ten }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
-$('xuat').onclick = () => taiVe(new Blob([JSON.stringify({ ...TL, loai: TL.loai.map(banSao) }, null, 1)], { type: 'application/json' }), 'thiet-lap-dat-ten.json');
+$('xuat').onclick = () => taiVe(new Blob([JSON.stringify({ ...TL, hoc: TL.hoc.filter((h) => h.k !== 'ten'), loai: TL.loai.map(banSao) }, null, 1)], { type: 'application/json' }), 'thiet-lap-dat-ten.json');
 $('nhap').onclick = () => $('inTL').click();
 // nhập thiết lập của người khác không được tự bật chế độ gửi cho AI
-$('inTL').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const m = chuan(JSON.parse(await f.text())); if (!confirm('Thay toàn bộ thiết lập hiện tại bằng file này?')) return; m.aiTuDong = TL.aiTuDong; TL = m; luuTL(); veCaiDat(); veAI(); tinhLai(); bao('Đã nhập thiết lập.'); } catch (err) { bao('Không nhập được: ' + (err?.message || err), true); } };
+$('inTL').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const m = chuan(JSON.parse(await f.text())); if (!confirm('Thay toàn bộ thiết lập hiện tại bằng file này?')) return; m.aiTuDong = TL.aiTuDong; m.hoc.push(...TL.hoc.filter((h) => h.k === 'ten')); TL = m; luuTL(); veCaiDat(); veAI(); tinhLai(); bao('Đã nhập thiết lập.'); } catch (err) { bao('Không nhập được: ' + (err?.message || err), true); } };
 $('goc').onclick = () => { if (!confirm('Xóa mọi loại và cú pháp bạn đã thêm, về bộ có sẵn?')) return; TL = macDinh(); luuTL(); veCaiDat(); veAI(); tinhLai(); };
 for (const [a, b] of [[1, 2], [2, 1]]) $('tab' + a).onclick = () => { $('p' + a).hidden = false; $('p' + b).hidden = true; $('tab' + a).setAttribute('aria-selected', true); $('tab' + b).setAttribute('aria-selected', false); };
 function veAI(t, loi) {
@@ -628,6 +720,7 @@ $('aiLuu').onclick = () => { const k = $('aiKey').value.split(/[\s,;]+/).filter(
 $('aiXoa').onclick = () => { if (!confirm('Xóa hết Gemini key trong trình duyệt này? Các tool khác dùng chung key (FinLens, e-Invoice) cũng sẽ mất key.')) return; const o = AI.doc(); o.keys = []; o.active = 0; AI.luu(o); veAI('Đã xóa key.'); };
 $('aiThu').onclick = async () => { $('aiThu').disabled = true; veAI('Đang thử…'); try { await AI.thu(); veAI(`Key chạy được với ${AI.model()}.`); } catch (e) { veAI(e.message, true); } $('aiThu').disabled = false; };
 $('aiModel').onchange = () => { const o = AI.doc(); o.model = $('aiModel').value; AI.luu(o); veAI(); };
+$('tuHoc').onchange = () => { TL.tuHoc = $('tuHoc').checked; luuTL(); };
 $('aiTuDong').onchange = () => { if ($('aiTuDong').checked && !dongYAI()) $('aiTuDong').checked = false; TL.aiTuDong = $('aiTuDong').checked; luuTL(); };
 veAI();
 $('khongDau').onchange = () => { TL.khongDau = $('khongDau').checked; luuTL(); capNhat(); };
@@ -636,18 +729,18 @@ $('chung').onchange = () => { TL.chung = $('chung').value; luuTL(); tinhLai(); d
 $('cach').onchange = () => { TL.cach = $('cach').value; luuTL(); const thieu = files.filter((r) => !r.loi && (!r.du || r.doan?.some((s) => s.dau?.chua)) && !r.docs.some((d) => d.tt === 'xong')); if (TL.cach !== 'uutien' && thieu.length) { thieu.forEach((r) => { r.xongDoc = false; }); chay(thieu).then(tinhLai); } else tinhLai(); };
 
 // ───────── Nạp file ─────────
-function donBang() { choSo = null; luot++; dungAI(); dangChay = false; for (const r of files) { r.tb?.remove(); for (const p of r.pages) if (p?.anh) URL.revokeObjectURL(p.anh); } files = []; tenTM = new Set(); locTT = ''; bao(''); }
+function donBang() { tbHoc(''); choSo = null; neo = null; muon = false; luot++; dungAI(); dangChay = false; for (const r of files) { r.tb?.remove(); for (const p of r.pages) if (p?.anh) URL.revokeObjectURL(p.anh); } files = []; tenTM = new Set(); locTT = ''; bao(''); }
 $('moi').onclick = () => {
   if (dangGhi) return; const n = hetDocs().filter(([, d]) => duocDoi(d)).length;
   if (n && !confirm(`Còn ${n} file đã có tên mới nhưng chưa đổi. Bỏ danh sách này để làm bộ mới? File trong máy vẫn giữ nguyên.`)) return;
   donBang(); thuMuc = null; capNhat(); scrollTo(0, 0); $('chonTM').focus();
 };
 $('docLai').onclick = async () => { if (!thuMuc || dangGhi) return; const n = hetDocs().filter(([r, d]) => d.tt === 'tay' || (d.tt === 'loi' && d.tenTay)).length; if (n && !confirm(`Bạn đã tự đặt ${n} file nhưng chưa đổi tên. Đọc lại thư mục sẽ mất phần đó, tiếp tục?`)) return; try { await napThuMuc(thuMuc); } catch (e) { bao('Không đọc lại được thư mục: ' + (e?.message || e), true); } };
-function nap(ds, dir, ten) {
+function nap(ds, dir, ten, moc = null) {
   if (dangGhi) return; bao('');
   ds = ds.filter((f) => DUOI.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }));
   if (!ds.length) { bao('Không thấy file PDF, JPG hay PNG nào.', true); return; }
-  donBang(); thuMuc = dir || null; tenTM = ten || new Set(); files = ds.map(moiFile); chay(files);
+  donBang(); neo = moc; thuMuc = dir || null; tenTM = ten || new Set(); files = ds.map(moiFile); chay(files);
 }
 async function napThuMuc(dir) {
   const hs = [], ten = new Set();
@@ -657,9 +750,13 @@ async function napThuMuc(dir) {
 $('chonTM').onclick = async () => {
   if (!window.showDirectoryPicker) { bao('Trình duyệt này không cho sửa thư mục. Bấm "Chọn file" rồi tải ZIP, hoặc mở bằng Edge/Chrome.', true); return; }
   try { await napThuMuc(await showDirectoryPicker({ mode: 'readwrite' })); }
-  catch (e) { if (e?.name !== 'AbortError') bao('Không mở được thư mục: ' + (e?.message || e) + '\nThử một thư mục con, hoặc bấm "Chọn file" rồi tải ZIP.', true); }
+  catch (e) { if (e?.name !== 'AbortError') bao('Không mở được thư mục: ' + (e?.message || e) + '\n' + CHAN, true); }
 };
-$('chonFile').onclick = () => $('inFile').click();
+$('chonFile').onclick = async () => {
+  if (!window.showOpenFilePicker) { $('inFile').click(); return; }
+  try { const hs = await showOpenFilePicker({ multiple: true, types: [{ description: 'PDF, ảnh', accept: { 'application/pdf': ['.pdf'], 'image/*': ['.jpg', '.jpeg', '.png'] } }] }); nap(await Promise.all(hs.map((h) => h.getFile())), null, null, hs[0]); }
+  catch (e) { if (e?.name !== 'AbortError') $('inFile').click(); }
+};
 $('inFile').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) nap(fs); };
 addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
@@ -667,11 +764,12 @@ addEventListener('drop', async (e) => {
   e.preventDefault(); $('drop').classList.remove('over');
   const fs = [...e.dataTransfer.files], it = [...e.dataTransfer.items].filter((i) => i.kind === 'file');
   try {
-    if (it.length === 1 && it[0].getAsFileSystemHandle) {
-      const h = await it[0].getAsFileSystemHandle();
+    const hs = it[0]?.getAsFileSystemHandle ? await Promise.all(it.map((i) => i.getAsFileSystemHandle().catch(() => null))) : [];
+    if (hs.length === 1) {
+      const h = hs[0];
       if (h?.kind === 'directory') { if (await h.requestPermission({ mode: 'readwrite' }) !== 'granted') { bao('Chưa được cấp quyền sửa thư mục.', true); return; } await napThuMuc(h); return; }
     }
-    if (fs.length) nap(fs);
+    if (fs.length) nap(fs, null, null, hs.find((h) => h?.kind === 'file') || null);
   } catch (err) { bao('Không đọc được phần vừa thả: ' + (err?.message || err), true); }
 });
 
@@ -698,11 +796,26 @@ async function catPdf(src, d) {
 }
 const moPdfLib = async (r) => PDFLib.PDFDocument.load(await r.file.arrayBuffer());
 function xongGhi() { dangGhi = false; for (const r of files) if (r.hoan) { r.hoan = false; chot(r); } capNhat(); }
+/** File chọn lẻ thì trình duyệt không cho đổi tên, chỉ cho sửa trong thư mục: xin đúng thư mục đang chứa các file đó, một lần cho cả lô.
+ *  Chỉ nhận file trùng tên và giống từng byte với file đang mở. → true nếu đổi được ít nhất 1 file */
+const CHAN = 'Trình duyệt không cho sửa thẳng trong Downloads, Desktop, Documents. Chuyển các file vào một thư mục con rồi chọn thư mục đó, hoặc bấm Tải ZIP.';
+async function muonThuMuc() {
+  bao('Chọn thư mục đang chứa các file này rồi cho phép sửa, tool sẽ đổi tên ngay tại đó.');
+  let dir; try { dir = await showDirectoryPicker({ mode: 'readwrite', ...(neo ? { startIn: neo } : {}) }); } catch (e) { bao(e?.name === 'AbortError' ? 'Chưa đổi tên file nào. ' + CHAN : 'Không mở được thư mục: ' + (e?.message || e) + '\n' + CHAN, true); return false; }
+  dangGhi = true; capNhat(); const ten = new Set(); let co = 0;
+  try {
+    for await (const h of dir.values()) ten.add(h.name.toLowerCase());
+    for (const r of files) { if (r.docs.every((d) => !duocDoi(d))) continue; r.vang = true; try { if (await giongNhau(r.file, await (await dir.getFileHandle(r.ten)).getFile())) { r.vang = false; co++; } } catch (e) { /* không có trong thư mục này */ } }
+  } catch (e) { co = 0; } finally { xongGhi(); }
+  if (!co) { files.forEach((r) => { r.vang = false; }); bao('Thư mục vừa chọn không chứa các file đang mở. Bấm lại và chọn đúng thư mục.', true); return false; }
+  thuMuc = dir; muon = true; tenTM = ten; capNhat(); return true;
+}
 $('doi').onclick = async () => {
-  nhanSo();
-  const loi = []; let n = 0, tong = 0, tach = 0; dangGhi = true; capNhat();
+  nhanSo(); if (dangGhi) return;
+  if (!thuMuc && !await muonThuMuc()) return;
+  const loi = [], duyet = []; let n = 0, tong = 0, tach = 0; dangGhi = true; capNhat();
   for (const r of files) {
-    const ds = r.docs.filter(duocDoi); if (!ds.length) continue; tong += ds.length; let src = null;
+    const ds = r.vang ? [] : r.docs.filter(duocDoi); if (!ds.length) continue; tong += ds.length; let src = null;
     for (const d of ds) {
       try {
         if (r.docs.length > 1) { src ||= await moPdfLib(r); await ghiMoi(thuMuc, d.moi, await catPdf(src, d)); tach++; d.ly = 'Đã tách ra file riêng'; }
@@ -711,21 +824,22 @@ $('doi').onclick = async () => {
           r.file = await ghiMoi(thuMuc, d.moi, r.file); d.ly = '';   // có bản mới giống hệt rồi mới xóa bản tên cũ
           try { await thuMuc.removeEntry(r.ten); tenTM.delete(r.ten.toLowerCase()); } catch (e) { d.ly = 'Đã tạo bản tên mới, chưa xóa được bản cũ (file đang mở?)'; loi.push(`${r.ten}: ${d.ly}`); }
         }
-        tenTM.add(d.moi.toLowerCase()); d.tt = 'xong'; d.chon = false; n++;
+        tenTM.add(d.moi.toLowerCase()); duyet.push([r, d]); d.tt = 'xong'; d.chon = false; n++;
       } catch (e) { loi.push(`${r.docs.length > 1 ? `${r.ten} trang ${d.tu}` : r.ten}: ${e?.message || e}`); }
     }
     hen();
   }
-  xongGhi();
-  bao(`Đã đổi tên ${n}/${tong} file.` + (tach ? ` Có ${tach} file tách ra, file gốc vẫn còn trong thư mục.` : '') + (n ? ' Bấm "Làm bộ mới" để làm hồ sơ khác.' : '') + (loi.length ? '\n' + loi.join('\n') : ''), loi.length > 0);
+  const vang = files.filter((r) => r.vang).length; files.forEach((r) => { r.vang = false; }); if (muon) { thuMuc = null; muon = false; tenTM = new Set(); }   // file ở thư mục khác: lần bấm sau hỏi lại
+  xongGhi(); hocTu(duyet);
+  bao(`Đã đổi tên ${n}/${tong} file.` + (vang ? ` Còn ${vang} file nằm ở thư mục khác, bấm "Đổi tên" lần nữa và chọn thư mục đó.` : '') + (tach ? ` Có ${tach} file tách ra, file gốc vẫn còn trong thư mục.` : '') + (n ? ' Bấm "Làm bộ mới" để làm hồ sơ khác.' : '') + (loi.length ? '\n' + loi.join('\n') : ''), loi.length > 0);
 };
 $('zip').onclick = async () => {
   nhanSo();
   dangGhi = true; capNhat();
   try {
-    const z = new JSZip(), daCo = new Set();
-    for (const r of files) { const ds = r.docs.filter(duocDoi); if (!ds.length) continue; const src = r.docs.length > 1 ? await moPdfLib(r) : null; for (const d of ds) { const k = d.moi.toLowerCase(); if (daCo.has(k)) throw new Error(`hai file cùng tên ${d.moi}`); daCo.add(k); z.file(d.moi, src ? await catPdf(src, d) : r.file); } }
-    taiVe(await z.generateAsync({ type: 'blob' }), 'ho-so-da-dat-ten.zip');
+    const z = new JSZip(), daCo = new Set(), duyet = [];
+    for (const r of files) { const ds = r.docs.filter(duocDoi); if (!ds.length) continue; const src = r.docs.length > 1 ? await moPdfLib(r) : null; for (const d of ds) { const k = d.moi.toLowerCase(); if (daCo.has(k)) throw new Error(`hai file cùng tên ${d.moi}`); daCo.add(k); z.file(d.moi, src ? await catPdf(src, d) : r.file); duyet.push([r, d]); } }
+    taiVe(await z.generateAsync({ type: 'blob' }), 'ho-so-da-dat-ten.zip'); xongGhi(); hocTu(duyet);
   } catch (e) { bao('Không tạo được ZIP: ' + (e?.message || e), true); }
   xongGhi();
 };
